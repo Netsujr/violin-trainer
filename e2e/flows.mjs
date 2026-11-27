@@ -210,7 +210,7 @@ flow("8. Calendar: recordings");
   await s.page.click('.recording-actions button:text-is("Delete")'); await sleep(150);
   check("Delete asks first", (await s.page.locator("dialog.confirm[open]").innerText()).includes("Delete this recording?"));
   await answer(s.page, "Delete"); await sleep(150);
-  check("and then removes only the recording, leaving the run's summary", (await s.page.locator("dialog[open], audio").count()) === 0 && (await s.page.locator(".recording-note").count()) === 0 && (await s.page.locator(".day-piece li").count()) === 1);
+  check("and then removes only the recording, leaving the run's summary", (await s.page.locator("dialog[open], audio").count()) === 0 && (await s.page.locator(".recording-note").count()) === 0 && (await s.page.locator(".day-piece").count()) === 1);
   await s.page.reload(); await s.page.waitForSelector("nav button"); await nav(s.page, "Calendar"); await sleep(400);
   check("still gone after a reload", (await s.page.locator(".recording-note").count()) === 0);
   await openSettings(s.page);

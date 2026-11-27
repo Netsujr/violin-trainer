@@ -178,7 +178,9 @@ await begin(page); await waitForText(page, "All", 60000);
 await stop(page);
 await page.waitForSelector('button:text-is("Start"):not([disabled])');
 await nav(page, "Calendar"); await page.waitForSelector(".recording-note"); await sleep(400);
-const row = (await page.locator(".day-piece li").first().locator(".info-chip").allInnerTexts()).join(" · ");
+await page.click(".day-progress-button"); await page.locator("dialog.day-progress[open]").waitFor();
+const row = (await page.locator(".day-runs li").first().locator(".info-chip").allInnerTexts()).join(" · ");
+await page.keyboard.press("Escape"); await sleep(300);
 check("the Calendar sums the day's scored runs into one line, with no passes or slowest notes", /^\d+ runs, [\d.]+ min · Score: \d+% · \d+ hit, \d+ missed/.test(row) && !row.includes("slowest") && !row.includes("pass"), row);
 const times = await page.evaluate(async () => {
   const { getRecording, loadLog } = await import("/src/storage.ts");

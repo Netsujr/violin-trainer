@@ -60,11 +60,19 @@ await piece("Twinkle").click(); await piece("Twinkle").click();
 const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("settings")));
 check("targets are saved, and remembered for the piece", saved.planTargets[Object.keys(saved.plan)[0]]["twinkle-twinkle"] === 2 && saved.lastTargets["twinkle-twinkle"] === 2, JSON.stringify(saved.planTargets));
 
-// What was practised: each piece's minutes, and its runs in full under the chart button by the day's total.
-check("each piece shows just its minutes at first", (await page.locator(".day-piece", { hasText: "Hills and Dales" }).locator("li").isHidden()) && (await page.locator(".day-piece", { hasText: "Hills and Dales" }).locator(".day-piece-title .info-chip").innerText()) === "10.0 min");
-await page.click('.day-total button[aria-label="Full details"]'); await sleep(100);
-const hills = (await page.locator(".day-piece", { hasText: "Hills and Dales" }).locator("li .info-chip").allInnerTexts()).join(" · ");
-check("a piece's runs are summed into one line of chips", hills.startsWith("2 runs, 10.0 min · Score: 60% · 60 hit, 40 missed"), hills);
+// What was practised: each piece's minutes, and the chart button by the day's total opening how the day's pieces are coming along.
+check("each piece shows just its minutes", (await page.locator(".day-piece", { hasText: "Hills and Dales" }).locator(".day-piece-title .info-chip").innerText()) === "10.0 min");
+await page.click('.day-total button[aria-label="Progress"]'); await page.locator("dialog.day-progress[open]").waitFor();
+const dialog = page.locator("dialog.day-progress[open]");
+const cards = await dialog.locator(".progress-piece header strong").allInnerTexts();
+check("it opens a card for each piece practised that day, in the dialog", cards.join() === "D (Ré) major,Hills and Dales", cards.join());
+check("with the planned piece never practised named at the end", (await dialog.locator(".progress-not-yet").innerText()).includes("Twinkle"));
+const hillsCard = dialog.locator(".progress-piece", { hasText: "Hills and Dales" });
+const hills = (await hillsCard.locator(".day-runs li .info-chip").allInnerTexts()).join(" · ");
+check("a piece's runs that day are summed into one line of chips", hills.startsWith("2 runs, 10.0 min · Score: 60% · 60 hit, 40 missed"), hills);
+check("with its score over time", (await hillsCard.locator(".progress-chart figcaption").first().innerText()) === "Score");
+await page.keyboard.press("Escape"); await sleep(300);
+check("Esc closes it", (await page.locator("dialog.day-progress").count()) === 0);
 
 // Copying to tomorrow, and adding from the menu
 await page.locator('.day-plan button:text-is("Copy plan")').click();

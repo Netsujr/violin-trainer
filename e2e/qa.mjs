@@ -373,14 +373,19 @@ await page.locator(".waveform-player").scrollIntoViewIfNeeded();
 await shot("12-recording");
 await press(page.locator(".recording-actions button", { hasText: "Delete" })); await sleep(200);
 await say("Delete");
-check("Delete, once confirmed, removes only the recording, leaving the day's summaries", (await page.locator("audio").count()) === 0 && (await page.locator(".recording-note").count()) === 0 && (await page.locator(".day-piece li").count()) >= 2);
+check("Delete, once confirmed, removes only the recording, leaving the day's pieces", (await page.locator("audio").count()) === 0 && (await page.locator(".recording-note").count()) === 0 && (await page.locator(".day-piece").count()) >= 1);
 
 flow("13. Calendar");
-// Each piece's runs in full, under the chart button by the day's total.
-await press(page.locator(".day-details-toggle")); await sleep(100);
 const logText = await page.locator("main > section").innerText();
-check("reads sensibly", ["Practised for", "Score: 93%", "D (Ré) major", "Plan"].every((word) => logText.includes(word)) && !/NaN|undefined|null/.test(logText), logText.replaceAll("\n", " | ").slice(0, 200));
+check("reads sensibly", ["Practised for", "D (Ré) major", "Plan"].every((word) => logText.includes(word)) && !/NaN|undefined|null/.test(logText), logText.replaceAll("\n", " | ").slice(0, 200));
 await shot("13-calendar");
+// The chart button by the day's total opens how the day's pieces are coming along, with their runs.
+await press(page.locator(".day-progress-button")); await page.locator("dialog.day-progress[open]").waitFor();
+const dayText = await page.locator("dialog.day-progress").innerText();
+check("its progress reads sensibly", ["Score: 93%", "D (Ré) major"].every((word) => dayText.includes(word)) && !/NaN|undefined|null/.test(dayText), dayText.replaceAll("\n", " | ").slice(0, 200));
+await auditCheck(page, "Calendar, the day's progress");
+await shot("13-day-progress");
+await page.keyboard.press("Escape"); await sleep(300);
 
 flow("14. Settings");
 await press(page.locator("header .set-row nav button")); await sleep(250);

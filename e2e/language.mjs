@@ -28,9 +28,13 @@ for (const [index, name] of ["Ouvir", "Praticar", "Biblioteca", "Calendário", "
 
 await page.locator("header > nav > button").nth(3).click();
 await sleep(200);
-// Each piece's runs in full, under the chart button by the day's total.
-await page.click(".day-details-toggle"); await sleep(100);
-const logText = await page.locator("main > section").innerText();
+// The chart button by the day's total opens the day's pieces, with their runs.
+await page.click(".day-progress-button"); await page.locator("dialog.day-progress[open]").waitFor();
+const dayText = await everyText(page);
+const leftover = dayText.match(ENGLISH);
+check("pt: the day's progress has no English left", !leftover, leftover ? `"${leftover[0]}" in ${dayText.slice(Math.max(0, leftover.index - 40), leftover.index + 40).replaceAll("\n", " ")}` : "");
+const logText = await page.locator("body").innerText();
+await page.keyboard.press("Escape"); await sleep(300);
 check("pt: log titles and numbers are translated", logText.includes("Ré maior") && logText.includes("Prática livre") && logText.includes("3,2 min") && logText.includes("2 passadas"), logText.slice(0, 80).replaceAll("\n", " "));
 check("pt: saved logs keep the English title", await page.evaluate(() => JSON.parse(localStorage.getItem("log"))[0].pieceTitle === "D major"));
 

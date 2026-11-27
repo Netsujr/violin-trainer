@@ -36,9 +36,10 @@ function tuning(piece: Piece, entries: LogEntry[]) {
   return [h("h4", {}, t.outOfTune), h("div", { className: "chip-row" }, ...chips)];
 }
 
-// A piece as a card: its name, days, minutes and last day, and its out-of-tune notes on the left, and its score and
-// tempo over time on the right. A Listen exercise has no notes, so only its score.
-function pieceProgress(piece: Piece, entries: LogEntry[]) {
+// A piece as a card: its name, days, minutes and last day, then what's given in day (the Calendar's runs on the day
+// picked), and its out-of-tune notes on the left, and its score and tempo over time on the right. A Listen exercise has
+// no notes, so only its score.
+export function pieceProgress(piece: Piece, entries: LogEntry[], day: Node[] = []) {
   const exercise = piece.notes.length === 0;
   const { minutes, daysPractised, lastDay, scored } = progressOf(entries, piece.id);
   const points = (value: (day: (typeof scored)[number]) => number | null) => scored.map((day) => ({ label: shortDay(day.day), value: value(day) }));
@@ -62,11 +63,16 @@ function pieceProgress(piece: Piece, entries: LogEntry[]) {
         h("strong", {}, localTitle(piece.id, piece.title)),
         h("div", { className: "chip-row" }, chip(t.days(daysPractised)), chip(`${localNumber(minutes, 1)} min`), chip(t.lastPractised(shortDay(lastDay!)))),
       ),
+      ...day,
       ...(exercise ? [] : tuning(piece, entries)),
     ),
     ...charts,
   );
 }
+
+// The pieces not practised yet, named together at the end, or nothing when there are none.
+export const notPractised = (titles: string[]) =>
+  titles.length ? [h("div", { className: "progress-not-yet" }, h("p", { className: "dock-label" }, t.notPractisedLabel), h("div", { className: "chip-row" }, ...titles.map(chip)))] : [];
 
 // How each piece in a Library group is coming along, the most recently practised first, with those not yet practised
 // named at the end. "listen" is Listen's note guesser and Technique, opened from Listen. A group keeps Library's groups
@@ -90,7 +96,7 @@ export function progressScreen(group: GroupKey | "listen", back: () => void, pic
         h("h1", {}, t.progressOf(from)),
       ),
       ...practised.map((piece) => pieceProgress(piece, entries)),
-      ...(notYet.length ? [h("div", { className: "progress-not-yet" }, h("p", { className: "dock-label" }, t.notPractisedLabel), h("div", { className: "chip-row" }, ...notYet.map(chip)))] : []),
+      ...notPractised(notYet),
     ),
     ...(group === "listen" ? {} : { sidebar: libraryGroups(() => group, pickGroup).element }),
     leave() {},

@@ -5,8 +5,13 @@ import type { LogEntry } from "../practice/log";
 import { getRecording, getSettings } from "../storage";
 import { planSection } from "./calendarPlan";
 import { h } from "./dom";
+import { SCORED_MODES } from "./listen";
+import { notPractised, pieceProgress, shortDay } from "./progress";
 import { chip, openRecording, timeOf } from "./recordingDialog";
 import { CHART_ICON, NOTE_ICON } from "./toggles";
+
+// A day, as "Thursday 26 November".
+const longDay = (day: string) => new Date(`${day}T12:00`).toLocaleDateString(t.locale, { weekday: "long", day: "numeric", month: "long" });
 
 // A piece's runs of one kind on a day, added up, each part its own chip.
 const describeRuns = (runs: ReturnType<typeof summarise>[number]) =>
@@ -22,6 +27,41 @@ const describeRuns = (runs: ReturnType<typeof summarise>[number]) =>
     .filter((part) => part !== null)
     .map(chip);
 
+// How the day's pieces are coming along, opened from the chart button by its total: each piece practised that day, then
+// the rest of its plan, as its Progress card with that day's runs under its name, and planned pieces never practised
+// named at the end. Free play, and pieces since deleted, have no card.
+function openDayProgress(day: string, entries: LogEntry[], pieces: Piece[]) {
+  const practised = piecesOn(entries, day);
+  const ids = new Set([...practised.map((piece) => piece.pieceId), ...(getSettings().plan[day] ?? [])]);
+  const known = [...ids].flatMap((id) => [...pieces, ...SCORED_MODES].find((piece) => piece.id === id) ?? []);
+  const played = (piece: Piece) => entries.some((entry) => entry.pieceId === piece.id);
+  const runsOn = (piece: Piece) => {
+    const sessions = practised.find((candidate) => candidate.pieceId === piece.id)?.sessions;
+    return sessions ? [h("h4", {}, shortDay(day)), h("ul", { className: "day-runs" }, ...summarise(sessions).map((runs) => h("li", { className: "chip-row" }, ...describeRuns(runs))))] : [];
+  };
+  const heading = t.progressOf(longDay(day));
+  const dialog = h(
+    "dialog",
+    {
+      className: "day-progress",
+      ariaLabel: heading,
+      onclick(event) {
+        if (event.target === dialog) dialog.close();
+      },
+      onclose: () => dialog.remove(),
+    },
+    h(
+      "article",
+      {},
+      h("header", {}, h("button", { className: "close", ariaLabel: t.close, onclick: () => dialog.close() }), h("strong", {}, heading)),
+      ...known.filter(played).map((piece) => pieceProgress(piece, entries, runsOn(piece))),
+      ...notPractised(known.filter((piece) => !played(piece)).map((piece) => localTitle(piece.id, piece.title))),
+    ),
+  );
+  document.body.append(dialog);
+  dialog.showModal();
+}
+
 type Options = {
   entries: LogEntry[];
   pieces: Piece[];
@@ -32,53 +72,41 @@ type Options = {
 };
 
 // The day picked, beside the month: its date and how much of its plan is done, the plan, with its tools, then what was
-// practised, each piece with its minutes and recordings, and its runs under the chart button by the day's total.
-// Today and later days can be planned.
+// practised, each piece with its minutes and recordings, and the chart button by the day's total opening how the day's
+// pieces are coming along. Today and later days can be planned.
 export function createDayPanel({ entries, pieces, onChange, onPaste }: Options) {
   const settings = getSettings();
   const element = h("section", { className: "day-details" });
   const title = (pieceId: string, fallback = pieceId) => localTitle(pieceId, pieces.find((candidate) => candidate.id === pieceId)?.title ?? fallback);
-  // Each piece's runs in full, or just its minutes, kept from day to day.
-  let detailed = false;
-  const detailsButton = h("button", {
-    type: "button",
-    className: "day-details-toggle",
-    innerHTML: CHART_ICON,
-    title: t.fullDetails,
-    ariaLabel: t.fullDetails,
-    onclick() {
-      detailed = !detailed;
-      showDetails();
-    },
-  });
-  function showDetails() {
-    detailsButton.ariaPressed = String(detailed);
-    element.querySelectorAll<HTMLElement>(".day-piece ul").forEach((runs) => (runs.hidden = !detailed));
-  }
 
   function render(selected: string, today: string, picking: boolean) {
-    const date = new Date(`${selected}T12:00`);
     const practised = piecesOn(entries, selected);
     const minutesOf = new Map(practised.map((piece) => [piece.pieceId, piece.minutes]));
     const total = practised.reduce((sum, piece) => sum + piece.minutes, 0);
     const plan = settings.plan[selected] ?? [];
     const done = plan.length ? planDone(plan, settings.planTargets[selected], minutesOf) : null;
     const planned = planSection({ day: selected, editable: selected >= today, pieces, practised: minutesOf, onChange, picking, onPaste });
+    const progressButton = h("button", {
+      type: "button",
+      className: "day-progress-button",
+      innerHTML: CHART_ICON,
+      title: t.progress,
+      ariaLabel: t.progress,
+      onclick: () => openDayProgress(selected, entries, pieces),
+    });
 
     const pieceBlocks = practised.map((piece) =>
       h(
         "div",
         { className: "day-piece" },
         h("div", { className: "day-piece-title" }, h("strong", {}, title(piece.pieceId, piece.title), ...piece.sessions.filter((session) => session.recordingId).map(recordingButton)), chip(`${localNumber(piece.minutes, 1)} min`)),
-        h("ul", {}, ...summarise(piece.sessions).map((runs) => h("li", { className: "chip-row" }, ...describeRuns(runs)))),
       ),
     );
     element.replaceChildren(
-      h("div", {}, h("h2", { className: "day-title" }, date.toLocaleDateString(t.locale, { weekday: "long", day: "numeric", month: "long" })), ...(done ? [h("p", { className: "day-summary" }, t.planDoneOf(done.met, plan.length))] : [])),
+      h("div", {}, h("h2", { className: "day-title" }, longDay(selected)), ...(done ? [h("p", { className: "day-summary" }, t.planDoneOf(done.met, plan.length))] : [])),
       h("div", { className: "day-plan" }, h("p", { className: "panel-heading" }, t.plan, " ", planned.total), h("div", { className: "plan-add" }, ...planned.tools), ...planned.list),
-      h("div", {}, h("p", { className: "panel-heading day-total" }, total > 0 ? t.practisedFor(localNumber(total, 1)) : selected > today ? t.notYet : t.nothingPractised, ...(total > 0 ? [detailsButton] : [])), ...pieceBlocks),
+      h("div", {}, h("p", { className: "panel-heading day-total" }, total > 0 ? t.practisedFor(localNumber(total, 1)) : selected > today ? t.notYet : t.nothingPractised, ...(total > 0 ? [progressButton] : [])), ...pieceBlocks),
     );
-    showDetails();
   }
 
   // A little note by the piece for each recorded run, opening it to play back.

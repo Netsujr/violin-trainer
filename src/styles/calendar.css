@@ -356,8 +356,8 @@
   margin-bottom: 0.25rem;
 }
 
-/* The chart button by the day's total, showing each piece's runs in full; brass while they show. */
-.day-details-toggle {
+/* The chart button by the day's total, opening how the day's pieces are coming along. */
+.day-progress-button {
   display: grid;
   place-items: center;
   width: 2rem;
@@ -370,18 +370,12 @@
   border-radius: 0.5rem;
 }
 
-.day-details-toggle:hover {
+.day-progress-button:hover {
   color: var(--text);
   background: var(--raised);
 }
 
-.day-details-toggle[aria-pressed="true"] {
-  color: var(--on-brass);
-  background: var(--brass);
-  border-color: var(--brass);
-}
-
-.day-details-toggle svg {
+.day-progress-button svg {
   width: 1rem;
   height: 1rem;
 }
@@ -398,14 +392,25 @@
   gap: 0.5rem;
 }
 
-.day-piece ul {
-  margin: 0.25rem 0 0;
+/* The day's pieces in a dialog, wide enough for each card's charts beside it, the cards split by a line. */
+.day-progress > article {
+  max-width: 64rem;
+}
+
+.day-progress .progress-piece {
+  padding: 1rem 0;
+  background: none;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+}
+
+.day-runs {
+  margin: 0;
   padding: 0;
 }
 
-.day-piece li {
+.day-runs li {
   margin: 0.25rem 0;
-  color: var(--muted);
   list-style: none;
 }
 
