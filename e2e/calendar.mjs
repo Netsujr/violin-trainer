@@ -148,3 +148,22 @@ await s.close();
   check("no page errors", s.problems.length === 0, s.problems.join(" | "));
   await s.close();
 }
+
+// The day's progress has a card only for pieces still in the Library practised that day, nothing at the end when nothing
+// was planned, and a tap outside it closes it.
+{
+  const s = await open(OUT + "calendar-silent.wav");
+  const { page } = s;
+  const yesterday = { startedAt: new Date(Date.now() - 864e5).toISOString() };
+  await seed(page, { log: [run("a", "hills-and-dales", "Hills and Dales", 10, 5, { score: 70 }), run("b", "gone-piece", "A deleted piece", 11, 3), run("c", "ode-to-joy", "Ode to Joy", 9, 4, yesterday)] });
+  await nav(page, "Calendar"); await sleep(300);
+  check("the day still lists a deleted piece's minutes", (await page.locator(".day-piece", { hasText: "A deleted piece" }).count()) === 1);
+  await page.click(".day-progress-button"); await page.locator("dialog.day-progress[open]").waitFor();
+  const cards = await page.locator("dialog.day-progress .progress-piece header strong").allInnerTexts();
+  check("only the piece still in the Library, played that day, gets a card", cards.join() === "Hills and Dales", cards.join());
+  check("with nothing named at the end when nothing was planned", (await page.locator("dialog.day-progress .progress-not-yet").count()) === 0);
+  await page.mouse.click(5, 5); await sleep(300);
+  check("a tap outside it closes it", (await page.locator("dialog.day-progress").count()) === 0);
+  check("no page errors", s.problems.length === 0, s.problems.join(" | "));
+  await s.close();
+}
