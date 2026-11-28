@@ -247,7 +247,7 @@ flow("10. Layout on common computer screens");
 for (const viewport of [{ width: 1024, height: 768 }, { width: 1280, height: 720 }, { width: 1440, height: 900 }, { width: 1920, height: 1080 }, { width: 2560, height: 1440 }]) {
   const s = await open("q-silent.wav", { viewport });
   const out = [];
-  for (const name of ["Listen", "Practice", "Library", "Calendar"]) {
+  for (const name of ["Listen", "Practice", "Library", "Calendar", "Quiz"]) {
     await nav(s.page, name); await sleep(200);
     out.push(await s.page.evaluate(() => document.documentElement.scrollWidth - innerWidth));
   }

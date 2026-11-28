@@ -400,7 +400,7 @@ await press(page.locator(".tuner-toggle"));
 flow("15. Portuguese");
 await press(button("PT")); await sleep(300);
 check("the app switches over", (await page.title()) === "Treinador de Notas para Violino" && (await button("Praticar").count()) === 1);
-for (const screen of ["Ouvir", "Praticar", "Biblioteca", "Calendário"]) {
+for (const screen of ["Ouvir", "Praticar", "Biblioteca", "Calendário", "Quiz"]) {
   await tab(screen);
   await auditCheck(page, `pt ${screen}`);
 }
