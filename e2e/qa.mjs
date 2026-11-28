@@ -368,7 +368,7 @@ check("the recording appears, with its length", await audio.evaluate((element) =
 const format = await page.evaluate(async () => (await (await fetch(document.querySelector("audio").src)).blob()).type);
 const link = await page.locator("a[download]").first().getAttribute("download");
 check("Download's file type matches what was recorded", format.includes("mp4") ? link.endsWith(".m4a") : link.endsWith(".webm"), `${format} > ${link}`);
-await auditCheck(page, "Calendar, with a recording");
+await auditCheck(page, "Calendar, with a recording", "dialog[open]");
 await page.locator(".waveform-player").scrollIntoViewIfNeeded();
 await shot("12-recording");
 await press(page.locator(".recording-actions button", { hasText: "Delete" })); await sleep(200);
@@ -383,7 +383,7 @@ await shot("13-calendar");
 await press(page.locator(".day-progress-button")); await page.locator("dialog.day-progress[open]").waitFor();
 const dayText = await page.locator("dialog.day-progress").innerText();
 check("its progress reads sensibly", ["Score: 93%", "D (Ré) major"].every((word) => dayText.includes(word)) && !/NaN|undefined|null/.test(dayText), dayText.replaceAll("\n", " | ").slice(0, 200));
-await auditCheck(page, "Calendar, the day's progress");
+await auditCheck(page, "Calendar, the day's progress", "dialog[open]");
 await shot("13-day-progress");
 await page.keyboard.press("Escape"); await sleep(300);
 
