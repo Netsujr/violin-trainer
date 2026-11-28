@@ -44,6 +44,8 @@ export type Settings = {
   guesserCount: number;
   // The note guesser by eye, the notes shown, or by ear, the notes heard and shown once played right.
   guesserBy: GuessBy;
+  // The quiz: how many names to pick from, more being harder.
+  quizChoices: number;
   // Technique: the notes played in one bow (one is a long bow, more are slurs), the string, and the beats each note lasts.
   bowNotes: number;
   bowString: StringName;
@@ -109,6 +111,7 @@ const DEFAULT_SETTINGS: Omit<Settings, "language"> = {
   guesserLevel: "easy",
   guesserCount: 1,
   guesserBy: "eye",
+  quizChoices: 3,
   bowNotes: 1,
   bowString: "A",
   bowBeats: 4,

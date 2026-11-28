@@ -12,8 +12,8 @@ import type { createStaff } from "./staff";
 import { chipGroup } from "./toggles";
 
 const GUESS_COUNTS = [1, 2, 4];
-const LEVELS: GuesserLevel[] = ["easy", "medium", "hard"];
-const GUESS_BY: GuessBy[] = ["eye", "ear"];
+export const LEVELS: GuesserLevel[] = ["easy", "medium", "hard"];
+export const GUESS_BY: GuessBy[] = ["eye", "ear"];
 // By ear, each note sounds this long, and the mic waits this long after, so it doesn't hear the speakers' last of it.
 const EAR_NOTE_MS = 2000;
 const ECHO_MS = 150;
@@ -21,7 +21,7 @@ const ECHO_MS = 150;
 // sound all the time, or the mic would hear the speakers and count it as played.
 const EAR_AGAIN_MS = 2500;
 // A game is this many notes.
-const GAME_NOTES = 10;
+export const GAME_NOTES = 10;
 // A round played right moves on this long after the playing stops.
 const NEXT_AFTER_MS = 3000;
 // A note counts once it's held in tune this long, longer than Practice's hold, so it's really played and not passed through.

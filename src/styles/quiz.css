@@ -1,0 +1,96 @@
+/* Quiz: one column that fits a phone, kept narrow on a wider screen: the title row, the note, the names to tap, then
+   the settings. */
+.quiz {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  max-width: 36rem;
+}
+
+.quiz h1 {
+  margin: 0;
+}
+
+.quiz-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+}
+
+.quiz-ask {
+  margin: 0;
+  color: var(--muted);
+  font-size: 1.0625rem;
+}
+
+.quiz .staff {
+  width: 100%;
+  max-width: 26rem;
+}
+
+/* By ear, the note stays hidden until it's answered, and a tap on the staff sounds it again. */
+.quiz .staff.by-ear {
+  cursor: pointer;
+}
+
+.quiz .staff.by-ear:not(.answered) .vf-stavenote {
+  visibility: hidden;
+}
+
+.quiz-card .icon svg {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+/* The names, big enough for a thumb: Do Ré Mi large, the letter under it. Three to a row, or four as two rows of two. */
+.quiz-answers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.quiz-answers:has(> :nth-child(4):last-child) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.quiz-answer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.125rem;
+  min-height: 5.5rem;
+  margin: 0;
+  color: var(--text);
+  background: var(--raised);
+  border: 1px solid var(--line-strong);
+  border-radius: 1rem;
+}
+
+.quiz-answer strong {
+  font-size: 1.625rem;
+}
+
+.quiz-answer span {
+  color: var(--muted);
+}
+
+.quiz-answer.right {
+  color: var(--on-brass);
+  background: var(--blue);
+  border-color: var(--blue);
+}
+
+.quiz-answer.wrong {
+  background: var(--red);
+  border-color: var(--red);
+}
+
+.quiz-answer:is(.right, .wrong) span {
+  color: inherit;
+}
