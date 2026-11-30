@@ -1,4 +1,4 @@
-// Quiz: name a note read on the staff, or heard, from three or more choices, away from the violin, at phone width.
+// Quiz: name a note read on the staff, which can also be heard, from three or more choices, away from the violin, at phone width.
 import { wav, rest } from "./wav.mjs";
 import { open, nav, sleep, check, seed, OUT, setLanguage, savedSettings } from "./lib.mjs";
 
@@ -13,7 +13,7 @@ const answers = page.locator(".quiz-answer");
 check("it's in the menu, after Calendar", (await page.locator("header > nav .nav-word").allInnerTexts()).join() === "Listen,Practice,Library,Calendar,Quiz");
 check("a note on the staff, and three names to pick from", (await page.locator(".quiz .staff .vf-stavenote").count()) === 1 && (await answers.count()) === 3);
 check("each name in Do Ré Mi with its letter", /^(Do|Ré|Mi|Fa|Sol|Lá|Si)♯?\n[A-G]♯?$/.test(await answers.first().innerText()), await answers.first().innerText());
-check("it asks which note it is, with no Hear again by eye", (await page.locator(".quiz-ask").innerText()) === "Which note is this?" && (await page.locator('button:text-is("Hear again")').isHidden()));
+check("it asks which note it is, with Hear the note, and no Eye or Ear to pick", (await page.locator(".quiz-ask").innerText()) === "Which note is this?" && (await page.locator('button:text-is("Hear the note")').isVisible()) && (await page.locator('.dock [aria-label="Guess by"]').count()) === 0);
 check("the names fit a phone, side by side", await page.evaluate(() => [...document.querySelectorAll(".quiz-answer")].every((answer) => answer.getBoundingClientRect().right <= innerWidth)));
 
 // Answering: the right one blue, a wrong pick red, and the score counts.
@@ -40,13 +40,7 @@ await page.locator('.dock [aria-label="Choices"] button:text-is("4")').click(); 
 const columns = await page.locator(".quiz-answers").evaluate((grid) => getComputedStyle(grid).gridTemplateColumns.split(" ").length);
 check("four sit two by two", (await answers.count()) === 4 && columns === 2, String(columns));
 
-// By ear: the note hidden until answered, with Hear again.
-await page.locator('.dock [aria-label="Guess by"] button:text-is("Ear")').click(); await sleep(200);
-check("by ear, the note is hidden and Hear again shows", (await page.locator(".quiz-ask").innerText()) === "Which note did you hear?" && (await page.locator(".quiz .staff .vf-stavenote").isHidden()) && (await page.locator('button:text-is("Hear again")').isVisible()));
-await answers.first().click(); await sleep(100);
-check("answered, the note shows", await page.locator(".quiz .staff .vf-stavenote").isVisible());
-
 await setLanguage(page, "PT"); await sleep(300);
-check("pt: translated", (await page.locator(".quiz h1").innerText()) === "Quiz" && (await page.locator(".quiz-ask").innerText()) === "Que nota você ouviu?" && (await page.locator('button:text-is("Ouvir de novo")').count()) === 1);
+check("pt: translated", (await page.locator(".quiz h1").innerText()) === "Quiz" && (await page.locator(".quiz-ask").innerText()) === "Que nota é esta?" && (await page.locator('button:text-is("Ouvir a nota")').count()) === 1);
 check("no page errors", s.problems.length === 0, s.problems.join(" | "));
 await s.close();

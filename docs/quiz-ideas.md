@@ -1,10 +1,11 @@
 # Quiz: ideas for later
 
-Ways to train reading and hearing notes away from the violin. Quiz has **Name it** (by eye and by ear), with Level
-(which notes) and Choices (3, 4 or 6 names). Phone first, still working on a tablet or computer.
+Ways to train reading and hearing notes away from the violin. Quiz has **Name it** (a note on the staff, with Hear the
+note), with Level (which notes) and Choices (3, 4 or 6 names). Phone first, still working on a tablet or computer.
 
 ## Games
 
+- **By ear only.** Hear a note without seeing it, then pick its name. Quiz had this as Eye or Ear; dropped for now.
 - **Find it on the fingerboard.** A note on the staff; tap the string and finger on the fingerboard drawing. Ties
   reading to the hand without the violin. Reuses `fingerboard.ts`.
 - **Place it.** Given a name, tap the line or space on the staff. `staff.midiAt()` already finds the note at a tap.
