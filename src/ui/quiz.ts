@@ -62,6 +62,8 @@ export function quizScreen(): Screen {
     answer = nextTargets(1, levelNotes(settings.guesserLevel), answer || undefined)[0];
     answered = false;
     staff.draw([{ pitch: answer }], -1);
+    // In the middle of its box, which on a computer can be taller than the sheet, rather than at the bottom as Listen keeps it.
+    staff.element.querySelector("svg")!.setAttribute("preserveAspectRatio", "xMidYMid meet");
     answers.replaceChildren(
       ...quizChoices(answer, levelNotes(settings.guesserLevel), settings.quizChoices).map((pitch) => {
         const { solfege, letter } = noteLabels(pitch);

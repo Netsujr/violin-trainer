@@ -25,15 +25,30 @@
   font-size: 1.0625rem;
 }
 
-/* As large as the card allows: its full width, up to a size that reads well, and never so tall it pushes the names and
-   settings out of the window. The sheet is about 1.9 times as wide as it's tall. */
+/* The staff takes the card's room between the question and Hear the note, and the sheet is drawn as large as fits it,
+   up to a size that reads well, so two rows of names never push Hear the note out of the card. On a phone the column
+   scrolls, so the sheet just takes the width. A tap on the staff sounds the note. */
 .quiz .staff {
-  width: min(100%, 44rem, max(18rem, (100dvh - 33rem) * 1.9));
+  flex: 1 1 0;
+  width: 100%;
+  max-width: 44rem;
+  min-height: 5rem;
+  cursor: pointer;
 }
 
-/* A tap on the staff sounds the note. */
-.quiz .staff {
-  cursor: pointer;
+.quiz .staff svg {
+  height: 100%;
+}
+
+@media (max-width: 900px) {
+  .quiz .staff {
+    flex: none;
+    min-height: 0;
+  }
+
+  .quiz .staff svg {
+    height: auto;
+  }
 }
 
 .quiz-card .icon svg {
@@ -61,7 +76,7 @@
   align-items: center;
   justify-content: center;
   gap: 0.125rem;
-  min-height: 5.5rem;
+  min-height: clamp(3.75rem, 10dvh, 5.5rem);
   margin: 0;
   color: var(--text);
   background: var(--raised);
