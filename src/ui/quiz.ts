@@ -29,8 +29,8 @@ export function quizChoices(answer: string, pool: string[], count: number, rando
 }
 
 // Reading notes away from the violin: by eye a note shows on the staff, by ear it sounds, and the player taps one of
-// one of three or more names. Once answered the note sounds, and by ear shows, so its sound, name and place on the staff go together.
-// A game is ten notes, then a dialog says how it went, with Play again. Level and eye or ear are the note guesser's.
+// three or more names. Once answered the note sounds, and by ear shows, so its sound, name and place on the staff go
+// together. It fills the window, as Listen does, with the settings docked at the bottom. A game is ten notes, then a dialog says how it went, with Play again. Level and eye or ear are the note guesser's.
 export function quizScreen(): Screen {
   const settings = getSettings();
   const staff = createStaff();
@@ -136,7 +136,7 @@ export function quizScreen(): Screen {
   return {
     element: h(
       "section",
-      { className: "quiz" },
+      { className: "quiz fills-window" },
       h("div", { className: "title-row" }, h("h1", {}, t.screens.Quiz), score, h("div", { className: "title-tools" }, again)),
       h("div", { className: "quiz-card" }, ask, staff.element, hearAgain),
       answers,

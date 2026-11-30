@@ -1,11 +1,5 @@
-/* Quiz: one column that fits a phone, kept narrow on a wider screen: the title row, the note, the names to tap, then
-   the settings. */
-.quiz {
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
-  max-width: 36rem;
-}
+/* Quiz fills the window, as Listen does: the title row, the note taking the height that's left, the names to tap, then
+   the settings docked at the bottom. On a phone it's one column that scrolls. */
 
 .quiz h1 {
   margin: 0;
@@ -13,9 +7,12 @@
 
 .quiz-card {
   display: flex;
+  flex: 1;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 0.75rem;
+  min-height: 0;
   padding: 1rem;
   background: var(--panel);
   border: 1px solid var(--line);
@@ -28,9 +25,10 @@
   font-size: 1.0625rem;
 }
 
+/* As large as the card allows: its full width, up to a size that reads well, and never so tall it pushes the names and
+   settings out of the window. The sheet is about 1.9 times as wide as it's tall. */
 .quiz .staff {
-  width: 100%;
-  max-width: 26rem;
+  width: min(100%, 44rem, max(18rem, (100dvh - 27rem) * 1.9));
 }
 
 /* By ear, the note stays hidden until it's answered, and a tap on the staff sounds it again. */
@@ -52,6 +50,9 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.75rem;
+  width: 100%;
+  max-width: 44rem;
+  margin-inline: auto;
 }
 
 .quiz-answers:has(> :nth-child(4):last-child) {
