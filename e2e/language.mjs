@@ -18,15 +18,15 @@ check("pt: the page says so", (await page.evaluate(() => document.documentElemen
 check("pt: the title is translated", (await page.title()) === "Treinador de Notas para Violino");
 check("pt: the choice is saved", await page.evaluate(() => JSON.parse(localStorage.getItem("settings")).language === "pt"));
 // Each screen in the menu, then Settings at the bottom of the sidebar.
-for (const [index, name] of ["Ouvir", "Praticar", "Biblioteca", "Calendário", "Quiz", "Configurações"].entries()) {
-  await (index < 5 ? page.locator("header > nav > button").nth(index) : page.locator("header .set-row nav button")).click();
+for (const [index, name] of ["Ouvir", "Praticar", "Orquestra", "Biblioteca", "Calendário", "Quiz", "Configurações"].entries()) {
+  await (index < 6 ? page.locator("header > nav > button").nth(index) : page.locator("header .set-row nav button")).click();
   await sleep(250);
   const text = await everyText(page);
   const found = text.match(ENGLISH);
   check(`pt: ${name} has no English left`, !found, found ? `"${found[0]}" in ${text.slice(Math.max(0, found.index - 40), found.index + 40).replaceAll("\n", " ")}` : "");
 }
 
-await page.locator("header > nav > button").nth(3).click();
+await page.locator("header > nav > button").nth(4).click();
 await sleep(200);
 // The chart button by the day's total opens the day's pieces, with their runs.
 await page.click(".day-progress-button"); await page.locator("dialog.day-progress[open]").waitFor();

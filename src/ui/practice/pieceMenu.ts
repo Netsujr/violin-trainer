@@ -11,12 +11,14 @@ const MENU_GAP = 4;
 // backing track have a note after them.
 // shown is the piece picked, which the button names, or a fixed label for a button that adds one.
 export function createPieceMenu(pieces: Piece[], shown: Piece | string, onPick: (piece: Piece) => void) {
-  // A group's pieces open beside it, moved up as far as they need to stay on screen. Longer than the screen, they scroll.
+  // A group's pieces open beside it, on its left when there's no room on its right, and moved up as far as they need
+  // to stay on screen. Longer than the screen, they scroll.
   function fitSubmenu(event: Event) {
     const submenu = (event.target as Element).closest(".piece-group")?.querySelector<HTMLElement>(".piece-submenu");
     if (!submenu) return;
-    submenu.style.top = "";
+    Object.assign(submenu.style, { top: "", left: "", right: "" });
     if (getComputedStyle(submenu).position !== "absolute") return;
+    if (submenu.getBoundingClientRect().right > innerWidth - MENU_GAP) Object.assign(submenu.style, { left: "auto", right: "100%" });
     const { top, bottom } = submenu.getBoundingClientRect();
     const overflow = bottom - (innerHeight - MENU_GAP);
     if (overflow > 0) submenu.style.top = `${submenu.offsetTop - Math.min(overflow, top - MENU_GAP)}px`;
@@ -57,7 +59,7 @@ export function createPieceMenu(pieces: Piece[], shown: Piece | string, onPick: 
   menu.addEventListener("focusin", fitSubmenu);
   const button = h("button", { type: "button", className: "piece-select", ariaHasPopup: "menu", textContent: typeof shown === "string" ? shown : pieceTitle(shown), popoverTargetElement: menu });
   // The menu sits in the top layer, so it's placed by its button each time it opens: under it, or above it if there
-  // isn't room below, as near the bottom of a page.
+  // isn't room below, as near the bottom of a page, and moved left if it would run off the right.
   async function markTracks() {
     const tracked = await piecesWithTracks();
     menu.querySelectorAll<HTMLButtonElement>('[role="menuitem"]').forEach((item) => item.classList.toggle("has-track", tracked.has(item.value)));
@@ -66,7 +68,7 @@ export function createPieceMenu(pieces: Piece[], shown: Piece | string, onPick: 
   menu.addEventListener("toggle", () => {
     markTracks(); // A track may have been added or removed since.
     const { left, top, bottom } = button.getBoundingClientRect();
-    menu.style.left = `${left}px`;
+    menu.style.left = `${Math.max(MENU_GAP, Math.min(left, innerWidth - menu.offsetWidth - MENU_GAP))}px`;
     const fitsBelow = bottom + MENU_GAP + menu.offsetHeight <= innerHeight;
     menu.style.top = `${fitsBelow ? bottom + MENU_GAP : Math.max(MENU_GAP, top - MENU_GAP - menu.offsetHeight)}px`;
   });

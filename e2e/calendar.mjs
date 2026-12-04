@@ -118,7 +118,7 @@ await page.click('button[aria-label="Exit fullscreen"]'); await sleep(200);
 await nav(page, "Calendar"); await sleep(250);
 
 await setLanguage(page, "PT");
-await page.locator("header > nav > button").nth(3).click(); await sleep(250);
+await page.locator("header > nav > button").nth(4).click(); await sleep(250);
 check("pt: translated", (await page.locator(".plan-total").innerText()) === "20 de 32 min" && (await page.locator('button:text-is("Copiar plano")').count()) === 1 && (await page.locator('.title-tools button:text-is("Hoje")').count()) === 1);
 check("no page errors", s.problems.length === 0, s.problems.join(" | "));
 await s.close();

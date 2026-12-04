@@ -185,7 +185,7 @@ await s.close();
   check("Mary plays through, gliding on the beat", mary.includes("26 hit"), mary.replaceAll("\n", " / "));
 
   await setLanguage(page, "PT");
-  await page.locator("header > nav > button").nth(2).click(); await sleep(200);
+  await page.locator("header > nav > button").nth(3).click(); await sleep(200);
   let text = await page.locator(".nav-sub").innerText();
   for (const name of ["Escalas", "Melodias clássicas", "Minhas músicas"]) {
     await showGroup(page, name); await sleep(100);

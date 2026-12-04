@@ -34,6 +34,18 @@ export const METRONOME_ICON = svgIcon('<path d="M9 3h6l4 18H5z"/><path d="M5.5 1
 export const MIC_ICON = svgIcon('<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/>');
 export const BOOK_ICON = svgIcon('<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>');
 export const CALENDAR_ICON = svgIcon('<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>');
+// Players side by side, for the orchestra.
+export const ORCHESTRA_ICON = svgIcon('<circle cx="9" cy="7" r="4"/><path d="M2 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2M16 3.13a4 4 0 0 1 0 7.75M22 21v-2a4 4 0 0 0-3-3.87"/>');
+// The parts an orchestra player can play: the tune as one note, thirds and sixths as two notes on a stem, close and
+// further apart, an octave as a low note and a high one, and a drone as a note held on.
+export const THIRDS_ICON = svgIcon('<ellipse cx="9" cy="18.5" rx="3.5" ry="2.5" fill="currentColor"/><ellipse cx="9" cy="13" rx="3.5" ry="2.5" fill="currentColor"/><path d="M12.5 18.5V3"/>');
+export const SIXTHS_ICON = svgIcon('<ellipse cx="9" cy="19" rx="3.5" ry="2.5" fill="currentColor"/><ellipse cx="9" cy="8" rx="3.5" ry="2.5" fill="currentColor"/><path d="M12.5 19V2"/>');
+export const OCTAVE_ICON = svgIcon('<ellipse cx="6" cy="19" rx="3" ry="2.25" fill="currentColor"/><path d="M9 19V9"/><ellipse cx="16" cy="9" rx="3" ry="2.25" fill="currentColor"/><path d="M19 9V2"/>');
+export const DRONE_ICON = svgIcon('<ellipse cx="6.5" cy="12" rx="4" ry="3"/><path d="M12 12h10"/>');
+// What's written on the notes: fingers as a hand, Do Ré Mi and letter names as their own first letters.
+export const FINGERS_ICON = svgIcon('<path d="M18 11V6a2 2 0 0 0-4 0M14 10V4a2 2 0 0 0-4 0v2M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-6-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.83L7 15"/>');
+export const SOLFEGE_ICON = svgIcon('<text x="12" y="16.5" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor" stroke="none">Do</text>');
+export const LETTERS_ICON = svgIcon('<text x="12" y="15.5" text-anchor="middle" font-size="9" font-weight="700" fill="currentColor" stroke="none">ABC</text>');
 export const QUIZ_ICON = svgIcon('<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/>');
 export const PANEL_ICON = svgIcon('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>');
 export const PENCIL_ICON = svgIcon('<path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>');
@@ -51,6 +63,16 @@ export function wordToggle(label: string, on: boolean, onToggle: (on: boolean) =
     },
   });
   return button;
+}
+
+// Each button in a group shown as its icon alone, its word kept as its name for screen readers and on hover.
+export function iconsOnly(group: HTMLElement, icons: string[]) {
+  group.classList.add("icon-choices");
+  group.querySelectorAll("button").forEach((button, index) => {
+    button.ariaLabel = button.title = button.textContent!;
+    button.innerHTML = icons[index];
+  });
+  return group;
 }
 
 // A choice as joined segments, with the one picked pressed. label names the group for screen readers.

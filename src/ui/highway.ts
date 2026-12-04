@@ -7,7 +7,7 @@ import { scaleToFit } from "./layout";
 
 const LANES: StringName[] = ["E", "A", "D", "G"];
 const LANE_HEIGHT = 84;
-const HEIGHT = LANE_HEIGHT * LANES.length;
+export const HEIGHT = LANE_HEIGHT * LANES.length;
 export const HIT_X = 130;
 export const BEAT_WIDTH = 120;
 const TILE_GAP = 8;

@@ -60,7 +60,7 @@ for (const [label, width, height, touch] of SIZES.filter(([, w, h]) => !process.
   for (const language of ["EN", "PT"]) {
     await go(`.language button:text-is("${language}")`); await sleep(200);
     const tabs = await page.locator("header > nav > button").allInnerTexts();
-    for (let index = 0; index < 4; index++) {
+    for (let index = 0; index < 5; index++) {
       await page.locator("header > nav > button").nth(index).click(); await sleep(250);
       await auditCheck(page, `${tag} ${language} ${tabs[index]}`);
       if (index === 1) {

@@ -51,7 +51,7 @@ const HIT_LINE_X = 130;
 // Collapsed, the first notehead lands under the hit line, with room for the clef.
 const COLLAPSED_NOTE_START = 118;
 const COLLAPSED_MARGIN = 16;
-const COLLAPSED_BEAT_WIDTH = 72;
+export const COLLAPSED_BEAT_WIDTH = 72;
 const SECTION_COLOR = "rgba(230, 174, 72, 0.22)";
 const STAFF_STEP_HEIGHT = 5;
 const PLAYED_COLOR = "#f08a8d";
