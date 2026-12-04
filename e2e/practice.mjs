@@ -211,3 +211,21 @@ wav(OUT + "bowed.wav", [note(62, 1), rest(0.15), note(62, 1), rest(0.15), note(6
   check("a fresh bow stroke clears the repeated note", (await progress(s.page)) === "All 3 notes done", await progress(s.page));
   await s.close();
 }
+
+// Play beside the title plays the piece: it turns to Stop, the notes move on with it, and Stop goes back to the first.
+wav(OUT + "silence.wav", [rest(1)]);
+{
+  const s = await open(OUT + "silence.wav");
+  await freshPractice(s.page, 120);
+  const play = s.page.locator(".practice-heading button");
+  await play.click();
+  await sleep(300);
+  check("Play turns to Stop", (await play.getAttribute("aria-label")) === "Stop");
+  await s.page.waitForFunction(() => !document.querySelector(".practice-progress").textContent.startsWith("Note 1 "), null, { timeout: 4000 }).catch(() => {});
+  check("the notes move on as it plays", indexOf(await progress(s.page)) > 1, await progress(s.page));
+  await play.click();
+  await sleep(200);
+  check("Stop goes back to Play and the first note", (await play.getAttribute("aria-label")) === "Play" && (await progress(s.page)).startsWith("Note 1 of"), await progress(s.page));
+  check("no page errors", s.problems.length === 0, s.problems.join(" | "));
+  await s.close();
+}

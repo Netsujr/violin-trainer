@@ -1,4 +1,4 @@
-import { midiOf, type PieceNote } from "../music/notes";
+import { beatInBar, midiOf, type Meter, type PieceNote } from "../music/notes";
 
 const VOLUME = 0.9;
 const FADE_SECONDS = 0.02;
@@ -6,6 +6,26 @@ const FADE_SECONDS = 0.02;
 const RELEASE_SECONDS = 0.08;
 // A moment's silence at the end of each note played in turn, so a repeated note is heard again.
 const NOTE_GAP_SECONDS = 0.05;
+
+// A piece played as a player would: each note a little quieter than a lone one, the first beat of a bar a little
+// stronger, the bow swelling into the middle of a note that's long enough, and a held note given vibrato.
+const NOTE_LEVEL = 0.65;
+const ACCENT_LEVEL = 0.8;
+const SWELL = 1.15;
+const SHORTEST_SWELL_SECONDS = 0.3;
+const VIBRATO_HZ = 5.5;
+const VIBRATO_CENTS = 15;
+// Vibrato comes in this long into a note, and takes this long to reach its full width.
+const VIBRATO_DELAY_SECONDS = 0.2;
+const VIBRATO_RAMP_SECONDS = 0.3;
+// The recordings were made in a room with no echo. This much of a room's echo, dying away over ROOM_SECONDS, is mixed in.
+const ROOM_MIX = 0.25;
+const ROOM_SECONDS = 2;
+const ROOM_DECAY = 3;
+// In a piece, a note goes straight on to the next, fading into it over this long, and the next starts from its
+// recording's steady sound, past the bow's start, as a finger change in the same bow would. The same note again
+// fades out first and back in, so it's heard twice.
+const CROSSFADE_SECONDS = 0.08;
 
 // Real violin notes, one for each note of first position, G3 to B5, named by MIDI number. src/assets/violin/README.md
 // says where they're from. Each plays its bow's start once, then loops from LOOP_START_SECONDS to its end, so a note
@@ -41,9 +61,41 @@ export function loadRecordings() {
   return recordings;
 }
 
+let room: AudioNode | undefined;
+// Where a phrased note goes: straight out, and into an echo of noise dying away, as a room would ring.
+function roomFor(context: AudioContext) {
+  if (room) return room;
+  const length = ROOM_SECONDS * context.sampleRate;
+  const echo = context.createBuffer(2, length, context.sampleRate);
+  for (let channel = 0; channel < 2; channel++) {
+    const samples = echo.getChannelData(channel);
+    for (let i = 0; i < length; i++) samples[i] = (Math.random() * 2 - 1) * (1 - i / length) ** ROOM_DECAY;
+  }
+  const input = new GainNode(context);
+  const wet = new GainNode(context, { gain: ROOM_MIX });
+  input.connect(context.destination);
+  input.connect(new ConvolverNode(context, { buffer: echo })).connect(wet).connect(context.destination);
+  return (room = input);
+}
+
+// A wobble in pitch, as the left hand rocks, coming in a moment into a held note.
+function vibrato(context: AudioContext, source: AudioBufferSourceNode, at: number, end: number) {
+  const start = at + VIBRATO_DELAY_SECONDS;
+  if (end - start < VIBRATO_RAMP_SECONDS) return;
+  const wobble = new OscillatorNode(context, { frequency: VIBRATO_HZ });
+  const width = new GainNode(context, { gain: 0 });
+  width.gain.setValueAtTime(0, start);
+  width.gain.linearRampToValueAtTime(VIBRATO_CENTS, start + VIBRATO_RAMP_SECONDS);
+  wobble.connect(width).connect(source.detune);
+  wobble.start(start);
+  wobble.stop(end);
+}
+
 // One note from `at`: its recording, looping for as long as it sounds, faded in so it doesn't click, and ended by
-// `end` if given, or else when it's stopped.
-function bow(buffer: AudioBuffer, rate: number, at: number, end?: number) {
+// `end` if given, or else when it's stopped. A phrased note is played as a player would: accent says it starts a bar,
+// from where in its recording it starts, and fadeIn and fadeOut how long it takes to come in and go.
+type Phrased = { accent: boolean; from: number; fadeIn: number; fadeOut: number };
+function bow(buffer: AudioBuffer, rate: number, at: number, end?: number, phrased?: Phrased) {
   const context = sharedAudioContext();
   const source = context.createBufferSource();
   const gain = context.createGain();
@@ -52,12 +104,17 @@ function bow(buffer: AudioBuffer, rate: number, at: number, end?: number) {
   source.loopStart = LOOP_START_SECONDS;
   source.loopEnd = buffer.duration;
   source.playbackRate.value = rate;
+  const level = phrased ? (phrased.accent ? ACCENT_LEVEL : NOTE_LEVEL) : VOLUME;
   gain.gain.setValueAtTime(0, at);
-  gain.gain.linearRampToValueAtTime(VOLUME, at + FADE_SECONDS);
-  source.connect(gain).connect(context.destination);
-  source.start(at);
+  gain.gain.linearRampToValueAtTime(level, at + (phrased?.fadeIn ?? FADE_SECONDS));
+  source.connect(gain).connect(phrased ? roomFor(context) : context.destination);
+  source.start(at, phrased?.from ?? 0);
   if (end !== undefined) {
-    gain.gain.setValueAtTime(VOLUME, end - RELEASE_SECONDS);
+    if (phrased) {
+      if (end - at >= SHORTEST_SWELL_SECONDS) gain.gain.linearRampToValueAtTime(level * SWELL, (at + end) / 2);
+      vibrato(context, source, at, end);
+    }
+    gain.gain.linearRampToValueAtTime(level, end - (phrased?.fadeOut ?? RELEASE_SECONDS));
     gain.gain.linearRampToValueAtTime(0, end);
     source.stop(end);
   }
@@ -104,8 +161,10 @@ export function startReference(midi: number) {
 }
 
 // Plays notes one after another, each for its beats, with a rest silent for its own, once their recordings are ready.
-// Returns how to stop early, and calls onEnd once it has stopped, at the end or early.
-export function playNotes(notes: PieceNote[], beatMs: number, onEnd: () => void) {
+// Returns how to stop early, and calls onEnd once it has stopped, at the end or early. Given phrasing, the notes are
+// played as a player would, with the beat they start on in the piece and its bars setting the accents, and onStart
+// gets the audio clock's time the first note starts at, so what's on screen can keep time with it.
+export function playNotes(notes: PieceNote[], beatMs: number, onEnd: () => void, phrasing?: { meter: Meter; startBeat: number; onStart: (at: number) => void }) {
   const bowed: ReturnType<typeof bow>[] = [];
   let timer: ReturnType<typeof setTimeout> | undefined;
   let ended = false;
@@ -122,11 +181,25 @@ export function playNotes(notes: PieceNote[], beatMs: number, onEnd: () => void)
     if (ended) return;
     const context = sharedAudioContext();
     let at = context.currentTime;
+    phrasing?.onStart(at);
+    let beat = phrasing?.startBeat ?? 0;
     let next = 0;
-    for (const note of notes) {
-      const until = at + (note.beats! * beatMs) / 1000;
-      if (note.pitch) bowed.push(bow(buffers[next], pitched[next++].rate, at, until - NOTE_GAP_SECONDS));
+    // In a piece, a note flows into the one straight after it. One after a rest is bowed afresh.
+    const flows = (from?: PieceNote, to?: PieceNote) => Boolean(phrasing && from?.pitch && to?.pitch);
+    for (const [index, note] of notes.entries()) {
+      const until = at + ((note.beats ?? 1) * beatMs) / 1000;
+      const [joined, flowsOn] = [flows(notes[index - 1], note), flows(note, notes[index + 1])];
+      const phrased = phrasing && {
+        accent: beatInBar(beat, phrasing.meter) === 0,
+        from: joined ? LOOP_START_SECONDS : 0,
+        fadeIn: joined ? CROSSFADE_SECONDS : FADE_SECONDS,
+        fadeOut: flowsOn ? CROSSFADE_SECONDS : RELEASE_SECONDS,
+      };
+      const repeated = notes[index + 1]?.pitch === note.pitch;
+      const end = flowsOn ? until + (repeated ? 0 : CROSSFADE_SECONDS) : until - NOTE_GAP_SECONDS;
+      if (note.pitch) bowed.push(bow(buffers[next], pitched[next++].rate, at, end, phrased));
       at = until;
+      beat += note.beats ?? 1;
     }
     timer = setTimeout(() => end(false), (at - context.currentTime) * 1000);
   });

@@ -16,6 +16,7 @@ import { createTuner } from "../tuner";
 import { createBackingTrack } from "./backingTrack";
 import { createCountIn } from "./countIn";
 import { createFollowing } from "./following";
+import { createPiecePlayer } from "./piecePlayer";
 import { createPracticeControls } from "./practiceControls";
 import { createReferenceTone } from "./referenceTone";
 import { createResults } from "./results";
@@ -54,9 +55,11 @@ export function practiceScreen(pieceId?: string, aligning?: () => void): Screen 
   let doneAt: number | null = null;
   // When a loop starts its next time round, after a short gap, and the note the last one ended on.
   let loopAt: { at: number; previousMidi?: number } | null = null;
+  // The note sounding while Play plays the piece.
+  let playingIndex: number | null = null;
 
   const selection = createSelection((picked) => { highway.showSection(picked); toolbar.showModes(); renderNotes(); });
-  const currentIndex = () => controls.session?.index ?? startIndex;
+  const currentIndex = () => controls.session?.index ?? playingIndex ?? startIndex;
   const endIndex = () => ((spotRun ?? selection.section)?.last ?? piece.notes.length - 1) + 1;
   // A finished section stays on its last note, rather than moving on to the one after it.
   const shownIndex = () => doneAt ?? (controls.session?.finished && selection.section ? endIndex() - 1 : currentIndex());
@@ -97,6 +100,21 @@ export function practiceScreen(pieceId?: string, aligning?: () => void): Screen 
   // Lining the track up, its waveform runs under the lanes, on the same timeline.
   if (track.strip) board.lanesPanel.append(track.strip);
   const following = createFollowing({ metronome, highway, staff, isMuted: tone.isMuted, endIndex, track, moveOn });
+  const player = createPiecePlayer({
+    notes: () => piece.notes,
+    from: () => startIndex,
+    to: endIndex,
+    highway,
+    show(index) {
+      playingIndex = index;
+      if (index === null) highway.jumpTo(startIndex);
+      renderNotes();
+    },
+    beforePlay() {
+      tone.stop();
+      return controls.stop();
+    },
+  });
   const waiting = createWaitingRun({ judge, glide, staff, isMuted: tone.isMuted, endIndex, holdMs, showProgress: (value) => (holdProgress = value), showSlid: (slid) => (landing.hidden = !slid), moveOn });
 
   function pickNote(index: number, extend: boolean) {
@@ -152,6 +170,7 @@ export function practiceScreen(pieceId?: string, aligning?: () => void): Screen 
   }
 
   function startFrom(index: number) {
+    player.stop();
     if (glide.cancel()) highway.jumpTo(currentIndex());
     countIn.cancel();
     glide.resetBeat();
@@ -305,7 +324,7 @@ export function practiceScreen(pieceId?: string, aligning?: () => void): Screen 
     element: h(
       "section",
       { className: "practice fills-window" },
-      h("div", { className: "title-row" }, h("div", { className: "practice-title" }, title, h("p", {}, subtitle, progress, landing, sectionNotes, board.score, results.landing)), toolbar.tools),
+      h("div", { className: "title-row" }, h("div", { className: "practice-title" }, h("div", { className: "practice-heading" }, title, player.button), h("p", {}, subtitle, progress, landing, sectionNotes, board.score, results.landing)), toolbar.tools),
       controls.message,
       // Aligning, the controls for lining the track up sit above the panels, and its waveform under the lanes.
       ...(track.panel ? [track.panel] : []),
@@ -320,6 +339,7 @@ export function practiceScreen(pieceId?: string, aligning?: () => void): Screen 
     ownsMetronome: () => true,
     leave() {
       clearInterval(metronomeTimer);
+      player.stop();
       tone.stop();
       track.leave();
       toolbar.leave();

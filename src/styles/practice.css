@@ -368,3 +368,26 @@ html:not(.fullscreen) .stats {
     min-width: 10.5rem;
   }
 }
+
+/* The title, with Play as an icon at its bottom right. */
+.practice-heading {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.piece-play {
+  display: inline-flex;
+  margin: 0;
+  padding: 0.125rem;
+  color: var(--brass);
+  background: none;
+  border: none;
+}
+
+.piece-play svg {
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: currentColor;
+}
