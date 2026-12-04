@@ -26,8 +26,8 @@ check("what's on the notes is three icons before Change piece, and stays there a
 
 await page.click('.orchestra button:text-is("Change piece")'); await sleep(200);
 await page.locator(".piece-group > button").last().hover(); await sleep(200);
-const menus = await page.evaluate(() => [...document.querySelectorAll(".piece-menu, .piece-group:hover > .piece-submenu")].map((menu) => Math.round(menu.getBoundingClientRect().right)));
-check("Change piece and its songs open inside the window, by the right edge", menus.length === 2 && menus.every((right) => right <= innerWidth), menus.join());
+const menus = await page.evaluate(() => [...document.querySelectorAll(".piece-menu, .piece-group:hover > .piece-submenu")].map((menu) => Math.round(innerWidth - menu.getBoundingClientRect().right)));
+check("Change piece and its songs open inside the window, by the right edge", menus.length === 2 && menus.every((room) => room >= 0), menus.join());
 await page.keyboard.press("Escape"); await sleep(200);
 
 await players.nth(1).locator('[aria-label="Part"] button[aria-label="Drone"]').click(); await sleep(300);
