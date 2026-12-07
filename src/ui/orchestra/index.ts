@@ -2,9 +2,10 @@ import { sharedMetronome as metronome } from "../../audio/metronome";
 import { loadRecordings, playNotes, sharedAudioContext } from "../../audio/reference";
 import { localTitle, t } from "../../i18n";
 import { keyOf, SECOND_STYLES } from "../../music/harmony";
-import { beatInBar, meterOf } from "../../music/notes";
+import { beatInBar, meterOf, nearestMidi } from "../../music/notes";
 import { allPieces, getSettings } from "../../storage";
 import { h, type Screen } from "../dom";
+import { createFreeMic } from "../freeMic";
 import { createFullscreen } from "../practice/fullscreen";
 import { createPieceMenu } from "../practice/pieceMenu";
 import { beatMs } from "../practice/timing";
@@ -17,7 +18,8 @@ const TUNE_LEVEL = 1.1;
 const PART_LEVEL = 0.85;
 
 // Orchestra: a piece played by a row of violins, each with its part and its own staff or lanes, all moving as one.
-// One seat can be the player's own, left silent for them to play. Nothing here is kept: it starts afresh each visit.
+// One seat can be the player's own, left silent for them to play. The mic listens all the while, and time spent
+// playing counts as practice of the piece. Nothing else here is kept: it starts afresh each visit.
 export function orchestraScreen(): Screen {
   const settings = getSettings();
   const pieces = allPieces();
@@ -39,6 +41,15 @@ export function orchestraScreen(): Screen {
   // What's on the notes, as icons, before Change piece. Its own box is where full screen puts it back.
   const labels = iconsOnly(noteLabelToggles(() => players.forEach((player) => player.draw())), [FINGERS_ICON, SOLFEGE_ICON, LETTERS_ICON]);
   const stage = h("div", { className: "orchestra-stage" });
+  const message = h("p", { className: "warning orchestra-message" });
+  // Listening, as free play does: a note heard starts or carries on a stretch of playing, logged as practice of the
+  // piece, minutes only. The orchestra's own notes coming through the speakers, or their echo, aren't the player, in
+  // any octave, as the mic can mistake one for another.
+  const freeMic = createFreeMic(() => piece, (frequency, now) => {
+    if (frequency === null) return;
+    const heard = nearestMidi(frequency) % 12;
+    if (!players.some((player) => player.sounding().some((midi) => midi % 12 === heard))) freeMic.heard(now);
+  }, (error) => (message.textContent = t.micUnavailable(error)), { playedAlong: true });
   const addButton = h("button", { type: "button", className: "ghost-button orchestra-add", textContent: `+ ${t.addViolin}`, onclick: () => addPlayer() });
 
   const players: ReturnType<typeof createPlayer>[] = [];
@@ -143,6 +154,7 @@ export function orchestraScreen(): Screen {
 
   label(false);
   loadPiece();
+  freeMic.start();
   // The tune, and a second violin in thirds under it.
   addPlayer("tune");
   addPlayer("thirds");
@@ -157,10 +169,12 @@ export function orchestraScreen(): Screen {
         h("div", { className: "practice-heading" }, title, playButton),
         h("div", { className: "title-tools" }, h("div", { className: "orchestra-labels" }, labels), pieceMenu.button, pieceMenu.menu, fullscreen.button),
       ),
+      message,
       h("div", { className: "orchestra-scroll" }, stage, addButton),
     ),
     leave() {
       halt();
+      freeMic.leave();
       fullscreen.leave();
       players.forEach((player) => player.leave());
     },

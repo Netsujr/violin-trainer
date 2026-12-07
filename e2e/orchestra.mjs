@@ -1,6 +1,6 @@
 // Orchestra: violins playing a piece together, each with its part and its own staff or lanes, moving as one; one seat can be the player's own.
-import { wav, rest } from "./wav.mjs";
-import { open, nav, sleep, check, seed, OUT, setLanguage } from "./lib.mjs";
+import { wav, note, rest } from "./wav.mjs";
+import { open, nav, sleep, check, seed, OUT, setLanguage, savedLog } from "./lib.mjs";
 
 wav(OUT + "orchestra-silent.wav", [rest(2)]);
 const s = await open(OUT + "orchestra-silent.wav");
@@ -65,3 +65,18 @@ await setLanguage(page, "PT"); await sleep(300);
 check("pt: translated", (await page.locator(".orchestra .player-name").first().innerText()) === "Violino 1" && (await page.locator('.orchestra-add').innerText()) === "+ Adicionar violino");
 check("no page errors", s.problems.length === 0, s.problems.join(" | "));
 await s.close();
+
+// Playing with the orchestra open counts as practice of its piece, minutes only, from the mic.
+wav(OUT + "orchestra-played.wav", [note(62, 7), rest(1)]);
+{
+  const s = await open(OUT + "orchestra-played.wav");
+  await seed(s.page, {});
+  await nav(s.page, "Orchestra"); await sleep(7500);
+  const title = await s.page.locator(".orchestra h1").innerText();
+  await nav(s.page, "Listen"); await sleep(300);
+  const log = await savedLog(s.page);
+  check("playing heard by the mic is logged as practice of the piece, as played along", log.length === 1 && log[0].playedAlong === true && log[0].minutes >= 5 / 60, JSON.stringify(log.map(({ pieceTitle, minutes, playedAlong }) => ({ pieceTitle, minutes, playedAlong }))));
+  check("logged under the orchestra's piece", log[0]?.pieceTitle === title, `${log[0]?.pieceTitle} / ${title}`);
+  check("no page errors", s.problems.length === 0, s.problems.join(" | "));
+  await s.close();
+}

@@ -2,7 +2,7 @@ import { roomFor, sharedAudioContext } from "../../audio/reference";
 import { t } from "../../i18n";
 import { fillFingering } from "../../music/fingering";
 import { SECOND_STYLES, secondViolin } from "../../music/harmony";
-import { COMMON_TIME, type Meter, type PieceNote } from "../../music/notes";
+import { COMMON_TIME, midiOf, type Meter, type PieceNote } from "../../music/notes";
 import { getSettings } from "../../storage";
 import { h } from "../dom";
 import { BEAT_WIDTH, createHighway, HEIGHT as LANES_HEIGHT } from "../highway";
@@ -186,6 +186,11 @@ export function createPlayer(startPart: Part, { onPart, onMix, onYou, onRemove }
         draw();
       }
       moveTo(beat ?? 0);
+    },
+    // What it's sounding, and the note before, whose echo may still be heard, as pitches; none when it's not heard.
+    sounding() {
+      if (!this.audible || current < 0) return [];
+      return [notes[current], notes.slice(0, current).findLast((note) => note.pitch)].flatMap((note) => (note?.pitch ? [midiOf(note.pitch)] : []));
     },
     draw,
     leave: () => observer.disconnect(),

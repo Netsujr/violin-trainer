@@ -190,7 +190,7 @@ export function listenScreen(goProgress: () => void): Screen {
     showBoard(frequency);
   }
 
-  const freeMic = createFreeMic(LOGGED_AS.free, onReading, (error) => (controls.message.textContent = t.micUnavailable(error)));
+  const freeMic = createFreeMic(() => LOGGED_AS.free, onReading, (error) => (controls.message.textContent = t.micUnavailable(error)));
   const controls = createRunControls({
     piece: () => LOGGED_AS[settings.listenMode],
     onReading,

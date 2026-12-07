@@ -24,6 +24,8 @@ to one clock. Nothing is saved yet; it starts afresh on each visit.
 ### 2. Your seat
 
 - **You** marks the seat you play yourself: silent, and picked out in brass. One seat at a time.
+- The mic listens while Orchestra is open. Time spent playing counts as practice of the piece, minutes only, as
+  played along. The orchestra's own notes and their echo are ignored, so the speakers don't count as you.
 
 ## Next
 
@@ -63,6 +65,6 @@ Each one is another choice in a player's part:
 - A volume for each player.
 - Change single notes in a player's part, on its staff.
 
-### 7. Listening
+### 7. Scoring your seat
 
 - Score your seat as Practice does, with the other players heard through headphones, so the microphone hears only you.

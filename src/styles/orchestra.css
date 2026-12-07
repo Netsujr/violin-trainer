@@ -109,3 +109,8 @@
 .orchestra-labels {
   display: contents;
 }
+
+/* Why the mic couldn't start, shown only then. */
+.orchestra-message:empty {
+  display: none;
+}
