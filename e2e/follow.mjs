@@ -1,6 +1,6 @@
 // Keep moving: the lanes start on the first note played in tune, then keep moving at the BPM, each note is judged as it passes, and a run ends with a score.
 import { wav, rest } from "./wav.mjs";
-import { setRecord, open, nav, stop, sleep, check, followNotes, near, progress, laneScore, begin, waitForText, freshPractice, savedLog, savedSettings, canvasHasColor, D_MAJOR as D, OUT, setBpm, setLanguage, clickLanes, laneScale, cardOf, choiceOf } from "./lib.mjs";
+import { setRecord, open, nav, stop, sleep, check, followNotes, near, progress, laneScore, begin, waitForText, freshPractice, savedLog, savedSettings, canvasHasColor, D_MAJOR as D, OUT, setBpm, setLanguage, clickLanes, laneScale, cardOf, choiceOf, isPressed } from "./lib.mjs";
 
 const BUNS = [66, 64, 62, 66, 64, 62, 62, 62, 62, 62, 64, 64, 64, 64, 66, 64, 62];
 // A beat's width on screen, once the lanes are drawn at their panel's scale.
@@ -8,10 +8,10 @@ let BEAT_PX = 120;
 wav(OUT + "follow-silent.wav", [rest(3)]);
 const s = await open(OUT + "follow-silent.wav", undefined, { keepCountIn: true });
 const { page } = s;
-// Pace, in the settings panel: Wait for me or Keep moving.
+// Pace, along the top panel: Wait for me or Keep moving.
 const dontWait = () => choiceOf(page, "Pace", "Keep moving");
 const waitForMe = () => choiceOf(page, "Pace", "Wait for me");
-const waiting = async () => !(await dontWait().picked());
+const waiting = async () => !(await isPressed(dontWait()));
 // Once a frame, from inside the page: the lanes' position and the text above them.
 const watch = () => page.evaluate(() => {
   window.frames_ = [];
@@ -22,14 +22,14 @@ const watch = () => page.evaluate(() => {
 const frames = () => page.evaluate(() => window.frames_);
 await nav(page, "Practice"); await sleep(250);
 BEAT_PX = 120 * (await laneScale(page));
-check("off by default: Pace starts on Wait for me", (await waiting()) && (await savedSettings(page)).followOn === false && (await waitForMe().picked()));
+check("off by default: Pace starts on Wait for me", (await waiting()) && (await savedSettings(page)).followOn === false && (await isPressed(waitForMe())));
 await dontWait().click(); await sleep(300);
-check("Keep moving is picked, with no line under it", !(await waiting()) && (await page.locator('.dock-option:has(button[aria-label^="Pace: "]) .dock-caption').isHidden()));
+check("Keep moving is picked", !(await waiting()));
 check("saved", (await savedSettings(page)).followOn === true);
 
 // Silence: the lanes wait on the first note, with no count-in
 await freshPractice(page, 120);
-// Keep moving has fewer settings below than Wait for me, so the lanes draw larger.
+// Keep moving hides the count-in, so the choices can take fewer lines, and the lanes draw larger.
 BEAT_PX = 120 * (await laneScale(page));
 check("it stays on after a reload", !(await waiting()));
 await watch();
@@ -122,8 +122,9 @@ const slowSpeed = (slower.at(-1).left - slower[0].left) / ((slower.at(-1).at - s
 check("a BPM change applies straight away", Math.abs(slowSpeed - BEAT_PX) < 8, `${Math.round(slowSpeed)} px/s`);
 await setBpm(page, 120);
 const before = (await savedLog(page)).length;
-await waitForMe().click(); await sleep(300);
-check("switching back to Wait for me ends the run and logs it", (await page.locator('button:text-is("Start")').count()) === 1 && (await savedLog(page)).length === before + 1);
+await stop(page); await sleep(300);
+await waitForMe().click(); await sleep(100);
+check("Stop ends the run and logs it, and Wait for me is picked", (await waiting()) && (await page.locator('button:text-is("Start")').count()) === 1 && (await savedLog(page)).length === before + 1);
 check("back to waiting, on the first note", (await progress(page)) === "Note 1 of 15", await progress(page));
 await freshPractice(page, 120); // Ends the synthetic player, which would play the first note again.
 await begin(page); await sleep(3200); // Past the count-in.
@@ -194,7 +195,7 @@ check("the first marker comes with the first note, with no count-in before it", 
 // Fullscreen
 await freshPractice(page, 120);
 await page.click('button[aria-label="Fullscreen"]'); await sleep(300);
-check("full screen hides the settings panel", await page.locator(".dock").isHidden());
+check("full screen keeps the choices along the top panel", await dontWait().isVisible());
 await followNotes(page, { midis: D });
 await begin(page);
 await page.waitForFunction(() => document.querySelector(".practice-progress").textContent === "Note 5 of 15", null, { timeout: 15000 });
@@ -214,6 +215,6 @@ await stop(page); await sleep(200);
 
 await setLanguage(page, "PT");
 await page.locator("header > nav > button").nth(1).click(); await sleep(200);
-check("pt: translated", (await page.locator('.dock button:text-is("Seguir em frente")').count()) === 1);
+check("pt: translated", (await page.locator('.panel-head button:text-is("Seguir")').count()) === 1);
 check("no page errors", s.problems.length === 0, s.problems.join(" | "));
 await s.close();

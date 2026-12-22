@@ -26,12 +26,12 @@ Read this file before making any change, and follow it.
 
 - **Hide what doesn't apply.** Don't grey it out.
 - Controls show their words. Only the icons everyone knows stand alone: + for add, full screen, back, previous and
-  next, a heart for favorite, ••• for more, and a bin for delete or clear. An icon-only button has an `aria-label`, and no control relies on a tooltip.
-- Choices are segments in one bar (`chipGroup`), each rounded all round, the one picked solid brass. Days of
-  the week are small round chips (`weekdayToggles`). The On screen buttons show or hide panels,
-  and each panel's corner button, top right, makes it big or small. Panels keep their order whatever their size.
-- Listen and Practice fill the window: a title row, the panels taking the height that's left, and the settings panel
-  docked at the bottom. A screen's own items, like Listen's modes, go by its title (`screenTabs`). Around them is one dark frame: a bar across the top,
+  next, a heart for favorite, ••• for more, a cross to close, and a bin for delete or clear. An icon-only button has an `aria-label`, and no control relies on a tooltip.
+- Choices are segments in one bar (`chipGroup`), each rounded all round, the one picked solid brass, or soft grey
+  along a panel. Days of the week are small round chips (`weekdayToggles`). A panel's corner buttons, top right, make it big or small and
+  close it, and a + button under the panels opens it again. Panels keep their order whatever their size.
+- Listen and Practice fill the window: a title row, then the panels taking the height that's left. Their controls run along the top panel
+  (`panelHead`): what's on the notes on the left, and the run's choices on the right, in groups with a thin line between, hidden during a run. A screen's own items, like Listen's modes, go by its title (`screenTabs`). Around them is one dark frame: a bar across the top,
   with today's plan, Record and the metronome, joined to a narrow menu of screens down the side, which never opens or moves. On a phone the menu goes along the bottom.
 - Ask before anything that can't be undone, with `confirmAction`.
 - Every string goes in `src/i18n.ts` in **both English and Portuguese**.

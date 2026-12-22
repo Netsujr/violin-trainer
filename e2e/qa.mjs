@@ -4,7 +4,7 @@
 // to them on a computer, but it isn't one: no real mic or speakers, and no iOS fullscreen or audio routing.
 import { readFileSync, rmSync } from "node:fs";
 import { chromium, devices, webkit } from "playwright-core";
-import { setRecord, nav, auditCheck, canvasHasColor, check, D_MAJOR as D, followNotes, freshPractice, laneScore, OUT, progress, savedLog, savedSettings, saveStaff, sleep, staffNotes, waitForText, setCountIn, heard, setBpm, spyOnRecordings, recordings, cardOf, setChoice, flip, openMore } from "./lib.mjs";
+import { setRecord, nav, auditCheck, canvasHasColor, check, D_MAJOR as D, followNotes, freshPractice, laneScore, OUT, progress, savedLog, savedSettings, saveStaff, sleep, staffNotes, waitForText, setCountIn, heard, setBpm, spyOnRecordings, recordings, cardOf, setChoice, choiceOf, isPressed, openMore } from "./lib.mjs";
 
 const PROFILES = {
   desktop: { engine: chromium, launch: { channel: "chrome", args: ["--autoplay-policy=no-user-gesture-required"] }, device: { viewport: { width: 1440, height: 900 } }, touch: false },
@@ -38,7 +38,6 @@ const startRun = async () => { await press(button("Start")); await button("Stop"
 const stopRun = async () => { if (await button("Stop").count()) await press(button("Stop"), { timeout: 1500 }).catch(() => {}); await page.locator('button:text-is("Start"):not([disabled])').first().waitFor(); await sleep(150); };
 // Options are always shown now, above the lanes.
 const options = async () => {};
-// A choice in the settings panel, by its group and its words.
 // Practice at a speed, through Options, which starts closed on a phone.
 const practiceAt = async (bpm) => {
   await freshPractice(page);
@@ -108,9 +107,9 @@ await shot("2-listen-note");
 await page.evaluate(() => window.playTone(62));
 await sleep(700);
 check("follows to a D", (await heard(page)) === "0 Ré D", await heard(page));
-await press(page.locator('.dock button:text-is("A B C")')); await sleep(100);
+await press(page.locator('.panel-head button:text-is("A B C")')); await sleep(100);
 check("a switch changes what shows", (await heard(page)) === "0 Ré", await heard(page));
-await press(page.locator('.dock button:text-is("A B C")')); await sleep(100);
+await press(page.locator('.panel-head button:text-is("A B C")')); await sleep(100);
 // Held long enough to count as playing, not a stray sound.
 await page.evaluate(() => window.playTone(69));
 await sleep(5000);
@@ -133,7 +132,7 @@ check("Practice says so too", (await page.locator(".warning").first().innerText(
 
 flow("4. Practice: a whole scale, waiting for each note");
 await freshPractice(page);
-check("the count-in is in the settings panel", await page.locator(".dock .count-in").isVisible());
+check("the count-in is along the top panel", await page.locator(".panel-head .count-in").isVisible());
 await auditCheck(page, "Practice");
 await shot("4-practice");
 await options();
@@ -189,7 +188,7 @@ await press(page.locator('header .metronome-button')); await sleep(100);
 flow("7. Keep moving");
 await practiceAt(120);
 await setChoice(page, "Pace", "Keep moving"); await sleep(300);
-check("Keep moving is picked", (await flip(page, "Pace").innerText()) === "Keep moving");
+check("Keep moving is picked", await isPressed(choiceOf(page, "Pace", "Keep moving")));
 await followNotes(page, { midis: D, delays: { 3: 60000 } });
 await startRun();
 await waitForText(page, "Note 3 of 15");
@@ -271,7 +270,7 @@ check("the results show on screen", card.y >= 0 && card.y + card.height <= view.
 await shot("10-results");
 await stopRun();
 await press(button("Exit fullscreen")); await sleep(400);
-check("and back out to the normal layout", (await page.locator("header").isVisible()) && (await page.locator(".dock").isVisible()));
+check("and back out to the normal layout", (await page.locator("header").isVisible()) && (await page.locator(".panel-head").isVisible()));
 
 flow("11. Library");
 await tab("Library");
@@ -410,7 +409,7 @@ for (const screen of ["Ouvir", "Praticar", "Biblioteca", "Calendário", "Aulas"]
 }
 await tab("Praticar");
 await shot("15-portuguese");
-check("Practice is translated", (await button("Iniciar").count()) === 1 && (await page.locator(".dock").innerText()).includes("Esperar por mim"), await page.locator(".dock").innerText());
+check("Practice is translated", (await button("Iniciar").count()) === 1 && (await page.locator(".panel-head").innerText()).includes("Esperar"), await page.locator(".panel-head").innerText());
 await press(button("EN")); await sleep(300);
 
 flow("16. Coming back later");

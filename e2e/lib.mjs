@@ -150,7 +150,7 @@ export async function cardOf(page, title) {
   }
   return openMore(card);
 }
-// The count-in, in the settings panel: − down to Off, then + up to the beats wanted, or left Off with 0.
+// The count-in, along the top panel: − down to Off, then + up to the beats wanted, or left Off with 0.
 export async function setCountIn(page, beats) {
   const value = () => page.locator(".count-in .stepper-value").innerText();
   for (let i = 0; i < 6 && (await value()) !== "Off"; i++) await page.locator('.count-in button[aria-label="Fewer beats"]').click();
@@ -165,28 +165,20 @@ export async function clickLanes(page, x, y, scrolled = 0) {
 }
 // How large the lanes are drawn, as against their own units: beats are 120 units wide.
 export const laneScale = async (page) => (await page.locator(".highway canvas").boundingBox()).height / (84 * 4);
-// A choice of two in the settings panel, like Pace, one button saying which is picked, found by its group's name.
-export const flip = (page, group) => page.locator(`.dock button[aria-label^="${group}: "]`);
-// Picks one of a choice's two, by its words, pressing the button only if it says the other.
-export async function setChoice(page, group, name) {
-  const button = flip(page, group);
-  if ((await button.innerText()) !== name) await button.click();
-}
-// One of a choice's two words: click picks it, and picked says whether it's the one showing.
-export const choiceOf = (page, group, name) => ({
-  click: () => setChoice(page, group, name),
-  picked: async () => (await flip(page, group).innerText()) === name,
-  isHidden: () => flip(page, group).isHidden(),
-});
-// Pace, in the settings panel: "Wait for me" or "Keep moving".
+// One of a choice's buttons along the top panel, like Pace's, by its group's name and its words. They hide during a run.
+export const choiceOf = (page, group, name) => page.locator(`.panel-head [aria-label="${group}"] button:text-is("${name}")`);
+export const setChoice = (page, group, name) => choiceOf(page, group, name).click();
+export const isPressed = async (button) => (await button.getAttribute("aria-pressed")) === "true";
+// Pace, along the top panel: "Wait for me" or "Keep moving".
 export const setPace = (page, name) => setChoice(page, "Pace", name);
 export const nav = (page, name) => page.click(`nav button:has(.nav-word:text-is("${name}"))`);
 // Picks one of Listen's modes, by its title.
 export const pickMode = (page, name) => page.click(`.screen-tabs button:text-is("${name}")`);
 // A panel's own corner button, making it big or small, by the panel's selector.
 export const sizeOf = (page, panel) => page.locator(`${panel} .panel-size`);
-// A panel's button in the settings panel's On screen group, which shows or hides it, or switches the tuner.
-export const panelButton = (page, name) => page.locator(`.dock [role="group"]:has(button:text-is("Tuner")) button:text-is("${name}")`);
+// Closes a panel with its cross, and opens one again with its button under the panels, by its name.
+export const closePanel = (page, name) => page.click(`button[aria-label="Close ${name}"]`);
+export const openPanel = (page, name) => page.click(`.panel-open:text-is("+ ${name}")`);
 // Switches the language in Settings, then goes back to the screen it was on.
 export const setLanguage = async (page, language) => {
   const screen = await page.locator("header > nav > button").evaluateAll((buttons) => buttons.findIndex((button) => button.ariaCurrent === "page"));

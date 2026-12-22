@@ -42,7 +42,7 @@ await page.locator("header > nav > button").nth(1).click();
 await sleep(250);
 const staffLabels = await page.locator(".staff > svg > text").evaluateAll((texts) => texts.map((text) => text.textContent).join(" "));
 check("pt: the staff labels use Portuguese names", staffLabels.includes("Fá♯") && staffLabels.includes("Dó♯"), staffLabels.slice(0, 50));
-await page.locator('.dock [aria-label="Padrão"] button').nth(1).click();
+await page.locator('.panel-head [aria-label="Padrão"] button').nth(1).click();
 await sleep(100);
 
 await page.locator("header > nav > button").nth(0).click();

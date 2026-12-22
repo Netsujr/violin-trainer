@@ -159,10 +159,10 @@ wav(OUT + "t-clicked.wav", D.flatMap((m) => [note(m, 0.48), { hz: 2500, seconds:
 }
 
 // Patterns
-const buttons = (page) => page.locator('.dock [aria-label="Pattern"] button');
+const buttons = (page) => page.locator('.panel-head [aria-label="Pattern"] button');
 {
   const s = await practice("t-silent.wav", {});
-  check("five patterns, the first chosen", (await buttons(s.page).count()) === 5 && (await s.page.locator('.dock [aria-label="Pattern"] button[aria-pressed="true"]').innerText()) === "1");
+  check("five patterns, the first chosen", (await buttons(s.page).count()) === 5 && (await s.page.locator('.panel-head [aria-label="Pattern"] button[aria-pressed="true"]').innerText()) === "1");
   check("pattern 1 is as written", (await progress(s.page)) === "Note 1 of 15");
   const staffFacts = () => s.page.evaluate(() => { const staff = document.querySelector(".staff"); return { notes: staff.querySelectorAll(".vf-stavenote").length, beams: staff.querySelectorAll(".vf-beam").length }; });
   await buttons(s.page).nth(1).click();
@@ -179,7 +179,7 @@ const buttons = (page) => page.locator('.dock [aria-label="Pattern"] button');
   await s.page.reload();
   await s.page.waitForSelector("nav button");
   await nav(s.page, "Practice");
-  check("the pattern survives a reload", (await s.page.locator('.dock [aria-label="Pattern"] button[aria-pressed="true"]').innerText()) === "5");
+  check("the pattern survives a reload", (await s.page.locator('.panel-head [aria-label="Pattern"] button[aria-pressed="true"]').innerText()) === "5");
   await start(s.page);
   await s.page.waitForSelector('button:text-is("Stop")');
   await buttons(s.page).nth(0).click();

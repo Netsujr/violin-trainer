@@ -7,7 +7,6 @@ import { getSettings, passCents, saveSettings, type GuessBy, type GuesserLevel }
 import { h } from "./dom";
 import type { createFingerboard } from "./fingerboard";
 import { openGuessResults } from "./guessResults";
-import { dockOption } from "./panels";
 import type { createStaff } from "./staff";
 import { chipGroup } from "./toggles";
 
@@ -152,18 +151,15 @@ export function createGuesser(
     newRound();
   };
 
-  // The level, with which notes it draws from under it.
-  const levelHint = h("p", { className: "dock-caption" });
-  const showLevel = () => (levelHint.textContent = t.levelHints[settings.guesserLevel]);
   const levels = chipGroup(t.level, LEVELS, (level) => t.levels[level], () => settings.guesserLevel, (level) => {
     settings.guesserLevel = level;
     saveSettings();
-    showLevel();
     newRound();
   });
-  showLevel();
+  // Held over a level, the pointer says which notes it draws from.
+  levels.querySelectorAll("button").forEach((button, at) => (button.title = t.levelHints[LEVELS[at]]));
 
-  const counts = chipGroup(t.notesAtATime, GUESS_COUNTS, String, () => settings.guesserCount, (count) => {
+  const counts = chipGroup(t.notesAtATime, GUESS_COUNTS, (count) => (count === 1 ? t.oneNote : String(count)), () => settings.guesserCount, (count) => {
     settings.guesserCount = count;
     saveSettings();
     newRound();
@@ -181,8 +177,8 @@ export function createGuesser(
   const showBy = () => staff.element.classList.toggle("by-ear", byEar());
 
   return {
-    // The guesser's settings, for the settings panel, and its score, for the title row.
-    options: [dockOption(t.guessByLabel, guessBy), dockOption(t.level, levels, levelHint), dockOption(t.notesAtATime, counts)],
+    // The guesser's settings, for the top panel's row, and its score, for the title row.
+    options: [guessBy, levels, counts],
     score,
     banner,
     // A new game.

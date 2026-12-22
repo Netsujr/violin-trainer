@@ -1,5 +1,5 @@
 /* Practice: the piece and how far the run's got in the title row, the lanes, staff and fingerboard panels with the
-   tuner beside them, and the settings panel docked at the bottom. */
+   tuner beside them, with the controls along the top one. */
 /* The title and its buttons share the top line, and the caption has the whole width under them, so the score joining
    it mid-run doesn't push the buttons down and shrink the lanes. On a phone the buttons go under the caption. */
 .practice .title-row {
@@ -105,6 +105,16 @@
   overflow: hidden;
 }
 
+/* The controls over the lanes have the panel's edge to keep clear of, as the lanes don't. */
+.lanes-panel:has(> .panel-head) {
+  padding-top: 0;
+}
+
+.lanes-panel > .panel-head {
+  margin-right: 0;
+  padding: 0.25rem 5rem 0.25rem 1.125rem;
+}
+
 .lanes-panel .highway {
   flex: 1;
   min-height: 0;
@@ -188,10 +198,10 @@
   margin: 0;
   padding: 0 0.375rem;
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: 1.375rem;
   line-height: 1;
   background: var(--panel);
-  border: 1px solid var(--line-strong);
+  border: none;
   border-radius: 0.5rem;
 }
 
@@ -256,8 +266,8 @@ html:not(.fullscreen) .stats {
   display: none;
 }
 
-/* Full screen: the panels, with what's on the notes, Start or Stop, Hear the note and Exit. */
-.fullscreen .practice :is(.dock, .piece-select, .speed, .practice-title h1) {
+/* Full screen: the panels, with Start or Stop, Hear the note and Exit. */
+.fullscreen .practice :is(.piece-select, .speed, .practice-title h1) {
   display: none;
 }
 
@@ -276,6 +286,15 @@ html:not(.fullscreen) .stats {
   .staff-panel,
   .practice .stage-board {
     height: 10rem;
+  }
+}
+
+/* Tablets held upright: the panels share the height that's left, as Listen's do, up to where the lanes still show five
+   beats ahead. */
+@media (min-width: 601px) and (max-width: 900px) and (min-height: 900px) {
+  .practice .stage-panels {
+    grid-auto-rows: minmax(0, 20rem) minmax(0, 16rem) minmax(0, 14rem) auto;
+    align-content: start;
   }
 }
 

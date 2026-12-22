@@ -8,14 +8,14 @@ import { createGuesser, toggleLabels } from "./guesser";
 import { createFingerboard } from "./fingerboard";
 import { createFreeMic } from "./freeMic";
 import { createFreeTarget } from "./freeTarget";
-import { createListenDock } from "./listenDock";
+import { createListenHead } from "./listenHead";
 import { createListenStage } from "./listenStage";
 import { createFullscreen } from "./practice/fullscreen";
 import { createRunControls } from "./runControls";
 import { createStaff } from "./staff";
 import { createTechnique } from "./technique";
 import { showInPlan } from "./todayPlan";
-import { CHART_ICON, EXPAND_ICON, screenTabs } from "./toggles";
+import { CHART_ICON, GROW_ICON, screenTabs } from "./toggles";
 import { createVolumeCurve } from "./volumeCurve";
 
 const SILENCE_MS = 300;
@@ -64,14 +64,14 @@ export function listenScreen(goProgress: () => void): Screen {
   const modeNames = { free: t.freePlay, guesser: t.noteGuesser, technique: t.technique };
   const tabs = screenTabs(t.screens.Listen, MODES, (mode) => modeNames[mode], () => settings.listenMode, setMode);
 
-  // Each mode has its own settings in the settings panel, and its own parts on the stage, which the CSS shows from
+  // Each mode has its own settings along the top panel, and its own parts on the stage, which the CSS shows from
   // data-mode: Technique also shows how loud the playing is, under the tuner.
   function setMode(mode: ListenMode) {
     element.dataset.mode = mode;
     settings.listenMode = mode;
     showInPlan(loggedAs(settings).id);
     saveSettings();
-    dock.showMode(mode);
+    head.showMode(mode);
     staff.hidePlayed();
     staff.clearTrace();
     staff.element.classList.remove("preview");
@@ -200,34 +200,34 @@ export function listenScreen(goProgress: () => void): Screen {
     },
   });
 
-  // Fullscreen leaves the panels with what's on the notes, Start or Stop and Exit, and the guesser's score; CSS lays it out. In free play the
+  // Fullscreen leaves the panels, Start or Stop and Exit, and the guesser's score; CSS lays it out. In free play the
   // tuner's own button makes it full screen alone.
   const fullscreen = createFullscreen((on) => on || element.classList.remove("tuner-full"));
   controls.startButton.classList.add("listen-start");
   const tunerFull = h("button", {
     type: "button",
     className: "tuner-full-button",
-    innerHTML: EXPAND_ICON,
-    ariaLabel: t.fullscreen,
+    innerHTML: GROW_ICON,
+    ariaLabel: `${t.tuner}: ${t.fullscreen}`,
     onclick() {
       element.classList.add("tuner-full");
       if (!fullscreen.on) fullscreen.button.click();
     },
   });
 
-  const dock = createListenDock(relabel, () => stage.arrange(), {
+  const head = createListenHead(relabel, {
     free: [],
     guesser: guesser.options,
     technique: technique.options,
   });
-  const stage = createListenStage([staff.element, target.speaker, guesser.banner, technique.status, technique.results], board.element, [volume.element, tunerFull]);
+  const stage = createListenStage([staff.element, target.speaker, guesser.banner, technique.status, technique.results], board.element, [h("div", { className: "volume" }, h("p", { className: "dock-label" }, t.howLoud), volume.element), tunerFull], head);
   const element = h(
     "section",
     { className: "listen fills-window" },
     h("div", { className: "title-row" }, h("h1", {}, t.screens.Listen), tabs, guesser.score, h("div", { className: "title-tools" }, progressButton, fullscreen.button, controls.startButton)),
     controls.message,
     stage.element,
-    dock.element,
+    stage.closed,
   );
 
   setMode(settings.listenMode);

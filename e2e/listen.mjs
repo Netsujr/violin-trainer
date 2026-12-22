@@ -1,5 +1,5 @@
 import { wav, note, rest } from "./wav.mjs";
-import { setRecord, open, seed, nav, start, stop, sleep, check, savedSettings, savedLog, heard, spyOnRecordings, recordings, OUT, openTuning, pickMode, panelButton, sizeOf } from "./lib.mjs";
+import { setRecord, open, seed, nav, start, stop, sleep, check, savedSettings, savedLog, heard, spyOnRecordings, recordings, OUT, openTuning, pickMode, closePanel, openPanel, sizeOf } from "./lib.mjs";
 
 const hzOf = (t) => Number(t.match(/([\d.]+) Hz/)?.[1]);
 
@@ -128,13 +128,13 @@ wav(OUT + "silence.wav", [rest(4)]);
   await s.close();
 }
 
-// Fullscreen in Listen: no menu or settings panel, a bigger staff, and back again.
+// Fullscreen in Listen: no menu, a bigger staff with its controls along the top, and back again.
 {
   const s = await open(OUT + "a440.wav");
   const staffWidth = async () => (await s.page.locator(".listen .staff").boundingBox()).width;
   const before = await staffWidth();
   await s.page.click('.listen button[aria-label="Fullscreen"]');
-  check("Listen's fullscreen hides the menu and the settings panel, and enlarges the staff", (await s.page.locator("header").isHidden()) && (await s.page.locator(".dock").isHidden()) && (await staffWidth()) > before, `${before} → ${await staffWidth()}`);
+  check("Listen's fullscreen hides the menu, keeps what's on the notes, and enlarges the staff", (await s.page.locator("header").isHidden()) && (await s.page.locator(".panel-head [aria-label="On the notes"]").isVisible()) && (await staffWidth()) > before, `${before} → ${await staffWidth()}`);
   const fits = await s.page.evaluate(() => document.documentElement.scrollHeight <= innerHeight);
   check("and all of Listen fits on the screen, with nothing to scroll", fits, `${await s.page.evaluate(() => document.documentElement.scrollHeight)} > ${await s.page.evaluate(() => innerHeight)}`);
   await s.page.click('.listen button[aria-label="Exit fullscreen"]');
@@ -194,8 +194,8 @@ wav(OUT + "a440-short.wav", [{ hz: 440, seconds: 2.5, wave: "sine" }, rest(5)]);
   await s.close();
 }
 
-// The guesser's fingerboard, shown from the settings panel: big, taking a row of its own under the staff. Its corner
-// button makes it small, giving the staff the room, and with both small they stack. The last panel on can't be hidden.
+// The guesser's fingerboard, opened with + Fingerboard: big, taking a row of its own under the staff. Its corner button
+// makes it small, giving the staff the room, and with both small they stack. The last panel with notes can't be closed.
 // Pressing its head takes its tapes off. A brass circle shows where the note to play goes, and, for a note played flat, a ghost and a
 // word saying which way to move. With Close enough slid down on the tuner only in tune counts: the dial loses its
 // brass at once, and a note 40 cents flat isn't right.
@@ -207,11 +207,11 @@ wav(OUT + "a430.wav", [{ hz: 430, seconds: 5, wave: "sine" }]);
   const board = s.page.locator(".fingerboard");
   const tapes = s.page.locator(".fingerboard-head");
   check("the fingerboard is off at first, and so is its tapes switch", (await board.isHidden()) && (await tapes.isHidden()));
-  await panelButton(s.page, "Fingerboard").click();
+  await openPanel(s.page, "Fingerboard");
   const box = (selector) => s.page.locator(selector).boundingBox();
   let [staffBox, boardBox] = [await box(".stage-staff"), await box(".stage-board")];
-  check("switched on, it's big, a row of its own under the staff, as wide", boardBox.y >= staffBox.y + staffBox.height - 1 && Math.abs(boardBox.width - staffBox.width) < 2, JSON.stringify({ staffBox, boardBox }));
-  check("and its button says it's shown, and its corner button that it's big", (await panelButton(s.page, "Fingerboard").getAttribute("aria-pressed")) === "true" && (await sizeOf(s.page, ".stage-board").getAttribute("aria-label")) === "Fingerboard: big" && (await sizeOf(s.page, ".stage-board").getAttribute("aria-pressed")) === "true");
+  check("opened, it's big, a row of its own under the staff, as wide", boardBox.y >= staffBox.y + staffBox.height - 1 && Math.abs(boardBox.width - staffBox.width) < 2, JSON.stringify({ staffBox, boardBox }));
+  check("with every panel open no + buttons are left, and its corner button says it's big", (await s.page.locator(".closed-panels").isHidden()) && (await sizeOf(s.page, ".stage-board").getAttribute("aria-label")) === "Fingerboard: big" && (await sizeOf(s.page, ".stage-board").getAttribute("aria-pressed")) === "true");
   const staffBig = staffBox.height;
   await sizeOf(s.page, ".stage-board").click();
   [staffBox, boardBox] = [await box(".stage-staff"), await box(".stage-board")];
@@ -241,7 +241,7 @@ wav(OUT + "a430.wav", [{ hz: 430, seconds: 5, wave: "sine" }]);
     };
   });
   check("yellow off: 40 cents flat reads out, with no yellow on the dial", seen.zone === "out" && seen.yellow === "hidden", JSON.stringify(seen));
-  check("the circle stays brass, the ghost shows, and the word says slide down", seen.stroke === "#e6ae48" && seen.dot && seen.hint === "↓ Slide down", JSON.stringify(seen));
+  check("the circle stays brass, the ghost shows, and the word says higher", seen.stroke === "#e6ae48" && seen.dot && seen.hint === "Higher →", JSON.stringify(seen));
   const [picture, word] = [await box(".fingerboard svg"), await box(".fingerboard-hint")];
   check("the word sits under the fingerboard, covering none of it", word.y >= picture.y + picture.height - 1, JSON.stringify({ picture, word }));
   check("and the note isn't counted", (await s.page.locator(".guess-score").innerText()) === "0 of 10 right");
@@ -250,14 +250,13 @@ wav(OUT + "a430.wav", [{ hz: 430, seconds: 5, wave: "sine" }]);
   await sizeOf(s.page, ".stage-staff").click();
   [staffBox, boardBox] = [await box(".stage-staff"), await box(".stage-board")];
   check("both small, with no big one, they stack", boardBox.y >= staffBox.y + staffBox.height - 1 && Math.abs(boardBox.x - staffBox.x) < 2, JSON.stringify({ staffBox, boardBox }));
-  await panelButton(s.page, "Staff").click();
-  check("the staff hidden leaves the fingerboard alone, with no size button, as it fills the room either way", (await s.page.locator(".stage-staff").isHidden()) && (await board.isVisible()) && (await panelButton(s.page, "Staff").getAttribute("aria-pressed")) === "false" && (await sizeOf(s.page, ".stage-board").isHidden()));
-  await panelButton(s.page, "Fingerboard").click();
-  check("and the last panel on can't be hidden", (await board.isVisible()) && (await panelButton(s.page, "Fingerboard").getAttribute("aria-pressed")) === "true");
-  await panelButton(s.page, "Staff").click();
-  check("a panel shown again comes back big", (await sizeOf(s.page, ".stage-staff").getAttribute("aria-pressed")) === "true");
-  await panelButton(s.page, "Tuner").click();
-  check("the tuner switches off", (await s.page.locator(".stage-tuner").isHidden()) && (await savedSettings(s.page)).listenPanels.tuner === false);
+  await closePanel(s.page, "Staff");
+  check("the staff closed leaves the fingerboard alone, with no size button, as it fills the room either way", (await s.page.locator(".stage-staff").isHidden()) && (await board.isVisible()) && (await sizeOf(s.page, ".stage-board").isHidden()));
+  check("and no cross, as the last panel with notes on it stays, with the controls on it", (await s.page.locator('button[aria-label="Close Fingerboard"]').isHidden()) && (await s.page.locator(".stage-board .panel-head").count()) === 1);
+  await openPanel(s.page, "Staff");
+  check("a panel opened again comes back big", (await sizeOf(s.page, ".stage-staff").getAttribute("aria-pressed")) === "true");
+  await closePanel(s.page, "Tuner");
+  check("the tuner closes", (await s.page.locator(".stage-tuner").isHidden()) && (await savedSettings(s.page)).listenPanels.tuner === false);
   await stop(s.page);
   check("no page errors", s.problems.length === 0, s.problems.join(" | "));
   await s.close();
@@ -283,11 +282,11 @@ wav(OUT + "d4.wav", [note(62, 5)]);
   await s.close();
 }
 
-// Nothing moves as modes and toggles change: the title row's buttons stay where they are, and the settings panel stays
-// docked at the bottom.
+// Nothing moves as modes and toggles change: the title row's buttons stay where they are, and the panels end at
+// the same height.
 {
   const s = await open(OUT + "a440.wav");
-  const where = async () => (await Promise.all([".title-tools", ".dock"].map((selector) => s.page.locator(selector).boundingBox()))).map((box, index) => Math.round(index ? box.y + box.height : box.y)).join(",");
+  const where = async () => (await Promise.all([".title-tools", ".stage"].map((selector) => s.page.locator(selector).boundingBox()))).map((box, index) => Math.round(index ? box.y + box.height : box.y)).join(",");
   const first = await where();
   const moved = [];
   for (const mode of ["Note guesser", "Technique", "Free play", "Technique"]) {
@@ -295,34 +294,34 @@ wav(OUT + "d4.wav", [note(62, 5)]);
     if ((await where()) !== first) moved.push(`${mode}: ${await where()}`);
   }
   for (const toggle of ["Fingers", "Do Ré Mi", "A B C"]) {
-    await s.page.click(`.dock button:text-is("${toggle}")`);
+    await s.page.click(`.panel-head button:text-is("${toggle}")`);
     if ((await where()) !== first) moved.push(`${toggle}: ${await where()}`);
   }
-  check("the title row's buttons and the settings panel stay put through every mode and label toggle", moved.length === 0, `${first} → ${moved.join(" | ")}`);
+  check("the title row's buttons and the panels stay put through every mode and label toggle", moved.length === 0, `${first} → ${moved.join(" | ")}`);
   await s.close();
 }
 
-// The level: three buttons, Easy, Medium and Hard, with what each draws from under them, and kept. The toggles label
+// The level: three buttons, Easy, Medium and Hard, each saying what it draws from when pointed at, and kept. The toggles label
 // the notes to play, or not. The guesser switched on before Listen had three modes opens on the guesser.
 {
   const s = await open(OUT + "a440.wav");
   await seed(s.page, { settings: { guesserOn: true, toggles: { fingers: false, noteNames: false, letterNames: false } } });
   check("an old note guesser switch opens on the note guesser", (await s.page.locator('.screen-tabs [aria-pressed="true"]').innerText()) === "Note guesser");
-  const level = (name) => s.page.locator(`.dock [aria-label="Level"] button:text-is("${name}")`);
-  const hint = () => s.page.locator('.dock-option:has([aria-label="Level"]) .dock-caption').innerText();
-  check("the level starts on Easy, saying what it draws from", (await level("Easy").getAttribute("aria-pressed")) === "true" && (await hint()) === "D and A strings, fingers 0 to 3");
+  const level = (name) => s.page.locator(`.panel-head [aria-label="Level"] button:text-is("${name}")`);
+  const hint = (name) => level(name).getAttribute("title");
+  check("the level starts on Easy, saying what it draws from", (await level("Easy").getAttribute("aria-pressed")) === "true" && (await hint("Easy")) === "D and A strings, fingers 0 to 3");
   await level("Hard").click();
-  check("Hard is picked and kept, with its own line", (await level("Hard").getAttribute("aria-pressed")) === "true" && (await savedSettings(s.page)).guesserLevel === "hard" && (await hint()) === "Every note in first position");
+  check("Hard is picked and kept, with its own line", (await level("Hard").getAttribute("aria-pressed")) === "true" && (await savedSettings(s.page)).guesserLevel === "hard" && (await hint("Hard")) === "Every note in first position");
   const labels = () => s.page.locator(".listen .staff text[font-family^=Barlow]").allTextContents();
   check("with the toggles off, the note to play has no labels", (await labels()).length === 0);
-  for (const toggle of ["Fingers", "Do Ré Mi", "A B C"]) await s.page.click(`.dock button:text-is("${toggle}")`);
+  for (const toggle of ["Fingers", "Do Ré Mi", "A B C"]) await s.page.click(`.panel-head button:text-is("${toggle}")`);
   const shown = await labels();
   check("the toggles put its finger, name and letter on it", shown.length === 2 && /^H?[0-4]$/.test(shown[0]) && / [A-G]/.test(shown[1]), shown.join(" | "));
   check("no page errors", s.problems.length === 0, s.problems.join(" | "));
   await s.close();
 }
 
-// Technique: a third mode, with its own settings in the settings panel, hidden in the other two. The staff shows the
+// Technique: a third mode, with its own settings along the top panel, hidden in the other two. The staff shows the
 // string's notes.
 {
   const s = await open(OUT + "a440.wav");
@@ -330,18 +329,18 @@ wav(OUT + "d4.wav", [note(62, 5)]);
   const modes = await s.page.locator(".listen .screen-tabs button").allInnerTexts();
   check("Listen has three modes, by its title", modes.join(",") === "Free play,Note guesser,Technique", modes.join(","));
   check("the mode picked is lit", (await s.page.locator('.listen .screen-tabs [aria-pressed="true"]').innerText()) === "Free play");
-  const row = s.page.locator(".dock");
-  const perBow = row.locator('[aria-label="Notes per bow"]');
+  const row = s.page.locator(".panel-head");
+  const perBow = row.locator('[aria-label="Per bow"]');
   check("Technique's settings are hidden in free play", await perBow.isHidden());
   await pickMode(s.page, "Technique");
   check("Technique shows its settings, and hides the guesser's", (await perBow.isVisible()) && (await row.locator('[aria-label="Level"]').isHidden()));
   const pressed = (label) => row.locator(`[aria-label="${label}"] [aria-pressed="true"]`).innerText();
-  check("it starts on a long bow on the A string, 4 beats a note", (await pressed("Notes per bow")) === "1" && (await pressed("String")) === "A" && (await pressed("Beats a note")) === "4");
+  check("it starts on a long bow on the A string, 4 beats a note", (await pressed("Per bow")) === "1" && (await pressed("String")) === "A" && (await pressed("Beats")) === "4");
   const fingers = async () => (await s.page.locator(".listen .staff text[font-family^=Barlow]").allTextContents()).filter((text) => /^\d$/.test(text)).join(" ");
   check("the staff shows the open string and fingers 1, 2 and 3", (await fingers()) === "0 1 2 3", await fingers());
   await row.locator('[aria-label="String"] button:text-is("D")').click();
-  await row.locator('[aria-label="Beats a note"] button:text-is("8")').click();
-  await row.locator('[aria-label="Notes per bow"] button:text-is("3")').click();
+  await row.locator('[aria-label="Beats"] button:text-is("8")').click();
+  await row.locator('[aria-label="Per bow"] button:text-is("3")').click();
   const kept = await savedSettings(s.page);
   check("each choice is kept", kept.bowString === "D" && kept.bowBeats === 8 && kept.bowNotes === 3 && kept.listenMode === "technique", JSON.stringify(kept));
   check("8 beats a note draws as whole notes", (await s.page.locator(".listen .staff .vf-stavenote").count()) >= 4);
@@ -369,7 +368,7 @@ const techniqueRound = { listenMode: "technique", bpm: 120, bowBeats: 2, toggles
   const bows = (await s.page.locator(".listen .staff text[font-family=Bravura]").allTextContents()).map((mark) => ({ "\uE610": "down", "\uE612": "up" })[mark]);
   check("bows alternate down and up, each marked over its note", bows.join(" ") === "down up down up", bows.join(" "));
   check("the volume curve shows in Technique", await s.page.locator(".volume-curve").isVisible());
-  check("the label toggles are in the settings panel", await s.page.locator('.dock button:text-is("Fingers")').isVisible());
+  check("the label toggles are along the top panel", await s.page.locator('.panel-head button:text-is("Fingers")').isVisible());
   await start(s.page);
   const statusIs = (text) => s.page.waitForFunction((text) => document.querySelector(".technique-status").textContent.startsWith(text), text, { timeout: 8000 });
   await statusIs("Note 1 of 4 · Down bow");
@@ -526,9 +525,9 @@ for (const [file, expected] of [["a-string.wav", "Smooth slurs 2/2"], ["a-string
   check("Start sounds it on the violin", (await recordings(s.page)).length === 1);
   await s.page.locator(".listen .staff").click(); await sleep(300);
   check("and a tap on the staff sounds it again", (await recordings(s.page)).length === 2);
-  await s.page.click('.dock [aria-label="Guess by"] button:text-is("Eye")'); await sleep(200);
+  await stop(s.page); await sleep(300);
+  await s.page.click('.panel-head [aria-label="Guess by"] button:text-is("Eye")'); await sleep(200);
   check("by eye shows the note, and is saved", (await shown()) === 1 && (await savedSettings(s.page)).guesserBy === "eye");
-  await stop(s.page);
   check("no page errors", s.problems.length === 0, s.problems.join(" | "));
   await s.close();
 }

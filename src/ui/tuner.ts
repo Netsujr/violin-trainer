@@ -70,9 +70,11 @@ export function createTuner(...parts: Node[]) {
     if (frequency === null) {
       dial.show(null);
       letter.textContent = "—";
+      element.classList.add("silent");
       solfege.textContent = caption.textContent = "";
       return;
     }
+    element.classList.remove("silent");
     const midi = nearestMidi(frequency);
     const cents = centsFrom(frequency, targetMidi ?? midi);
     const labels = noteLabels(pitchOf(midi));

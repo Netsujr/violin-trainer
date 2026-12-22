@@ -61,14 +61,13 @@ export function createStaffSection(pickNote: (index: number, extend: boolean) =>
 
   // Only a real change of size, not one a redraw makes, so this doesn't go round in circles.
   let fitted = "";
-  const sizes = () => [lanesPanel, staffPanel].map((panel) => `${panel.clientWidth}x${panel.clientHeight}`).join();
+  const sizes = () => [highway.element, staffPanel, staff.element].map((box) => `${box.clientWidth}x${box.clientHeight}`).join();
   const observer = new ResizeObserver(() => {
     if (sizes() === fitted) return;
     fitted = sizes();
     refit();
   });
-  observer.observe(lanesPanel);
-  observer.observe(staffPanel);
+  for (const box of [highway.element, staffPanel, staff.element]) observer.observe(box);
 
   return {
     staff,

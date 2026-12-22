@@ -1,7 +1,7 @@
 import { t } from "../i18n";
 import type { PanelSize } from "../storage";
 import { h } from "./dom";
-import { GROW_ICON, SHRINK_ICON } from "./toggles";
+import { CLOSE_ICON, GROW_ICON, SHRINK_ICON } from "./toggles";
 
 // A small panel takes this share of the height it takes when big, so stepping it down plainly gives the others room.
 const SMALL_SHARE = 0.5;
@@ -51,25 +51,6 @@ export function arrangePanels(grid: HTMLElement, panels: Panel[], side?: HTMLEle
   grid.style.gridTemplateRows = rows.map((weight) => `minmax(0, ${weight}fr)`).join(" ");
 }
 
-// A panel's button in the On screen group, named on it, showing or hiding it. A panel shown again comes back big. The
-// last panel on stays on, so one always shows. set keeps the change.
-export function panelButton(key: string, name: string, panels: Record<string, PanelSize | boolean>, set: () => void) {
-  const sizes = panels as Record<string, PanelSize>;
-  const button = h("button", {
-    type: "button",
-    textContent: name,
-    onclick() {
-      const othersOn = Object.entries(panels).some(([other, size]) => other !== key && typeof size === "string" && size !== "off");
-      if (sizes[key] !== "off" && !othersOn) return;
-      sizes[key] = sizes[key] === "off" ? "big" : "off";
-      button.ariaPressed = String(sizes[key] !== "off");
-      set();
-    },
-  });
-  button.ariaPressed = String(sizes[key] !== "off");
-  return button;
-}
-
 // A panel's own button, in its top right corner: makes it small, or big again. Its icon and pressed state follow
 // the panel's size as arrangePanels lays it out. set keeps the change.
 export function sizeButton(key: string, name: string, panels: Record<string, PanelSize | boolean>, set: () => void) {
@@ -85,6 +66,49 @@ export function sizeButton(key: string, name: string, panels: Record<string, Pan
   });
 }
 
-// One setting in a screen's settings panel: its name above its control, and a line under it when it needs one.
+// The screen's controls, in one row along the top of its top panel: what's written on the notes on the left, and how a
+// round or a run goes on the right, which hides while one is going.
+export const panelHead = (labels: HTMLElement, choices: HTMLElement[]) => ({ element: h("div", { className: "panel-head" }, labels, h("div", { className: "panel-choices" }, ...choices)), labels });
+
+// A choice in that row with its name beside it, for one its options don't explain, like numbers.
+export const namedChoice = (name: string, choice: HTMLElement) => h("div", { className: "named-choice" }, h("span", {}, name), choice);
+
+// Closing panels, and bringing them back: a cross in each one's corner, and under them all, in row, a button for each
+// one closed. A panel opened again comes back big. The last one with notes on it has no cross, so one always shows. head
+// is in the top one of those, and moves on when it's closed. set keeps the change and lays the panels out.
+export function createClosing(list: { key: string; name: string; element: HTMLElement }[], panels: Record<string, PanelSize | boolean>, head: ReturnType<typeof panelHead>, set: () => void) {
+  const isOpen = (key: string) => panels[key] !== "off" && panels[key] !== false;
+  const items = list.map(({ key, name, element }) => {
+    const show = (on: boolean, event: MouseEvent) => {
+      panels[key] = key === "tuner" ? on : on ? "big" : "off";
+      set();
+      // The button pressed has gone, so the keyboard carries on from the one that undoes it. A click from it has no detail.
+      if (!event.detail) (on ? close : open).focus();
+    };
+    const close = h("button", { type: "button", className: "panel-close", innerHTML: CLOSE_ICON, ariaLabel: t.closePanel(name), onclick: (event) => show(false, event) });
+    const open = h("button", { type: "button", className: "panel-open", onclick: (event) => show(true, event) }, `+ ${name}`);
+    element.append(close);
+    return { key, element, close, open };
+  });
+  const row = h("div", { className: "closed-panels" }, ...items.map((item) => item.open));
+
+  return {
+    row,
+    arrange() {
+      const withNotes = items.filter(({ key }) => key !== "tuner" && isOpen(key));
+      for (const { key, close, open } of items) {
+        close.hidden = withNotes.length === 1 && withNotes[0].key === key;
+        open.hidden = isOpen(key);
+      }
+      row.hidden = items.every(({ key }) => isOpen(key));
+      const [top] = withNotes;
+      if (head.element.parentElement !== top.element) top.element.prepend(head.element);
+      // Fingers, names and letters are written on the staff and the lanes, not on the fingerboard.
+      head.labels.hidden = top.key === "board";
+    },
+  };
+}
+
+// One setting of Free quiz's or Add piece's, docked under what it sets: its name beside its control, and a line after it when it needs one.
 export const dockOption = (label: string, control: HTMLElement, caption?: HTMLElement) =>
   h("div", { className: "dock-option" }, h("p", { className: "dock-label" }, label), control, ...(caption ? [caption] : []));

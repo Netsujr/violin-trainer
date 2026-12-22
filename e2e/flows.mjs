@@ -49,7 +49,7 @@ flow("2. Listen: playing the open strings");
 }
 {
   const s = await open("q-a4.wav");
-  const box = (t) => s.page.locator(`.dock button:text-is("${t}")`);
+  const box = (t) => s.page.locator(`.panel-head button:text-is("${t}")`);
   await sleep(800);
   check("reads the note, with its finger, name and letter", (await heard(s.page)) === "0 Lá A", await heard(s.page));
   await box("Do Ré Mi").click(); await sleep(150);

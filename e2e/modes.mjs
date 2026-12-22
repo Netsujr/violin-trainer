@@ -1,12 +1,12 @@
-// Loop, repeating a scale's top note, and the violin reference note, from the settings panel and the title row.
+// Loop, repeating a scale's top note, and the violin reference note, from the top panel and the title row.
 import { wav, rest } from "./wav.mjs";
-import { laneScore, open, nav, stop, sleep, check, followNotes, progress, begin, waitForText, freshPractice, savedLog, savedSettings, D_MAJOR as D, OUT, pickPiece, setCountIn, setBpm, spyOnRecordings, recordings, setLanguage, clickLanes, laneScale, setPace, choiceOf } from "./lib.mjs";
+import { laneScore, open, nav, stop, sleep, check, followNotes, progress, begin, waitForText, freshPractice, savedLog, savedSettings, D_MAJOR as D, OUT, pickPiece, setCountIn, setBpm, spyOnRecordings, recordings, setLanguage, clickLanes, laneScale, setPace, choiceOf, isPressed as pressed } from "./lib.mjs";
 
 const D_TOP_TWICE = [62, 64, 66, 67, 69, 71, 73, 74, 74, 73, 71, 69, 67, 66, 64, 62];
 wav(OUT + "modes-silent.wav", [rest(3)]);
 const s = await open(OUT + "modes-silent.wav");
 const { page } = s;
-// Each choice in the settings panel, by its group and its words.
+// Each choice along the top panel, by its group and its words.
 const choice = (group, name) => choiceOf(page, group, name);
 const loop = () => choice("Repeat", "Loop");
 const once = () => choice("Repeat", "Once");
@@ -14,16 +14,12 @@ const top = () => choice("Top note", "Twice");
 const topOnce = () => choice("Top note", "Once");
 const dontWait = () => choice("Pace", "Keep moving");
 const waitForMe = () => choice("Pace", "Wait for me");
-const paceHint = () => page.locator('.dock-option:has(button[aria-label^="Pace: "]) .dock-caption').innerText();
-// A choice of two says which it shows; other buttons are pressed or not.
-const pressed = async (button) => (button.picked ? button.picked() : (await button.getAttribute("aria-pressed")) === "true");
 
 await nav(page, "Practice"); await sleep(250);
 check("there's no Skip", (await page.locator('button:text-is("Skip")').count()) === 0);
 const order = await page.locator(".title-tools button:visible").evaluateAll((buttons) => buttons.map((button) => button.ariaLabel ?? button.textContent));
 check("the title row has Change piece, Hear the note, Full screen, then Start", order.join() === "Change piece,Hear the note,Fullscreen,Start", order.join());
 check("each choice starts on its first, in words", (await pressed(once())) && (await pressed(topOnce())) && (await pressed(waitForMe())));
-check("with a line saying what waiting does", (await paceHint()) === "Each note waits until you play it", await paceHint());
 
 // The top note
 await top().click(); await sleep(250);
@@ -42,7 +38,7 @@ await pickPiece(page, "g-major-2oct"); await sleep(250);
 check("a longer scale repeats its own top note", (await progress(page)) === "Note 1 of 30", await progress(page));
 await pickPiece(page, "hot-cross-buns"); await sleep(250);
 check("it doesn't apply to a song, which hides it", (await progress(page)) === "Note 1 of 17" && (await top().isHidden()));
-const patterns = page.locator('.dock [aria-label="Pattern"]');
+const patterns = page.locator('.panel-head [aria-label="Pattern"]');
 check("rhythm patterns are for scales, so a song hides them", await patterns.isHidden());
 await pickPiece(page, "d-major-1oct"); await sleep(250);
 check("and a scale shows them again", await patterns.isVisible());
@@ -85,18 +81,17 @@ await followNotes(page, { midis: D, delayMs: 150 });
 await begin(page);
 await waitForText(page, "Loop 2");
 check("it loops back to the picked note", (await progress(page)).startsWith("Note 14 of 15"), await progress(page));
-await once().click(); await sleep(100);
-check("switching to Once mid-run doesn't stop the run", (await page.locator('button:text-is("Stop")').count()) === 1);
-await waitForText(page, "All 15 notes done"); await sleep(150);
-check("it finishes that time round, with results", (await laneScore(page)).includes("done"), await laneScore(page));
+check("the choices hide during a run, and what's on the notes stays", !(await once().isVisible()) && (await page.locator('.panel-head button:text-is("Fingers")').isVisible()));
 await stop(page); await sleep(200);
+await once().click();
+check("and they're back once it's stopped", await pressed(once()));
 
 // Loop with Keep moving
 await freshPractice(page, 120);
 // A count-in set doesn't apply with Keep moving, which hides it, so it's set first.
 await setCountIn(page, 4);
 await loop().click(); await dontWait().click(); await sleep(200);
-check("Keep moving has no line under it, and hides the count-in, which doesn't apply", (await page.locator(".count-in").isHidden()) && (await page.locator('.dock-option:has(button[aria-label^="Pace: "]) .dock-caption').isHidden()));
+check("Keep moving hides the count-in, which doesn't apply", await page.locator(".count-in").isHidden());
 await followNotes(page, { midis: D });
 await begin(page);
 await waitForText(page, "last 100%");
@@ -106,7 +101,7 @@ check("and the next run goes on", (await progress(page)).includes("Loop 2 · las
 
 // Fullscreen, while that keeps going
 await page.click('button[aria-label="Fullscreen"]'); await sleep(300);
-check("in fullscreen the settings panel goes, and Start stays", (await page.locator(".dock").isHidden()) && (await page.locator('button:text-is("Stop")').isVisible()));
+check("in fullscreen what's on the notes stays, and so does Stop", (await page.locator(".panel-head [aria-label="On the notes"]").isVisible()) && (await page.locator('button:text-is("Stop")').isVisible()));
 await waitForText(page, "Loop 3");
 check("no results card covers the lanes when looping", (await page.locator(".stats .score").count()) === 0);
 await page.click('button[aria-label="Exit fullscreen"]'); await sleep(200);
@@ -153,8 +148,8 @@ await stop(page); await sleep(200);
 
 await setLanguage(page, "PT");
 await page.locator("header > nav > button").nth(1).click(); await sleep(200);
-const dock = await page.locator(".dock").innerText();
-check("pt: the settings panel and the buttons are translated", dock.includes("Esperar por mim") && dock.includes("Uma vez") && dock.includes("Repetir") && (await page.locator('.reference:text-is("Ouvir a nota")').count()) === 1, dock.replaceAll("\n", " ").slice(0, 160));
+const head = await page.locator(".panel-head").innerText();
+check("pt: the choices and the buttons are translated", head.includes("Esperar") && head.includes("1 vez") && head.includes("Repetir") && (await page.locator('.reference:text-is("Ouvir a nota")').count()) === 1, head.replaceAll("\n", " ").slice(0, 160));
 check("no page errors", s.problems.length === 0, s.problems.join(" | "));
 await s.close();
 
@@ -181,7 +176,7 @@ await s.close();
     });
   });
   await nav(page, "Practice"); await sleep(250);
-  check("count-in: on by default, 4 beats, in the settings panel", (await countIn().innerText()) === "4 beats");
+  check("count-in: on by default, 4 beats, along the top panel", (await countIn().innerText()) === "4 beats");
   await setBpm(page, 120);
   await page.evaluate(() => {
     window.clicks = [];

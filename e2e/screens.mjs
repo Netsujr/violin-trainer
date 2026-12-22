@@ -30,7 +30,7 @@ wav(OUT + "screens-silent.wav", [rest(3)]);
 {
   const s = await open(OUT + "screens-silent.wav", undefined, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   const { page } = s;
-  const start = page.locator('.dock button:text-is("Fingers")');
+  const start = page.locator('.panel-head button:text-is("Fingers")');
   const clean = await audit(page);
   await page.evaluate(() => { const wide = document.createElement("div"); wide.id = "wide"; wide.style.width = "2000px"; wide.textContent = "wide"; document.querySelector("main").append(wide); });
   const wide = await audit(page);
@@ -123,11 +123,11 @@ for (const [label, width, height, touch] of SIZES.filter(([, w, h]) => !process.
 
   // Tempo with the metronome, and a pattern
   await page.locator('header .metronome-button').click();
-  await go('.dock [aria-label="Pattern"] button:text-is("4")'); await sleep(200);
+  await go('.panel-head [aria-label="Pattern"] button:text-is("4")'); await sleep(200);
   await auditCheck(page, `${tag} Tempo and pattern`);
   const notes = Number((await progress(page)).match(/of (\d+)/)[1]);
   check(`${tag}: pattern 4 expands the scale`, notes === 90, String(notes));
-  await go('.dock [aria-label="Pattern"] button:text-is("1")'); await sleep(200);
+  await go('.panel-head [aria-label="Pattern"] button:text-is("1")'); await sleep(200);
   await followNotes(page, { midis: D, delayMs: 30 });
   await go('button:text-is("Start")'); await page.waitForSelector('button:text-is("Stop")');
   try {

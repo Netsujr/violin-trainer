@@ -171,7 +171,7 @@ export function createFingerboard() {
       at(line, heard, "x1", "y1");
       at(line, pointOn(note.string, note.semitones), "x2", "y2");
       [ghost, line].forEach((part) => (part.style.display = ""));
-      if (string === note.string) return showHint(missedLanding ? t.placeAgain : off < 0 ? t.slideDown : t.slideUp);
+      if (string === note.string) return showHint(missedLanding ? t.placeAgain : off < 0 ? t.playHigher : t.playLower);
       showHint(t.goToString(t.strings[note.string], STRINGS.indexOf(note.string) > STRINGS.indexOf(string)));
     },
   };

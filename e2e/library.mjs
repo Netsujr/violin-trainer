@@ -39,7 +39,7 @@ await nav(page, "Listen");
 await openTuning(page);
 await page.locator('input[aria-label="Close enough"]').fill("25");
 await nav(page, "Practice");
-const fingers = () => page.locator('.dock button:text-is("Fingers")');
+const fingers = () => page.locator('.panel-head button:text-is("Fingers")');
 await fingers().click();
 await page.reload();
 await page.waitForSelector("nav button");

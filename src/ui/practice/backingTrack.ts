@@ -35,14 +35,14 @@ export function createBackingTrack({ aligning, stopRun, onChange, lanes }: Optio
   };
   const align = aligning ? createTrackAlign({ track: () => track, audio, save, onDone: aligning, lanes }) : null;
   const active = () => Boolean(track && (aligning || track.on));
-  // In the settings panel: whether a run plays along with it, and whether the mic listens meanwhile.
+  // With the run's choices: whether a run plays along with it, and whether the mic listens meanwhile.
   const listenToggle = wordToggle(t.listenToNotes, false, async (on) => {
     await stopRun();
     track!.listen = on;
     save();
   });
   const barToggle = wordToggle(t.playAlong, false, (on) => setOn(on));
-  const switches = h("div", { role: "group", className: "segments", ariaLabel: t.backingTrack }, barToggle, listenToggle);
+  const switches = h("div", { role: "group", className: "switches", ariaLabel: t.backingTrack }, barToggle, listenToggle);
   switches.hidden = true;
   const speed = createSpeedSlider(audio, save);
 
@@ -76,7 +76,7 @@ export function createBackingTrack({ aligning, stopRun, onChange, lanes }: Optio
 
 
   return {
-    // The speed, for Practice to show in place of the BPM, and the switches, for its settings panel.
+    // The speed, for Practice to show in place of the BPM, and the switches, for its top panel.
     speedControl: speed.element,
     switches,
     // While aligning: the controls, in place of Options, and the waveform, under the lanes.

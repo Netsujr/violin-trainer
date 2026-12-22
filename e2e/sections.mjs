@@ -1,4 +1,4 @@
-// Practice's settings panel, the staff's labels and its two modes, Settings, and the dial's zones.
+// Practice's controls along its top panel, the staff's labels and its two modes, Settings, and the dial's zones.
 import { readFileSync, writeFileSync } from "node:fs";
 import { wav, note, rest } from "./wav.mjs";
 import { open, nav, start, sleep, check, seed, progress, OUT, pickPiece, heard, openSettings, openTuning, setLanguage, clickLanes } from "./lib.mjs";
@@ -17,10 +17,10 @@ const picture = (page) => page.locator("canvas").evaluate((canvas) => canvas.toD
   await nav(page, "Practice");
   await sleep(250);
 
-  // The run's choices, in the settings panel docked under the panels, each in words
-  const dock = page.locator(".dock");
-  const text = await dock.innerText();
-  check("the settings panel holds the run's choices, with record and the metronome in the top bar", ["On the notes", "On screen", "Pace", "Repeat", "Top note", "Pattern", "Count-in"].every((word) => text.includes(word)) && !["Record", "Metronome"].some((word) => text.includes(word)), text.replaceAll("\n", " ").slice(0, 160));
+  // The run's choices, along the top panel, each in words
+  const head = page.locator(".panel-head");
+  const text = await head.innerText();
+  check("the top panel holds the run's choices, with record and the metronome in the top bar", ["Wait for me", "Keep moving", "Once", "Loop", "Top note", "Twice", "Pattern"].every((word) => text.includes(word)) && !["Record", "Metronome"].some((word) => text.includes(word)), text.replaceAll("\n", " ").slice(0, 160));
   const record = await page.locator('header button[aria-label="Record"]').boundingBox(), metronome = await page.locator("header .metronome-button").boundingBox();
   check("the top bar has record just before the metronome", record.x + record.width <= metronome.x && Math.abs(record.y + record.height / 2 - metronome.y - metronome.height / 2) < 2);
   check("named with its BPM", /^Metronome \d+$/.test(await page.locator("header .metronome-button").innerText()));
@@ -29,7 +29,7 @@ const picture = (page) => page.locator("canvas").evaluate((canvas) => canvas.toD
   // The panels
   const arrow = await page.evaluate(() => { const panel = document.querySelector(".staff-panel").getBoundingClientRect(), button = document.querySelector(".staff-toggle").getBoundingClientRect(); return { left: Math.round(button.left - panel.left), bottom: Math.round(panel.bottom - button.bottom) }; });
   check("staff: the arrow sits at its bottom left", arrow.left >= 0 && arrow.left < 16 && arrow.bottom >= 0 && arrow.bottom < 16, JSON.stringify(arrow));
-  const label = (name) => dock.locator(`[aria-label="On the notes"] button:text-is("${name}")`);
+  const label = (name) => head.locator(`[aria-label="On the notes"] button:text-is("${name}")`);
   for (const key of ["Fingers", "Do Ré Mi", "A B C"]) {
     const before = await picture(page);
     await label(key).click();

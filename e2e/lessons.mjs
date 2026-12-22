@@ -33,7 +33,7 @@ check("Finish ends the day, and day 2 is next", (await day()) === "Day 2" && (aw
 // A piece, with only what the step needs, at the lesson's tempo and not the player's
 await page.locator(".lesson-day").nth(3).click();
 await page.locator(".week-step", { hasText: "Two Strings" }).click(); await sleep(400);
-check("Practice comes without its menu or settings", !(await page.locator(".lesson-tool .dock").isVisible()) && !(await page.locator(".lesson-tool .piece-select").isVisible()));
+check("Practice comes without its menu or settings", !(await page.locator(".lesson-tool .panel-head").isVisible()) && !(await page.locator(".lesson-tool .piece-select").isVisible()));
 check("the lesson's BPM shows, and the player's is what's saved", (await page.locator(".metronome-button").innerText()).includes("60") && (await saved()).bpm === 84);
 await followNotes(page, { midis: [62, 62, 62, 69, 69, 69, 62, 62, 69, 69, 62, 69, 69, 69, 62, 62, 62, 69, 69, 62, 62, 62] });
 await page.click(".lesson-tool .start-button");

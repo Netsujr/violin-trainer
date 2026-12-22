@@ -51,6 +51,8 @@ export function createRunControls(options: {
     button.innerHTML = run ? STOP_ICON : PLAY_ICON;
     button.append(run ? t.stop : t.start);
     if (recordToggle) recordToggle.disabled = run !== null;
+    // The choices along the top panel hide while a run's going.
+    document.documentElement.classList.toggle("running", run !== null);
   };
   showRunning();
 

@@ -9,7 +9,7 @@ import { getSettings, passCents, saveSettings } from "../storage";
 import { h } from "./dom";
 import { levelNotes, toggleLabels } from "./guesser";
 import { beatMs } from "./practice/timing";
-import { dockOption } from "./panels";
+import { namedChoice } from "./panels";
 import type { createStaff } from "./staff";
 import { chipGroup } from "./toggles";
 
@@ -143,8 +143,8 @@ export function createTechnique(staff: ReturnType<typeof createStaff>, session: 
   });
 
   return {
-    // The exercise's settings, for the settings panel; what the round is doing, then how it went, for the stage.
-    options: [dockOption(t.notesPerBow, perBow), dockOption(t.bowString, strings), dockOption(t.beatsPerNote, beats)],
+    // The exercise's settings, for the top panel's row; what the round is doing, then how it went, for the stage.
+    options: [namedChoice(t.notesPerBow, perBow), namedChoice(t.bowString, strings), namedChoice(t.beatsPerNote, beats)],
     status,
     results,
     // The note to play now, or before the round, the first one, for the fingerboard.

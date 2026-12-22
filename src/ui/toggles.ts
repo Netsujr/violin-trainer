@@ -7,6 +7,7 @@ const svgIcon = (paths: string) =>
 
 export const EXPAND_ICON = svgIcon('<path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/>');
 export const COMPRESS_ICON = svgIcon('<path d="M8 3v3a2 2 0 0 1-2 2H3M21 8h-3a2 2 0 0 1-2-2V3M3 16h3a2 2 0 0 1 2 2v3M16 21v-3a2 2 0 0 1 2-2h3"/>');
+export const CLOSE_ICON = svgIcon('<path d="M6 6l12 12M18 6 6 18"/>');
 // A panel's size: arrows out to make it big, in to make it small.
 export const GROW_ICON = svgIcon('<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>');
 export const SHRINK_ICON = svgIcon('<path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/>');
@@ -106,8 +107,7 @@ export function chipGroup<T>(label: string, values: T[], name: (value: T) => str
   return h("div", { role: "group", className: "segments", ariaLabel: label }, ...buttons);
 }
 
-// The labels on the notes, their fingers, names and letters, each switched on and off with its word. Full screen moves
-// the group into the title row, as the settings panel it's in is hidden there.
+// The labels on the notes, their fingers, names and letters, each switched on and off with its word.
 export function noteLabelToggles(onChange: () => void) {
   const { toggles } = getSettings();
   const toggle = (key: keyof Settings["toggles"]) =>
@@ -116,5 +116,5 @@ export function noteLabelToggles(onChange: () => void) {
       saveSettings();
       onChange();
     });
-  return h("div", { role: "group", className: "segments note-labels", ariaLabel: t.onTheNotes }, toggle("fingers"), toggle("noteNames"), toggle("letterNames"));
+  return h("div", { role: "group", className: "switches", ariaLabel: t.onTheNotes }, toggle("fingers"), toggle("noteNames"), toggle("letterNames"));
 }

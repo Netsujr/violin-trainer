@@ -40,6 +40,8 @@ const LOWEST_NAME_ROW = 126;
 const MAX_BEAM_SLOPE = 0.06;
 const NOTEHEAD_CENTER = 6;
 const NOTEHEAD_RADIUS = 5;
+// How far a sharp, flat or natural reaches below the middle of its note.
+const ACCIDENTAL_REACH = 14;
 // With labels on, their rows use the space that high notes otherwise get above the staff.
 const LABELLED_TOP = 6;
 const LABELLED_BOTTOM = 8;
@@ -163,7 +165,8 @@ export function drawLine(context: RenderContext, stave: Stave, line: StaffNote[]
   // The labels stay as close as this line's notes allow, so they read as part of it and not of the next line.
   const reaches = drawn.flatMap((note) => {
     const head = note.getYs()[0];
-    return [head - NOTEHEAD_RADIUS, head + NOTEHEAD_RADIUS, ...(note.hasStem() ? Object.values(note.getStemExtents()) : [])];
+    const sharp = note.getModifiersByType("Accidental").length ? [head + ACCIDENTAL_REACH] : [];
+    return [head - NOTEHEAD_RADIUS, head + NOTEHEAD_RADIUS, ...sharp, ...(note.hasStem() ? Object.values(note.getStemExtents()) : [])];
   });
   const fingerRow = Math.max(stave.getY() + HIGHEST_FINGER_ROW, Math.min(stave.getYForLine(0), ...reaches) - FINGER_GAP);
   const nameRow = Math.min(stave.getY() + LOWEST_NAME_ROW, Math.max(stave.getYForLine(4), ...reaches) + NAME_GAP);

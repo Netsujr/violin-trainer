@@ -10,7 +10,7 @@ import { allPieces, getSettings, isScale, lessonPieces, passCents, rememberPiece
 import { h, type Screen } from "../dom";
 import { createFingerboard } from "../fingerboard";
 import type { Section } from "../highway";
-import { arrangePanels, sizeButton } from "../panels";
+import { arrangePanels, createClosing, sizeButton } from "../panels";
 import { createRunControls } from "../runControls";
 import { showInPlan } from "../todayPlan";
 import { createTuner } from "../tuner";
@@ -292,13 +292,21 @@ export function practiceScreen(pieceId?: string, aligning?: () => void): Screen 
     },
   });
   const toolbar = createPracticeControls({
-    run: controls, pieces, board, track, referenceButton: tone.button, loadPiece, render: renderNotes, arrange,
+    run: controls, pieces, board, track, referenceButton: tone.button, loadPiece, render: renderNotes,
     piece: () => basePiece,
     clearStats: () => results.clear(),
     async onPick(picked) { await controls.stop(); basePiece = picked; loadPiece(); toolbar.showModes(); },
   });
 
-  // The panels as the settings panel sets them. With the lanes off they keep running out of sight, because the staff
+  // Lining a track up has none of a run's choices, and its panels stay as they are.
+  const closing = aligning ? null : createClosing([
+    { key: "lanes", name: t.lanes, element: board.lanesPanel },
+    { key: "staff", name: t.staff, element: board.staffPanel },
+    { key: "board", name: t.fingerboard, element: boardPanel },
+    { key: "tuner", name: t.tuner, element: tuner.element },
+  ], settings.practicePanels, toolbar.head, sized);
+
+  // The panels, as their corner buttons set them. With the lanes off they keep running out of sight, because the staff
   // follows them.
   function arrange() {
     const { lanes, staff, board: boardShown, tuner: tunerOn } = settings.practicePanels;
@@ -310,6 +318,7 @@ export function practiceScreen(pieceId?: string, aligning?: () => void): Screen 
     board.lanesPanel.hidden = false;
     board.lanesPanel.classList.toggle("offstage", lanes === "off");
     tuner.element.hidden = !tunerOn;
+    closing?.arrange();
   }
   arrange();
 
@@ -330,7 +339,7 @@ export function practiceScreen(pieceId?: string, aligning?: () => void): Screen 
       // Aligning, the controls for lining the track up sit above the panels, and its waveform under the lanes.
       ...(track.panel ? [track.panel] : []),
       h("div", { className: "stage" }, panels),
-      ...(track.panel ? [] : [toolbar.dock]),
+      ...(closing ? [closing.row] : []),
       results.element,
       countIn.overlay,
     ),
