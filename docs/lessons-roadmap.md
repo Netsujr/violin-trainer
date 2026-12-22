@@ -68,8 +68,11 @@ Only made-up sound has been through it so far. To find out:
 
 - Steps: tune all four, long bows on G and E, slow string crossings, a how-to for harmonic slides, a second open-string
   piece, naming open strings by ear, and Two Strings again as review.
-- To build: moving to the next week once one is passed, a menu to look back at earlier weeks, a timer for a step the mic
-  can't judge, the note guesser as a step, and the guesser's progress as a tick.
+- **Lesson selector**: numbered circles in a strip over the week's card, passed weeks ticked in blue and the open one in
+  gold. It opens on the week the player is on, locks none, and shows only the weeks that exist. The other idea was a list
+  of names beside the card. Both are in the "Lesson selector" page.
+- To build: moving to the next week once one is passed, a timer for a step the mic can't judge, the note guesser as a
+  step, and the guesser's progress as a tick.
 
 ### 4. Weeks 3 to 12: first tunes
 
