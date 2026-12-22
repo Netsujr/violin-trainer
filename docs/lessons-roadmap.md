@@ -11,7 +11,7 @@ The method is our own mix: hear a piece before playing it and keep old pieces go
 
 - **One new thing a week.** The rest is the same steps with new content, so the player knows what comes next.
 - **About 20 to 25 minutes a day**, the whole lesson every day of the week.
-- **One line of text a step.** A how-to card has a picture and at most four short points.
+- **One line of text a step.** A how-to card has a picture and at most five short points.
 - **Next is never locked.** A step is ticked once it's done, but the player can always go on.
 - **Move on by playing, not by the calendar.** Week 1 takes 90% on its piece, at the tempo, on 2 different days.
 - **Fingers follow the lessons.** A piece only uses strings, fingers and rhythms an earlier week, or its own, has
@@ -60,7 +60,8 @@ Only made-up sound has been through it so far. To find out:
 
 - Do real plucks count, and does tuning by plucking work?
 - Is 90% on 2 days too easy or too hard?
-- Are the two how-to pictures clear enough, or does each need a photo or a short video?
+- Is the violin's how-to picture clear enough, or does it need a video like the bow hold's? Would a teacher change the
+  bow hold?
 - Is 22 minutes right?
 
 ### 3. Week 2: all four strings

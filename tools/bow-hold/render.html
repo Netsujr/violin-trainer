@@ -1,0 +1,114 @@
+<!-- The 3D hand the bow hold's video is made from. Its joints are in POSE, and the views in CAM. film.mjs films it. -->
+<canvas id="c"></canvas><script>
+const FS=`#version 300 es
+precision highp float;
+out vec4 O;uniform vec2 R;uniform vec3 J[20];uniform vec3 D[5];uniform vec3 cam,tgt;uniform int mode;uniform float lit[5];uniform vec3 W[4];uniform float shift;uniform int AA;
+const float FOV=4.7;
+float smin(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return min(a,b)-h*h*k*.25;}
+float cone(vec3 p,vec3 a,vec3 b,float r1,float r2){vec3 ba=b-a;float l2=dot(ba,ba),rr=r1-r2,a2=l2-rr*rr,il2=1./l2;vec3 pa=p-a;float y=dot(pa,ba),z=y-l2;vec3 q=pa*l2-ba*y;float x2=dot(q,q),y2=y*y*l2,z2=z*z*l2;float k=sign(rr)*rr*rr*x2;
+if(sign(z)*a2*z2>k)return sqrt(x2+z2)*il2-r2;if(sign(y)*a2*y2<k)return sqrt(x2+y2)*il2-r1;return (sqrt(x2*a2*il2)+y*rr)*il2-r1;}
+float box(vec3 p,vec3 b,float r){vec3 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,max(q.y,q.z)),0.)-r;}
+float rad(int f){return f==0?1.12:f==1?.98:f==2?1.:f==3?.96:.82;}
+// one finger: f 0 thumb,1 index,2 middle,3 ring,4 little
+float finger(vec3 p,int f,out int seg){vec3 a=J[f*4],b=J[f*4+1],c=J[f*4+2],d=J[f*4+3];float r=rad(f);
+float s1=cone(p,a,b,r*(f==0?1.25:1.06),r*.92),s2=cone(p,b,c,r*.92,r*.8),s3=cone(p,c,d,r*.8,r*.62);
+if(mode==2){vec3 u=normalize(b-a),v=normalize(c-b),w=normalize(d-c);float g=r*.62;
+ s1=cone(p,a+u*g,b-u*g,r*.86,r*.7);s2=cone(p,b+v*g,c-v*g,r*.74,r*.6);s3=cone(p,c+w*g,d,r*.66,r*.5);
+ float j=min(length(p-a)-r*.74,min(length(p-b)-r*.62,length(p-c)-r*.53));float m=min(s1,min(s2,s3));seg=j<m?9:0;return min(m,j);}
+seg=0;float m=smin(smin(s1,s2,.35),s3,.3);
+return m;}
+float palm(vec3 p){float r=1.12;if(mode==2){
+ float m=1e3;for(int f=1;f<5;f++){vec3 k=J[f*4];vec3 w=mix(W[0],W[1],float(f-1)/3.);vec3 u=normalize(w-k);m=smin(m,cone(p,k+u*1.0,mix(k,w,.8),.95,.95),1.1);}
+ float w=length(p-(W[0]+W[1])*.5)-1.75;vec3 u=normalize(W[2]+W[3]-W[0]-W[1]);vec3 c=(W[0]+W[1])*.5;w=min(w,cone(p,c+u*2.3,(W[2]+W[3])*.5,1.6,2.));return min(m,w);}
+ float m=1e3;for(int f=1;f<5;f++){vec3 k=J[f*4];vec3 w=mix(W[0],W[1],float(f-1)/3.);m=smin(m,cone(p,k,w,f==4?.95:1.05,1.35),1.3);}
+ m=smin(m,cone(p,W[0],W[2],1.6,2.1),1.2);m=smin(m,cone(p,W[1],W[3],1.5,2.1),1.2);
+ m=smin(m,cone(p,J[0]+vec3(0.,.1,.2),mix(W[0],W[1],.25)+vec3(0.,-.5,-1.),1.35,1.45),1.6);
+ return m;}
+vec2 mapf(vec3 p){int s;float th=finger(p,0,s);float id=1.;float d=palm(p);float hand=d;float best=d;id=6.;
+ for(int f=0;f<5;f++){float e=finger(p,f,s);if(e<best){best=e;id=s==9?9.:float(f+1);}
+  float k=mode==2?.01:f==0?1.0:.75;
+  // blends into the palm near its knuckle only
+  float near=1.-smoothstep(1.2,3.2,length(p-J[f*4]));hand=smin(hand,e,max(.12,k*near));}
+ if(mode==2)hand=best;
+ vec2 r=vec2(hand,id);
+ // sleeve
+ vec3 c=(W[2]+W[3])*.5,u=normalize(c-(W[0]+W[1])*.5);vec3 q=p-c;float y=dot(q,u);float sl=max(length((q-u*y))-3.15-.03*y,-y-1.);sl=max(sl,-(length(q-u*y)-2.75))-.12;if(mode!=2&&sl<r.x)r=vec2(sl,7.);
+ return r;}
+vec2 bow(vec3 p){p.x-=shift;vec2 r=vec2(1e3,0.);
+ float st=max(length(p.yz)-.42,max(p.x-5.4,-60.-p.x));r=vec2(st,10.);
+ float wr=max(length(p.yz)-.5,max(p.x+.9,-6.5-p.x));if(wr<r.x)r=vec2(wr,11.);
+ float bt=max(length(p.yz)-.46,abs(p.x-6.1)-.62);if(bt<r.x)r=vec2(bt,12.);
+ vec3 q=p-vec3(2.75,-1.45,0.);float fr=box(q,vec3(2.45,1.05,.62),.18);fr=max(fr,-(length(q.xy-vec2(-3.1,.2))-1.));if(fr<r.x)r=vec2(fr,13.);
+ float ey=max(length(q.xy-vec2(.3,0.))-.42,abs(q.z)-.65);if(ey<r.x)r=vec2(ey,14.);
+ float fe=box(p-vec3(.35,-2.25,0.),vec3(.45,.24,.68),.1);if(fe<r.x)r=vec2(fe,12.);
+ float ha=box(p-vec3(-30.,-2.3,0.),vec3(30.,.07,.5),.03);if(ha<r.x)r=vec2(ha,15.);
+ return r;}
+vec2 map(vec3 p){vec2 a=mapf(p),b=bow(p);return a.x<b.x?a:b;}
+vec3 nrm(vec3 p){vec2 e=vec2(.004,-.004);return normalize(e.xyy*map(p+e.xyy).x+e.yyx*map(p+e.yyx).x+e.yxy*map(p+e.yxy).x+e.xxx*map(p+e.xxx).x);}
+vec2 march(vec3 o,vec3 d){float t=8.;vec2 h;for(int i=0;i<200;i++){h=map(o+d*t);if(h.x<.002)return vec2(t,h.y);t+=h.x*.75;if(t>62.)return vec2(-1.,0.);}return h.x<.06?vec2(t,h.y):vec2(-1.,0.);}
+float shadow(vec3 o,vec3 d){float t=.15,r=1.;for(int i=0;i<40;i++){float h=map(o+d*t).x;r=min(r,7.*h/t);t+=clamp(h,.08,1.);if(r<.01||t>22.)break;}return clamp(r,0.,1.);}
+float ao(vec3 p,vec3 n){float s=0.,k=1.;for(int i=1;i<6;i++){float h=.22*float(i);s+=(h-map(p+n*h).x)*k;k*=.72;}return clamp(1.-.55*s,0.,1.);}
+void ray(vec2 q,out vec3 o,out vec3 d){vec3 f=normalize(tgt-cam),r=normalize(cross(f,vec3(0.,1.,0.))),u=cross(r,f);o=cam;d=normalize(f*FOV+q.x*r+q.y*u);}
+float nail(vec3 p,vec3 n,float id,out float edge){edge=0.;int f=int(id)-1;if(f<0||f>4)return 0.;vec3 c=J[f*4+2],e=J[f*4+3];vec3 u=normalize(e-c);vec3 v=D[f];vec3 s=cross(u,v);float r=rad(f);vec3 q=p-e;float a=dot(q,u)/(r*.72)+.12,b=dot(q,s)/(r*.5);if(dot(n,v)<.25)return 0.;float k=pow(abs(a),3.)+pow(abs(b),3.);edge=smoothstep(.72,.95,k)*(1.-smoothstep(1.05,1.3,k));return 1.-smoothstep(.93,1.03,k);}
+vec3 BG(vec2 q){return vec3(.0086,.0123,.0203)*(1.+.9*exp(-dot(q,q)*1.3));}
+vec3 shade(vec2 q){vec3 o,d;ray(q,o,d);vec2 h=march(o,d);if(h.x<0.)return BG(q);vec3 p=o+d*h.x,n=nrm(p);float id=h.y;
+ vec3 f=normalize(tgt-cam),r=normalize(cross(f,vec3(0,1,0))),u=cross(r,f);vec3 L=normalize(-f*.55+u*.9-r*.55);
+ vec3 c;float spec=.25,gl=28.;float e=0.,nl=0.;bool skin=id<8.&&id!=7.;
+ if(id<7.||id==9.){if(mode==2){vec3 w=vec3(.66,.42,.21);float g=sin((p.x*.6+p.y*.5+p.z*.35)*7.+sin(p.x*2.+p.z)*1.2)*.5+.5;c=mix(w,w*.74,g*.45);if(id==9.)c=vec3(.33,.18,.085);spec=.35;gl=40.;}
+  else{c=vec3(.6,.31,.19);float red=0.;for(int k=1;k<5;k++){red+=exp(-pow(length(p-J[k*4+1])/1.0,2.))*.5+exp(-pow(length(p-J[k*4+3])/.8,2.))*.6+exp(-pow(length(p-J[k*4])/1.3,2.))*.35;}c=mix(c,vec3(.6,.2,.13),clamp(red,0.,1.)*.45);
+   nl=nail(p,n,id,e);c=mix(c,vec3(.78,.47,.37),nl);c*=1.-.3*e;
+   for(int k=1;k<5;k++)for(int m=1;m<3;m++){vec3 j=J[k*4+m];vec3 ax=normalize(J[k*4+m+1]-J[k*4+m-1]);float y=dot(p-j,ax);if(length(p-j)<1.15&&dot(n,D[k])>.1){float l=exp(-pow(y/.05,2.))+.8*exp(-pow((y-.2)/.045,2.))+.8*exp(-pow((y+.2)/.045,2.));c*=1.-.16*l*smoothstep(.1,.6,dot(n,D[k]));}}
+   spec=mix(.13,.5,nl);gl=mix(18.,60.,nl);}
+  if(id<6.)c=mix(c,vec3(.95,.58,.12),lit[int(id)-1]*(mode==2?.55:.42));}
+ else if(id==7.){c=vec3(.045,.105,.23);spec=.04;}
+ else if(id==10.){c=vec3(.33,.115,.04);spec=.6;gl=60.;}
+ else if(id==11.){float s=sin(p.x*22.-shift*22.)*.5+.5;c=p.x-shift>-3.?vec3(.05,.035,.03):mix(vec3(.45,.47,.5),vec3(.2),s*.6);spec=.5;}
+ else if(id==12.||id==14.){c=id==14.?vec3(.75,.8,.82):vec3(.62,.63,.66);spec=.9;gl=50.;}
+ else if(id==13.){c=vec3(.022,.02,.022);spec=.7;gl=50.;}
+ else c=vec3(.78,.74,.63);
+ float A=ao(p,n),S=shadow(p+n*.02,L),df=dot(n,L);float w=skin&&mode==0?.28:0.;vec3 di=vec3(clamp((df+w)/(1.+w),0.,1.));if(skin&&mode==0)di=mix(di,vec3(clamp((df+.5)/1.5,0.,1.),di.g,di.b),.4);
+ float sh=mix(.12,1.,S);vec3 H=normalize(L-d);float sp=pow(max(dot(n,H),0.),gl)*spec*S;float rim=pow(1.-max(dot(n,-d),0.),3.);
+ vec3 col=c*(di*sh*(skin?vec3(1.55,1.42,1.28):vec3(2.2,2.1,1.95))+A*(.42+.28*n.y)*vec3(.75,.85,1.05)+A*max(dot(n,normalize(r*.9-f*.3)),0.)*.35*vec3(.6,.75,1.))+sp*vec3(1.,.95,.88)+rim*A*.22*vec3(.5,.62,.8)*(id==13.?1.5:1.);
+ return col;}
+// Line drawing: lines where depth, direction or part changes.
+vec4 info(vec2 q,out vec3 n,out vec3 p){vec3 o,d;ray(q,o,d);vec2 h=march(o,d);if(h.x<0.){n=vec3(0.);p=vec3(0);return vec4(60.,0.,0.,0.);}p=o+d*h.x;n=nrm(p);float e;float nl=nail(p,n,h.y,e);return vec4(h.x,h.y,nl,1.);}
+vec3 ink(vec2 q){float w=.0032;vec3 n,p;vec4 c=info(q,n,p);float l=0.;vec2 k[8]=vec2[](vec2(1,0),vec2(-1,0),vec2(0,1),vec2(0,-1),vec2(.7,.7),vec2(-.7,.7),vec2(.7,-.7),vec2(-.7,-.7));
+ for(int i=0;i<8;i++){vec3 m,pp;vec4 e=info(q+k[i]*w,m,pp);if(e.x>c.x+.45)l=1.;if((e.y>=7.||c.y>=7.)&&abs(e.y-c.y)>.5&&c.x<=e.x+.02)l=1.;if(c.w>0.&&e.w>0.&&c.y<7.&&dot(n,m)<.72&&abs(e.x-c.x)<.5)l=max(l,.75);if(abs(e.z-c.z)>.5&&c.y==e.y)l=max(l,.7);}
+ vec3 bg=BG(q),paper=vec3(.86,.8,.69);vec3 f=vec3(.035,.047,.07);if(c.w<.5)f=bg;else{
+  vec3 fw=normalize(tgt-cam),r=normalize(cross(fw,vec3(0,1,0))),u=cross(r,fw);float df=dot(n,normalize(-fw*.5+u*.9-r*.5));
+  if(c.y<7.){f=mix(vec3(.5,.36,.26),vec3(.8,.62,.47),step(.12,df));if(c.y<6.)f=mix(f,mix(vec3(.62,.34,.06),vec3(.86,.5,.1),step(.12,df)),lit[int(c.y)-1]);if(c.z>.5)f=mix(f,vec3(.93,.8,.69),.8);
+   for(int kk=1;kk<5;kk++){vec3 j=J[kk*4+1];vec3 ax=normalize(J[kk*4+2]-J[kk*4]);float y=dot(p-j,ax);if(length(p-j)<1.1&&dot(n,D[kk])>.55&&(abs(y-.12)<.035||abs(y+.14)<.035))l=max(l,.6);}}
+  else if(c.y==7.)f=mix(vec3(.05,.1,.2),vec3(.09,.17,.32),step(.1,df));else if(c.y==10.)f=mix(vec3(.2,.075,.03),vec3(.42,.17,.065),step(.3,df));else if(c.y==13.)f=vec3(.02);else if(c.y==15.)f=vec3(.7,.66,.56);else if(c.y==11.)f=vec3(.12);else f=vec3(.55,.56,.6);}
+ vec3 line=c.y>=7.||c.w<.5?vec3(.012,.012,.016):vec3(.07,.028,.016);return mix(f,line,l);}
+void main(){vec3 s=vec3(0.);for(int i=0;i<AA;i++)for(int j=0;j<AA;j++){vec2 q=(2.*(gl_FragCoord.xy+(vec2(i,j)+.5)/float(AA)-.5)-R)/R.y;vec3 c=mode==1?ink(q):shade(q);if(mode!=1)c=c/(1.+c*.28);s+=pow(clamp(c,0.,1.),vec3(1./2.2));}O=vec4(s/float(AA*AA),1.);}`;
+const c=document.getElementById('c');let gl,pr;
+const V=(a,b,p)=>a.map((v,i)=>v+(b[i]-v)*p),sub=(a,b)=>a.map((v,i)=>v-b[i]),add=(a,b,k=1)=>a.map((v,i)=>v+b[i]*k),dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),len=a=>Math.sqrt(dot(a,a)),nm=a=>a.map(v=>v/len(a)),ez=p=>p<=0?0:p>=1?1:p*p*p*(p*(6*p-15)+10);
+// Joints in cm: knuckle, middle joint, end joint, tip. x runs along the bow to the screw, y is up, z is toward the player.
+const POSE={on:[
+[[1.0,1.5,5.7],[.55,-1.25,3.6],[-.75,-1.15,1.25]],
+[[-2.2,3.5,3.0],[-3.6,3.5,-1.1],[-4.05,1.15,-1.75],[-3.9,-.75,-1.05]],
+[[0,4.1,2.8],[-.75,4.0,-1.75],[-1.15,1.15,-2.0],[-1.1,-1.15,-1.15]],
+[[2.1,4.0,2.9],[1.35,3.9,-1.5],[1.05,1.15,-1.95],[1.0,-1.15,-1.3]],
+[[3.95,3.4,3.4],[4.15,4.1,.25],[4.2,2.9,-.95],[4.05,.86,0]]],
+up:[
+[[1.0,1.5,5.7],[-.6,-.7,3.9],[-2.4,-1.3,2.2]],
+[[-2.2,3.5,3.0],[-3.9,4.9,-.7],[-4.6,4.3,-3.1],[-5.0,3.0,-4.8]],
+[[0,4.1,2.8],[-.9,5.6,-1.6],[-1.3,4.9,-4.4],[-1.5,3.5,-6.2]],
+[[2.1,4.0,2.9],[1.5,5.5,-1.2],[1.25,4.9,-3.9],[1.15,3.6,-5.8]],
+[[3.95,3.4,3.4],[4.3,4.9,.4],[4.5,4.6,-1.7],[4.55,3.5,-3.2]]]};
+POSE.on[0]=[[2.0,2.6,8.2],...POSE.on[0]].slice(1);POSE.up[0]=[[2.0,2.6,8.2],...POSE.up[0]].slice(1);
+const CMC=[2.5,2.7,9];
+function state(t){const p=s=>ez((t-s)*1.55),P=[p(0),p(2),p(1),p(1),p(3)];const soft=t>4?Math.sin((t-4)*Math.PI*1.0):0;
+ const off=[soft*3.2,(1-p(0))*2.2+Math.abs(soft)*.0,(1-p(0))*2.0],flex=soft*.28;const J=[],D=[];
+ for(let f=0;f<5;f++){let on=POSE.on[f],up=POSE.up[f];if(f===0){on=[V(CMC,on[0],1),on[0],on[1],on[2]];up=[V(CMC,up[0],1),up[0],up[1],up[2]];on[0]=V(CMC,on[1],.25);up[0]=V(CMC,up[1],.25)}
+  let q=on.map((v,i)=>V(up[i],v,P[f]));for(let i=1;i<4;i++){const L=len(sub(on[i],on[i-1]));q[i]=add(q[i-1],nm(sub(q[i],q[i-1])),L)}
+  q=q.map((v,i)=>add(add(v,off),[flex*(i?0:1),-Math.abs(flex)*(i<2?.7:0),0]));const d2=sub(q[2],q[1]),d3=nm(sub(q[3],q[2]));let n=sub(d2,d3.map(v=>v*dot(d2,d3)));D.push(nm(n));J.push(...q)}
+ const W=[[3.7,3.6,10.4],[6.1,3.5,10.7],[8.4,1.9,18.5],[10.4,1.8,18.7]].map((v,i)=>add(add(v,off),[flex*(i<2?1.6:.6),-Math.abs(flex)*(i<2?1.2:0),0]));
+ const lit=[0,1,2,3,4].map(f=>{const s=[0,2,1,1,3][f];return t<4?ez((t-s)*5+.2)*ez((s+1-t)*6):0});return{J,D,W,lit,shift:soft*3.2,off}}
+const CAM={thumb:[[-19,-3,27],[-.2,1.0,2.2]],front:[[-9,10,-31],[-.5,1.7,.6]],top:[[9,12,-30],[1,1.6,1.0]],you:[[-15,24,24],[.6,1.2,2.6]]};
+const mixc=(a,b,p)=>{const m=ez(p),t=V(a[1],b[1],m),A=sub(a[0],a[1]),B=sub(b[0],b[1]);let x=Math.atan2(A[0],A[2]),y=Math.atan2(B[0],B[2]);let d=y-x;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;const h=V([Math.hypot(A[0],A[2]),A[1]],[Math.hypot(B[0],B[2]),B[1]],m),w=x+d*m;return[add(t,[Math.sin(w)*h[0],h[1],Math.cos(w)*h[0]]),t]};
+function camera(t){if(t<1)return mixc(CAM.thumb,CAM.front,(t-.8)*2.5);if(t<1.2)return mixc(CAM.thumb,CAM.front,(t-.8)*2.5);if(t<3.0)return CAM.front;if(t<4)return mixc(CAM.front,CAM.top,(t-2.95)*2.2);return mixc(CAM.top,CAM.you,(t-4)*1.4)}
+function init(w,h){c.width=w;c.height=h;gl=c.getContext('webgl2',{preserveDrawingBuffer:true,antialias:false});const sh=(t,s)=>{const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(x);return x};pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,`#version 300 es
+void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0.,1.);}`));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw gl.getProgramInfoLog(pr);gl.useProgram(pr);const e=gl.getExtension('WEBGL_debug_renderer_info');return gl.getParameter(e.UNMASKED_RENDERER_WEBGL)}
+function draw(t,mode,aa,cam){const s=state(t),u=n=>gl.getUniformLocation(pr,n),k=cam?CAM[cam]:camera(t);gl.viewport(0,0,c.width,c.height);gl.uniform2f(u('R'),c.width,c.height);gl.uniform3fv(u('J'),s.J.flat());gl.uniform3fv(u('D'),s.D.flat());gl.uniform3fv(u('W'),s.W.flat());gl.uniform1fv(u('lit'),s.lit);gl.uniform1f(u('shift'),s.shift);gl.uniform1i(u('mode'),mode);gl.uniform1i(u('AA'),aa);gl.uniform3fv(u('cam'),k[0]);gl.uniform3fv(u('tgt'),k[1]);gl.enable(gl.SCISSOR_TEST);const px=new Uint8Array(4);for(let y=0;y<c.height;y+=50)for(let x=0;x<c.width;x+=210){gl.scissor(x,y,210,50);gl.drawArrays(gl.TRIANGLES,0,3);gl.readPixels(x,y,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px)}return c.toDataURL('image/png')}
+</script>

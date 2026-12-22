@@ -1,5 +1,6 @@
 import { h, svg } from "../dom";
 import { t } from "../../i18n";
+import { bowHold } from "./bowHold";
 
 const mark = (x: number, y: number, number: number) =>
   svg("g", { class: "how-mark" }, svg("circle", { cx: x, cy: y, r: 13 }), Object.assign(svg("text", { x, y: y + 5, "text-anchor": "middle" }), { textContent: String(number) }));
@@ -30,23 +31,9 @@ function violin() {
   );
 }
 
-// The bow's end that's held, from the player's side, its tip off to the left, with where each finger goes.
-function bow() {
-  return svg(
-    "svg",
-    { viewBox: "90 20 250 100", role: "img", "aria-label": t.lessons.steps.holdBow.name },
-    svg("path", { class: "how-stick", d: "M0 62H312" }),
-    svg("path", { class: "how-hair", d: "M0 98H226" }),
-    svg("path", { class: "how-dark", d: "M214 68H292V102H222C214 102 220 86 214 68Z" }),
-    svg("path", { class: "how-line", d: "M314 62H330" }),
-    mark(208, 84, 1),
-    mark(212, 46, 2),
-    mark(240, 46, 2),
-    mark(172, 48, 3),
-    mark(290, 44, 4),
-  );
-}
-
-// A how-to card: the picture, and what goes where, a short line for each number on it. The mic can't check any of it.
+// A how-to card: the picture, and what goes where, a short line for each number on it. The bow's is a video. The mic
+// can't check any of it.
 export const howTo = (picture: "violin" | "bow", points: string[]) =>
-  h("div", { className: "how-card" }, h("div", { className: `how-picture ${picture}` }, picture === "violin" ? violin() : bow()), h("ol", { className: "how-points" }, ...points.map((point) => h("li", {}, point))));
+  picture === "bow"
+    ? bowHold(points)
+    : h("div", { className: "how-card" }, h("div", { className: "how-picture" }, violin()), h("ol", { className: "how-points" }, ...points.map((point) => h("li", {}, point))));

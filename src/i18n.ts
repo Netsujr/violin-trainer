@@ -312,7 +312,7 @@ const en = {
       holdBow: {
         name: "Hold the bow",
         tip: "Soft and round, as if holding an egg. Try it on a pencil first.",
-        points: ["Thumb: bent, its tip under the stick by the frog.", "Middle and ring fingers: over the stick, opposite the thumb.", "First finger: on its side, a little apart.", "Little finger: curved, its tip on top."],
+        points: ["Thumb: bent, its tip under the stick by the frog.", "Middle and ring fingers: over the stick, opposite the thumb.", "First finger: on its side, a little apart.", "Little finger: curved, its tip on top.", "Stay soft: the hand gives a little as the bow moves."],
       },
       longBowsDA: { name: "Long bows", tip: "Press Start. Whole bow, slow and even, halfway between the bridge and the fingerboard." },
       twoStrings: { name: "Two Strings", tip: "Hear it first with ▶. Then press Start: it moves off with your first note." },
@@ -749,7 +749,7 @@ const pt: Strings = {
       holdBow: {
         name: "Segure o arco",
         tip: "Mão macia e redonda, como se segurasse um ovo. Tente antes com um lápis.",
-        points: ["Polegar: dobrado, a ponta sob a vareta, junto ao talão.", "Médio e anelar: sobre a vareta, em frente ao polegar.", "Indicador: apoiado de lado, um pouco afastado.", "Mindinho: curvado, a ponta em cima."],
+        points: ["Polegar: dobrado, a ponta sob a vareta, junto ao talão.", "Médio e anelar: sobre a vareta, em frente ao polegar.", "Indicador: apoiado de lado, um pouco afastado.", "Mindinho: curvado, a ponta em cima.", "Fique solto: a mão cede um pouco enquanto o arco se move."],
       },
       longBowsDA: { name: "Arcadas longas", tip: "Aperte Iniciar. Arco inteiro, lento e uniforme, a meio caminho entre o cavalete e o espelho." },
       twoStrings: { name: "Duas Cordas", tip: "Ouça primeiro com ▶. Depois aperte Iniciar: ela começa com a sua primeira nota." },

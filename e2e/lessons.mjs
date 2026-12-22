@@ -43,6 +43,14 @@ check("a game played ticks it", await ticked());
 await next();
 check("Finish goes back to the week, one day nearer", (await page.locator(".week-days").innerText()) === "1 of 2 days", await page.locator(".week-days").innerText());
 
+// The bow hold's video: it plays by itself, and a point pressed plays its part and waits there.
+await page.locator(".week-step", { hasText: "Hold the bow" }).click(); await sleep(600);
+const film = () => page.locator(".film video").evaluate((video) => ({ at: video.currentTime, paused: video.paused }));
+check("the bow hold plays by itself, with five points", !(await film()).paused && (await page.locator(".film .how-points button").count()) === 5, JSON.stringify(await film()));
+await page.locator(".film .how-points button").nth(2).click(); await sleep(2800);
+check("a point plays its part, then waits there", (await film()).paused && (await film()).at < 6.6 && (await page.locator('.film button[aria-current="step"]').innerText()).startsWith("First finger"), JSON.stringify(await film()));
+await page.locator(".lesson-week").click(); await sleep(400);
+
 // Leaving partway comes back to the same step, with the player's own settings everywhere else
 await page.locator(".week-step", { hasText: "Long bows" }).click(); await sleep(400);
 await nav(page, "Quiz"); await sleep(300);
