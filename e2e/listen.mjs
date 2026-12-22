@@ -134,7 +134,7 @@ wav(OUT + "silence.wav", [rest(4)]);
   const staffWidth = async () => (await s.page.locator(".listen .staff").boundingBox()).width;
   const before = await staffWidth();
   await s.page.click('.listen button[aria-label="Fullscreen"]');
-  check("Listen's fullscreen hides the menu, keeps what's on the notes, and enlarges the staff", (await s.page.locator("header").isHidden()) && (await s.page.locator(".panel-head [aria-label="On the notes"]").isVisible()) && (await staffWidth()) > before, `${before} → ${await staffWidth()}`);
+  check("Listen's fullscreen hides the menu, keeps what's on the notes, and enlarges the staff", (await s.page.locator("header").isHidden()) && (await s.page.locator('.panel-head [aria-label="On the notes"]').isVisible()) && (await staffWidth()) > before, `${before} → ${await staffWidth()}`);
   const fits = await s.page.evaluate(() => document.documentElement.scrollHeight <= innerHeight);
   check("and all of Listen fits on the screen, with nothing to scroll", fits, `${await s.page.evaluate(() => document.documentElement.scrollHeight)} > ${await s.page.evaluate(() => innerHeight)}`);
   await s.page.click('.listen button[aria-label="Exit fullscreen"]');

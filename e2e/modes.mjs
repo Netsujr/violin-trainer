@@ -101,7 +101,7 @@ check("and the next run goes on", (await progress(page)).includes("Loop 2 · las
 
 // Fullscreen, while that keeps going
 await page.click('button[aria-label="Fullscreen"]'); await sleep(300);
-check("in fullscreen what's on the notes stays, and so does Stop", (await page.locator(".panel-head [aria-label="On the notes"]").isVisible()) && (await page.locator('button:text-is("Stop")').isVisible()));
+check("in fullscreen what's on the notes stays, and so does Stop", (await page.locator('.panel-head [aria-label="On the notes"]').isVisible()) && (await page.locator('button:text-is("Stop")').isVisible()));
 await waitForText(page, "Loop 3");
 check("no results card covers the lanes when looping", (await page.locator(".stats .score").count()) === 0);
 await page.click('button[aria-label="Exit fullscreen"]'); await sleep(200);
