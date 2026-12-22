@@ -1,6 +1,7 @@
 import { localNumber, localTitle, t } from "../i18n";
 import type { Piece } from "../music/notes";
 import { piecesOn, planDone, summarise } from "../practice/calendar";
+import { planOn } from "../practice/plan";
 import type { LogEntry } from "../practice/log";
 import { getRecording, getSettings } from "../storage";
 import { planSection } from "./calendarPlan";
@@ -32,7 +33,7 @@ const describeRuns = (runs: ReturnType<typeof summarise>[number]) =>
 // named at the end. Free play, and pieces since deleted, have no card.
 function openDayProgress(day: string, entries: LogEntry[], pieces: Piece[]) {
   const practised = piecesOn(entries, day);
-  const ids = new Set([...practised.map((piece) => piece.pieceId), ...(getSettings().plan[day] ?? [])]);
+  const ids = new Set([...practised.map((piece) => piece.pieceId), ...planOn(getSettings(), day).map((piece) => piece.pieceId)]);
   const known = [...ids].flatMap((id) => [...pieces, ...SCORED_MODES].find((piece) => piece.id === id) ?? []);
   const played = (piece: Piece) => entries.some((entry) => entry.pieceId === piece.id);
   const runsOn = (piece: Piece) => {
@@ -67,25 +68,23 @@ type Options = {
   pieces: Piece[];
   // The plan changed, so the month redraws too.
   onChange: () => void;
-  // Paste, pressed: picking days to paste into starts, or ends.
-  onPaste: () => void;
 };
 
 // The day picked, beside the month: its date and how much of its plan is done, the plan, with its tools, then what was
 // practised, each piece with its minutes and recordings, and the chart button by the day's total opening how the day's
 // pieces are coming along. Today and later days can be planned.
-export function createDayPanel({ entries, pieces, onChange, onPaste }: Options) {
+export function createDayPanel({ entries, pieces, onChange }: Options) {
   const settings = getSettings();
   const element = h("section", { className: "day-details" });
   const title = (pieceId: string, fallback = pieceId) => localTitle(pieceId, pieces.find((candidate) => candidate.id === pieceId)?.title ?? fallback);
 
-  function render(selected: string, today: string, picking: boolean) {
+  function render(selected: string, today: string) {
     const practised = piecesOn(entries, selected);
     const minutesOf = new Map(practised.map((piece) => [piece.pieceId, piece.minutes]));
     const total = practised.reduce((sum, piece) => sum + piece.minutes, 0);
-    const plan = settings.plan[selected] ?? [];
-    const done = plan.length ? planDone(plan, settings.planTargets[selected], minutesOf) : null;
-    const planned = planSection({ day: selected, editable: selected >= today, pieces, practised: minutesOf, onChange, picking, onPaste });
+    const plan = planOn(settings, selected);
+    const done = plan.length ? planDone(plan, minutesOf) : null;
+    const planned = planSection({ day: selected, editable: selected >= today, pieces, practised: minutesOf, onChange });
     const progressButton = h("button", {
       type: "button",
       className: "day-progress-button",

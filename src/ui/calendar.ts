@@ -1,59 +1,84 @@
 import { t } from "../i18n";
 import { dayKey, minutesByDay, monthGrid, piecesOn, planDone } from "../practice/calendar";
-import { allPieces, getSettings, loadLog, saveSettings } from "../storage";
+import { planOn } from "../practice/plan";
+import { allPieces, getSettings, loadLog } from "../storage";
 import { createDayPanel } from "./calendarDay";
-import { pasteInto } from "./calendarPlan";
+import { routineSection } from "./calendarRoutine";
 import { h, type Screen } from "./dom";
-import { TRASH_ICON } from "./toggles";
 
 const chevron = (path: string) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`;
 
-// A month of practice, with the day picked beside it: each day's minutes and its plan, and tapping a day shows what was
-// practised then. Today and later days can be planned, with pieces to practise; a past day shows which of its planned
-// pieces were practised.
+// This week, or a month with Month pressed, over the routine and the day picked: each day's minutes and its plan, and
+// tapping a day shows what was practised then. Plans come from the routine, and today and later days can be changed on
+// their own; a past day shows which of its planned pieces were practised.
 export function calendarScreen(): Screen {
   const settings = getSettings();
   const entries = loadLog();
   const pieces = allPieces();
   const minutes = minutesByDay(entries);
   const today = dayKey(new Date());
-  const shown = new Date();
-  shown.setDate(1);
+  // A day in the week or month shown, which moves with the arrows and with the day picked.
+  let shown = new Date();
   let selected = today;
-  // While a copied plan's being pasted: picking, each day from today on is tapped to paste into, and shows it's done.
-  let picking = false;
-  const pasted = new Set<string>();
+  let monthOpen = false;
 
-  const monthTitle = h("h1", { className: "calendar-month" });
+  const title = h("h1", { className: "calendar-month" });
   const grid = h("div", { className: "calendar-grid", role: "grid" });
-  const day = createDayPanel({ entries, pieces, onChange: () => rerender(), onPaste: togglePicking });
-  const renderDay = () => day.render(selected, today, picking);
-  const planFor = (day: string) => settings.plan[day] ?? [];
+  const day = createDayPanel({ entries, pieces, onChange: () => rerender() });
+  const routine = h("section", { className: "day-details routine-panel" });
+  const renderDay = () => day.render(selected, today);
+  const renderRoutine = () => routine.replaceChildren(...routineSection(pieces, today, () => rerender()));
+  const previous = h("button", { type: "button", className: "ghost-button icon-only", innerHTML: chevron("m15 18-6-6 6-6"), onclick: () => move(-1) });
+  const next = h("button", { type: "button", className: "ghost-button icon-only", innerHTML: chevron("m9 18 6-6-6-6"), onclick: () => move(1) });
+  const monthButton = h("button", {
+    type: "button",
+    className: "ghost-button",
+    textContent: t.month,
+    onclick() {
+      monthOpen = !monthOpen;
+      renderMonth();
+    },
+  });
 
-  function moveMonth(by: number) {
-    shown.setMonth(shown.getMonth() + by);
+  // The arrows move a week, or a month with Month pressed.
+  function move(by: number) {
+    shown = monthOpen ? new Date(shown.getFullYear(), shown.getMonth() + by, 1) : new Date(shown.getFullYear(), shown.getMonth(), shown.getDate() + 7 * by);
     renderMonth();
   }
 
-  // Back to this month, with today picked.
+  // Back to today's week or month, with today picked.
   function goToday() {
-    shown.setFullYear(new Date().getFullYear(), new Date().getMonth(), 1);
+    shown = new Date();
     selected = today;
     rerender();
   }
 
+  // The week shown, Monday to Sunday, or the month's whole weeks; its title, "This week" for today's.
+  function shownDays() {
+    if (monthOpen) return { days: monthGrid(shown.getFullYear(), shown.getMonth()), name: shown.toLocaleDateString(t.locale, { month: "long", year: "numeric" }) };
+    const monday = new Date(shown.getFullYear(), shown.getMonth(), shown.getDate() - ((shown.getDay() + 6) % 7));
+    const days = Array.from({ length: 7 }, (_, at) => new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + at));
+    const short = (day: Date) => day.toLocaleDateString(t.locale, { day: "numeric", month: "short" });
+    return { days, name: days.some((day) => dayKey(day) === today) ? t.thisWeek : `${short(days[0])} – ${short(days[6])}` };
+  }
+
   function renderMonth() {
-    monthTitle.textContent = shown.toLocaleDateString(t.locale, { month: "long", year: "numeric" });
-    const days = monthGrid(shown.getFullYear(), shown.getMonth());
+    const { days, name } = shownDays();
+    title.textContent = name;
+    monthButton.ariaPressed = String(monthOpen);
+    Object.assign(previous, { ariaLabel: monthOpen ? t.previousMonth : t.previousWeek, title: monthOpen ? t.previousMonth : t.previousWeek });
+    Object.assign(next, { ariaLabel: monthOpen ? t.nextMonth : t.nextWeek, title: monthOpen ? t.nextMonth : t.nextWeek });
     const busiest = Math.max(1, ...days.map((day) => minutes.get(dayKey(day)) ?? 0));
     const weekdays = days.slice(0, 7).map((day) => h("span", { className: "calendar-weekday" }, day.toLocaleDateString(t.locale, { weekday: "short" })));
     const tiles = days.map((day) => {
         const key = dayKey(day);
         const played = minutes.get(key) ?? 0;
-        const planned = planFor(key).length;
+        const plan = planOn(settings, key);
+        const planned = plan.length;
+        const changed = key >= today && Boolean(settings.dayChanges[key]);
         // The day's plan: a block for each piece, full once done, half partway, all blue once the plan's done.
-        const done = planned ? planDone(planFor(key), settings.planTargets[key], new Map(piecesOn(entries, key).map((piece) => [piece.pieceId, piece.minutes]))) : null;
-        const plan = h(
+        const done = planned ? planDone(plan, new Map(piecesOn(entries, key).map((piece) => [piece.pieceId, piece.minutes]))) : null;
+        const blocks = h(
           "span",
           { className: `calendar-plan${done?.share === 1 ? " done" : ""}` },
           ...(done ? [h("span", { className: "plan-blocks" }, ...done.shares.map((share) => h("i", { className: share === 1 ? "full" : share > 0 ? "half" : "" })))] : []),
@@ -65,72 +90,43 @@ export function calendarScreen(): Screen {
             type: "button",
             className: [
               "calendar-day",
-              day.getMonth() !== shown.getMonth() && "other-month",
+              monthOpen && day.getMonth() !== shown.getMonth() && "other-month",
               key === today && "today",
               key === selected && "selected",
               played > 0 && "practised",
-              picking && key >= today && "pickable",
-              pasted.has(key) && "pasted",
+              // A day changed on its own, from today on, has a brass date.
+              changed && "changed",
             ]
               .filter(Boolean)
               .join(" "),
-            ariaLabel: [date, ...(played > 0 ? [`${Math.max(1, Math.round(played))} min`] : []), ...(done ? [t.planDoneOf(done.met, planned)] : []), ...(picking && key >= today ? [pasted.has(key) ? t.pastedHere : t.pasteHere] : [])].join(", "),
+            ariaLabel: [date, ...(played > 0 ? [`${Math.max(1, Math.round(played))} min`] : []), ...(done ? [t.planDoneOf(done.met, planned)] : []), ...(changed ? [t.changedDay] : [])].join(", "),
             ariaPressed: String(key === selected),
             onclick() {
-              // Picking, a tap pastes into the day, if it can still be planned, and the day picked stays.
-              if (picking) {
-                if (key < today) return;
-                pasteInto(key);
-                pasted.add(key);
-                return rerender();
-              }
               selected = key;
+              shown = day;
               renderMonth();
               renderDay();
             },
           },
           h("span", { className: "calendar-date" }, String(day.getDate())),
           // At the bottom, the minutes in a small pill, then the plan's blocks.
-          h("span", { className: "calendar-foot" }, ...(played > 0 ? [h("span", { className: "calendar-minutes" }, `${Math.max(1, Math.round(played))} min`)] : []), plan),
+          h("span", { className: "calendar-foot" }, ...(played > 0 ? [h("span", { className: "calendar-minutes" }, `${Math.max(1, Math.round(played))} min`)] : []), blocks),
         );
         // Busier days are a stronger brass.
         if (played > 0) cell.style.setProperty("--level", `${Math.round(15 + 50 * (played / busiest))}%`);
         cell.classList.toggle("busy", played / busiest > 0.5);
-        // Picking, a day with a plan has a red trash in its corner, on top of it, as its own button, clearing the plan.
-        if (!picking || key < today || !planned) return cell;
-        const clear = h("button", {
-          type: "button",
-          className: "day-clear",
-          innerHTML: TRASH_ICON,
-          title: t.clearPlan(date),
-          ariaLabel: t.clearPlan(date),
-          onclick() {
-            delete settings.plan[key];
-            delete settings.planTargets[key];
-            saveSettings();
-            pasted.delete(key);
-            rerender();
-          },
-        });
-        return h("div", { className: "calendar-cell" }, cell, clear);
+        return cell;
     });
     grid.replaceChildren(...weekdays, ...tiles);
   }
 
   function rerender() {
     renderMonth();
+    renderRoutine();
     renderDay();
   }
 
-  // Paste, pressed: picking days to paste into starts, or ends.
-  function togglePicking() {
-    picking = !picking;
-    pasted.clear();
-    rerender();
-  }
-
-  renderMonth();
-  renderDay();
+  rerender();
 
   return {
     element: h(
@@ -139,16 +135,12 @@ export function calendarScreen(): Screen {
       h(
         "div",
         { className: "title-row" },
-        monthTitle,
-        h(
-          "div",
-          { className: "title-tools" },
-          h("button", { type: "button", className: "ghost-button icon-only", innerHTML: chevron("m15 18-6-6 6-6"), ariaLabel: t.previousMonth, title: t.previousMonth, onclick: () => moveMonth(-1) }),
-          h("button", { type: "button", className: "ghost-button icon-only", innerHTML: chevron("m9 18 6-6-6-6"), ariaLabel: t.nextMonth, title: t.nextMonth, onclick: () => moveMonth(1) }),
-          h("button", { type: "button", className: "ghost-button", textContent: t.today, onclick: goToday }),
-        ),
+        title,
+        h("div", { className: "title-tools" }, previous, next, h("button", { type: "button", className: "ghost-button", textContent: t.today, onclick: goToday }), monthButton),
       ),
-      h("div", { className: "calendar-body" }, h("div", { className: "calendar-month-grid" }, grid), day.element),
+      h("div", { className: "calendar-month-grid" }, grid),
+      // The routine first and widest, the day picked beside it.
+      h("div", { className: "calendar-body" }, routine, day.element),
     ),
     leave() {},
   };

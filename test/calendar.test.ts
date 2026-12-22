@@ -79,8 +79,8 @@ describe("calendar", () => {
 describe("planDone", () => {
   it("counts the pieces that got there, and the share of the plan, a timed piece partway by its minutes", () => {
     const practised = new Map([["a", 10], ["b", 10]]);
-    expect(planDone(["a", "b", "c"], { a: 10, b: 20 }, practised)).toEqual({ met: 1, share: 0.5, shares: [1, 0.5, 0] });
-    expect(planDone(["a", "b"], {}, practised)).toEqual({ met: 2, share: 1, shares: [1, 1] });
-    expect(planDone(["c"], undefined, practised)).toEqual({ met: 0, share: 0, shares: [0] });
+    expect(planDone([{ pieceId: "a", minutes: 10 }, { pieceId: "b", minutes: 20 }, { pieceId: "c" }], practised)).toEqual({ met: 1, share: 0.5, shares: [1, 0.5, 0] });
+    expect(planDone([{ pieceId: "a" }, { pieceId: "b" }], practised)).toEqual({ met: 2, share: 1, shares: [1, 1] });
+    expect(planDone([{ pieceId: "c" }], practised)).toEqual({ met: 0, share: 0, shares: [0] });
   });
 });

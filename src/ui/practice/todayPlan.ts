@@ -1,6 +1,7 @@
 import { localNumber, localTitle, t } from "../../i18n";
 import type { Piece } from "../../music/notes";
 import { dayKey, piecesOn, planProgress } from "../../practice/calendar";
+import { planOn } from "../../practice/plan";
 import { getSettings, loadLog } from "../../storage";
 import { h } from "../dom";
 
@@ -14,16 +15,15 @@ export function createTodayPlan(pieces: Piece[], current: () => Piece, onPick: (
 
   function refresh() {
     const today = dayKey(new Date());
-    const plan = (settings.plan[today] ?? []).flatMap((id) => pieces.filter((piece) => piece.id === id));
+    // Pieces since deleted are left out.
+    const plan = planOn(settings, today).flatMap(({ pieceId, minutes }) => pieces.filter((piece) => piece.id === pieceId).map((piece) => ({ piece, target: minutes })));
     element.hidden = plan.length === 0;
     const practised = new Map(piecesOn(loadLog(), today).map((piece) => [piece.pieceId, piece.minutes]));
-    const targets = settings.planTargets[today] ?? {};
     let finished = 0;
     list.replaceChildren(
-      ...plan.map((piece) => {
+      ...plan.map(({ piece, target }) => {
         const name = localTitle(piece.id, piece.title);
         const minutes = practised.get(piece.id) ?? 0;
-        const target = targets[piece.id];
         // A piece with no target is done once it's practised at all.
         const complete = planProgress(minutes, target).status === "✓";
         const percent = complete ? 100 : planProgress(minutes, target).percent;

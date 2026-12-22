@@ -1,4 +1,5 @@
 import { scoredNotes, scorePercent, type LogEntry } from "./log";
+import type { PlannedPiece } from "./plan";
 
 // A day as "2026-11-10", in local time, so a session late in the evening counts for the day it was played.
 export function dayKey(date: Date) {
@@ -75,8 +76,8 @@ export function planProgress(done: number, target?: number) {
 
 // How much of a day's plan was done: how many pieces got there, by planProgress, and the share of the whole plan, each
 // piece counting equally, one with a target partway by its minutes.
-export function planDone(plan: string[], targets: Record<string, number> = {}, practised: Map<string, number>) {
-  const progress = plan.map((pieceId) => ({ ...planProgress(practised.get(pieceId) ?? 0, targets[pieceId]), timed: targets[pieceId] !== undefined }));
+export function planDone(plan: PlannedPiece[], practised: Map<string, number>) {
+  const progress = plan.map(({ pieceId, minutes }) => ({ ...planProgress(practised.get(pieceId) ?? 0, minutes), timed: minutes !== undefined }));
   const shares = progress.map((piece) => (piece.timed ? piece.percent / 100 : piece.status === "✓" ? 1 : 0));
   return { met: progress.filter((piece) => piece.status === "✓").length, share: shares.reduce((sum, share) => sum + share, 0) / plan.length, shares };
 }

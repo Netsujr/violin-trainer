@@ -3,7 +3,9 @@ import scales from "./content/scales.json";
 import { fillFingering } from "./music/fingering";
 import type { Language } from "./i18n";
 import type { Piece, PieceNote, StringName } from "./music/notes";
+import { dayKey } from "./practice/calendar";
 import type { LogEntry } from "./practice/log";
+import { plansFromDays, type Plans } from "./practice/plan";
 
 export type Settings = {
   language: Language;
@@ -29,10 +31,11 @@ export type Settings = {
   toggles: { fingers: boolean; noteNames: boolean; letterNames: boolean };
   // Pieces marked for practice, in no particular order.
   highlighted: string[];
-  // Pieces planned for a day, by its date as "2026-11-10".
-  plan: Record<string, string[]>;
-  // Minutes to practise planned pieces for, by day and piece, and the last target each piece had.
-  planTargets: Record<string, Record<string, number>>;
+  // The routine, each version from the day it started, earliest first, and changes to single days, by date as
+  // "2026-11-10". See practice/plan.ts.
+  routines: Plans["routines"];
+  dayChanges: Plans["dayChanges"];
+  // The minutes each piece last had, for when it's planned again.
   lastTargets: Record<string, number>;
   // The piece Practice had open last, to open on again.
   lastPieceId?: string;
@@ -56,6 +59,8 @@ export type Settings = {
   // Tapes on the fingerboard.
   fingerboardTapes: boolean;
 };
+
+type OldPlans = { plan: Record<string, string[]>; planTargets?: Record<string, Record<string, number>> };
 
 export type ListenMode = "free" | "guesser" | "technique";
 export type GuesserLevel = "easy" | "medium" | "hard";
@@ -104,8 +109,8 @@ const DEFAULT_SETTINGS: Omit<Settings, "language"> = {
   practicePanels: { lanes: "big", staff: "small", board: "off", tuner: false },
   toggles: { fingers: true, noteNames: true, letterNames: true },
   highlighted: [],
-  plan: {},
-  planTargets: {},
+  routines: [],
+  dayChanges: {},
   lastTargets: {},
   listenMode: "free",
   guesserLevel: "easy",
@@ -148,9 +153,11 @@ export function getSettings() {
       practicePanels: stored.practicePanels ?? practicePanelsFrom(stored as { staffBig?: boolean; staffOnly?: boolean }),
       // Close enough had its own switch before sliding it down to in tune turned it off.
       ...((stored as { yellowOn?: boolean }).yellowOn === false && { toleranceCents: stored.greenCents ?? DEFAULT_SETTINGS.greenCents }),
+      // Plans were saved for each date before the routine.
+      ...(!stored.routines && "plan" in stored && plansFromDays((stored as OldPlans).plan, (stored as OldPlans).planTargets ?? {}, dayKey(new Date()))),
     };
     // Settings that are gone, the views panels replaced, the drawer today's plan was and switches since removed, aren't kept.
-    for (const old of ["listenView", "guesserView", "staffBig", "staffOnly", "todayPlanOpen", "yellowOn", "listenReferenceOn", "bowPause", "tempoOn", "sheetFill"]) delete (settings as Record<string, unknown>)[old];
+    for (const old of ["listenView", "guesserView", "staffBig", "staffOnly", "todayPlanOpen", "yellowOn", "listenReferenceOn", "bowPause", "tempoOn", "sheetFill", "plan", "planTargets"]) delete (settings as Record<string, unknown>)[old];
   }
   return settings;
 }
