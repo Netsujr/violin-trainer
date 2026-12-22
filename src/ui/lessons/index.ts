@@ -9,6 +9,7 @@ import { practiceScreen } from "../practice";
 import { refreshMetronome } from "../practice/options";
 import { quizScreen } from "../quiz";
 import { showInPlan } from "../todayPlan";
+import { screenTabs } from "../toggles";
 import { chooseStep } from "./chooseStep";
 import { dayCard } from "./dayCard";
 import { howTo } from "./howTo";
@@ -22,7 +23,7 @@ let left: ({ date: string } & Open) | null = null;
 
 // Lessons: the lesson's days, then one step at a time in the same tab, each bringing in the tool it needs, set up for
 // it. Next closes the tool and opens the next step's. A step is ticked once it's done, but Next never waits for that.
-// Free quiz, under Lessons in the sidebar, is the quiz with any notes. first opens on a step alone, or on the quiz.
+// Free quiz, beside the lesson by the title, is the quiz with any notes. first opens on a step alone, or on the quiz.
 export function lessonsScreen(first?: StepId | "quiz"): Screen {
   // ponytail: one lesson written so far, so it's always the one shown. Pick the first not finished once there are two.
   const lesson = LESSONS[0];
@@ -78,24 +79,22 @@ export function lessonsScreen(first?: StepId | "quiz"): Screen {
     return changing;
   }
 
-  const lessonButton = subItem(t.lessons.lesson(lesson.number), t.lessons.lessons[lesson.number - 1].name, () => openCard());
-  const quizButton = subItem(t.freeQuiz, t.freeQuizHint, () => openQuiz());
-  const light = (quiz: boolean) => [lessonButton, quizButton].forEach((button) => (button.ariaPressed = String((button === quizButton) === quiz)));
+  // The lesson and Free quiz, beside the title of both.
+  const tabs = (shown: "lesson" | "quiz") =>
+    screenTabs(t.screens.Lessons, ["lesson", "quiz"] as const, (tab) => (tab === "quiz" ? t.freeQuiz : t.lessons.lesson(lesson.number)), () => shown, (tab) => (tab === "quiz" ? openQuiz() : openCard()));
 
   const openCard = () =>
     change(() => {
       left = null;
       showTicks = () => {};
-      light(false);
-      element.replaceChildren(dayCard({ lesson, pieces, today, openDay: (day, steps, at) => openStep({ day, steps, at }) }));
+      element.replaceChildren(dayCard({ tabs: tabs("lesson"), lesson, pieces, today, openDay: (day, steps, at) => openStep({ day, steps, at }) }));
     });
 
   const openQuiz = () =>
     change(() => {
       left = null;
       showTicks = () => {};
-      light(true);
-      tool = quizScreen();
+      tool = quizScreen(tabs("quiz"));
       showInPlan(QUIZ.id);
       element.replaceChildren(tool.element);
     });
@@ -105,7 +104,6 @@ export function lessonsScreen(first?: StepId | "quiz"): Screen {
       const step = open.steps[open.at];
       current = step;
       left = { date: today, ...open };
-      light(false);
       // Practice remembers its piece, which should stay the player's own.
       if ("settings" in step) lendSettings({ ...step.settings, lastPieceId: undefined });
       refreshMetronome();
@@ -160,7 +158,6 @@ export function lessonsScreen(first?: StepId | "quiz"): Screen {
 
   return {
     element,
-    sidebar: h("div", {}, lessonButton, quizButton),
     tempoChanged: () => tool?.tempoChanged?.(),
     ownsMetronome: () => tool?.ownsMetronome?.() ?? false,
     async leave() {
@@ -169,6 +166,3 @@ export function lessonsScreen(first?: StepId | "quiz"): Screen {
     },
   };
 }
-
-const subItem = (name: string, hint: string, onclick: () => void) =>
-  h("button", { type: "button", className: "sub-item", onclick }, h("span", { className: "sub-name" }, name), h("span", { className: "sub-hint" }, hint));

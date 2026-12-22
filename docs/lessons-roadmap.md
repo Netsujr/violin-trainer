@@ -77,7 +77,19 @@ Only made-up sound has been through it so far. To find out:
   piece, naming open strings by ear, and Two Strings again as review.
 - **Lesson selector**: numbered circles in a strip over the lesson's days, passed lessons ticked in blue and the open one in
   gold. It opens on the lesson the player is on, locks none, and shows only the lessons that exist. Drawn as A in the
-  "Lesson selector" page.
+  "Lesson selector" page. The title keeps two choices, the open lesson and Free quiz, however many lessons there are.
+  What shows depends on how many there are, to check each time a lesson is added:
+
+  | Lessons | What shows |
+  | --- | --- |
+  | 1 | No strip. This is the app now. |
+  | 2 to 12 | The strip, all of it in view on a computer. On a phone it slides. |
+  | 13 or more | The strip slides, with each stage's name in it, and **All lessons** joins the title row. |
+
+  All lessons shows every lesson as a circle, grouped by stage, with how many of each stage are done. While it's open its
+  button says **Back to lesson 5**, with the number of the lesson the player had open. Picking a circle opens that lesson and
+  closes the list. Drawn in the "Sidebar and plan ideas" page. The 12 is a first guess: it's what fits one line at about 1,200px
+  wide, so move it if the strip starts sliding on a computer before then.
 - **Reading**: the open G and E, and any note missed in Lesson 1's test.
 - To build: moving to the next lesson once one is finished, a timer for a step the mic can't judge, the note guesser as a
   step, and the guesser's progress as a tick.

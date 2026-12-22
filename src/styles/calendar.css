@@ -271,7 +271,7 @@
   display: flex;
 }
 
-.routine-days > button {
+.segments.routine-days > button {
   flex: 1;
   min-width: 0;
   padding: 0;

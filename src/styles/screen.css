@@ -1,40 +1,40 @@
 /* The parts every screen builds from: joined segments, the title row, panels and the settings panel docked at the
    bottom. */
-/* Options as joined segments: one bar, a thin line between buttons, the one picked solid brass. */
+/* Options as segments in one bar, each rounded all round, wherever it is in the bar, the one picked solid brass. */
 [role="group"].segments {
+  gap: 2px;
   width: auto;
   margin: 0;
+  padding: 2px;
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  border-radius: 0.625rem;
 }
 
 [role="group"].segments:not(:has(:focus-visible)) {
   box-shadow: none;
 }
 
-.segments > button {
-  min-height: 2.25rem;
-  margin: 0;
+[role="group"].segments > button {
+  min-height: 2rem;
+  margin: 0 !important; /* Pico pulls joined buttons over each other. */
   padding: 0 0.75rem;
   color: var(--text);
   font-size: 0.875rem;
   font-weight: 500;
-  background: var(--panel);
-  border: 1px solid var(--line-strong);
+  background: none;
+  border: none;
+  border-radius: 0.5rem;
 }
 
-.segments > button + button {
-  border-left: none;
-  box-shadow: inset 2px 0 0 var(--ground);
-}
-
-.segments > button[aria-pressed="true"] {
+[role="group"].segments > button[aria-pressed="true"] {
   color: var(--on-brass);
   font-weight: 700;
   background: var(--brass);
-  border-color: var(--brass);
 }
 
 /* Full screen: what's on the notes, brought into the title row, kept small beside its buttons. */
-.fullscreen .title-tools .note-labels > button {
+.fullscreen .title-tools .segments.note-labels > button {
   padding: 0 0.5rem;
   font-size: 0.8125rem;
 }
@@ -264,6 +264,15 @@ main:has(> .fills-window) {
 @media (max-width: 600px) {
   [role="group"].segments {
     flex-wrap: wrap;
+  }
+
+  [role="group"].segments > button {
+    min-height: 2.25rem;
+  }
+
+  .title-row [role="group"].segments > button {
+    padding: 0 0.4375rem;
+    font-size: 0.8125rem;
   }
 }
 

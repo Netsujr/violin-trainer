@@ -138,7 +138,7 @@ flow("Writing on the staff");
   await sleep(150);
   const saved = (await t.stored()).at(-1);
   check("Save keeps the note, with a fingering", saved.title === "On the staff" && saved.notes[0].pitch === "D5" && saved.notes[0].finger !== undefined, JSON.stringify(saved.notes));
-  check("then goes back to My songs, the staff and title blank", (await page.locator(".library h1").innerText()) === "My songs" && (await t.draft()).notes.length === 0 && (await t.draft()).title === "");
+  check("then goes back to My songs, the staff and title blank", (await page.locator('.library .screen-tabs [aria-pressed="true"]').innerText()) === "My songs" && (await t.draft()).notes.length === 0 && (await t.draft()).title === "");
   await t.row("On the staff").getByRole("button", { name: "Practice", exact: true }).click();
   await sleep(300);
   check("it opens in Practice", (await progress(page)) === "Note 1 of 1", await progress(page));

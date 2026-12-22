@@ -9,11 +9,12 @@ wav(OUT + "dmajor.wav", [...D_MAJOR.flatMap((m) => [note(m, 0.5), rest(0.12)]), 
 const s = await open(OUT + "dmajor.wav", profile);
 const page = s.page;
 
-// Library: the groups in the sidebar with their counts, one shown whole, and saving one from the staff
+// Library: the groups by the title, one shown whole with its count, and saving one from the staff
 await nav(page, "Library");
-const groups = await page.locator(".nav-sub .sub-item").evaluateAll((items) => items.map((item) => `${item.querySelector(".sub-name").textContent}: ${item.querySelector(".sub-hint").textContent}`));
-check("three groups in the sidebar, with their counts", groups.join() === "Scales: 17 pieces,Classic tunes: 100 pieces,My songs: 2 pieces", groups.join());
-check("the first shown whole, its name and count in the title row", (await page.locator(".library h1").innerText()) === "Scales" && (await page.locator(".library .piece").count()) === 17 && (await page.locator(".library .title-caption").innerText()) === "17 pieces");
+const groups = await page.locator(".library .screen-tabs button").allInnerTexts();
+check("three groups by the title", groups.join() === "Scales,Classic tunes,My songs", groups.join());
+const shownGroup = () => page.locator('.library .screen-tabs [aria-pressed="true"]').innerText();
+check("the first shown whole, with its count under the title", (await shownGroup()) === "Scales" && (await page.locator(".library .piece").count()) === 17 && (await page.locator(".library .title-caption").innerText()) === "17 pieces");
 
 // Play beside each title: one piece heard at a time, still playing when the lines are drawn again
 const plays = page.locator(".library .piece-play");
@@ -29,7 +30,7 @@ await plays.nth(1).click(); await sleep(100);
 check("Stop goes back to Play", (await playLabels()) === "Play,Play", await playLabels());
 await staffNotes(page, "Pasted D major", "D4 E4 F#4 G4 | A4 B4 C#5 D5");
 await saveStaff(page).click(); await sleep(150);
-check("a saved piece joins My songs, which Save goes back to", (await page.locator(".library h1").innerText()) === "My songs" && (await page.locator(".library .piece").count()) === 3 && (await page.locator(".piece", { hasText: "Pasted D major" }).count()) === 1);
+check("a saved piece joins My songs, which Save goes back to", (await shownGroup()) === "My songs" && (await page.locator(".library .piece").count()) === 3 && (await page.locator(".piece", { hasText: "Pasted D major" }).count()) === 1);
 await (await cardOf(page, "D (Ré) major")).locator(".favorite").click();
 await page.screenshot({ path: OUT + "library.png" });
 
@@ -159,12 +160,12 @@ await s.close();
   check("PDF and Add track wait under •••", !(await row.locator('button:text-is("PDF")').isVisible()));
   await row.locator(".piece-more").click();
   check("which opens them", (await row.locator('button:text-is("PDF")').isVisible()) && (await row.locator('button:text-is("Add track")').isVisible()));
-  const favorites = () => page.locator(".nav-sub .sub-item", { hasText: "Favorites" });
+  const favorites = () => page.locator(".screen-tabs button", { hasText: "Favorites" });
   // The scale marked earlier isn't here: this is a new browser.
   check("no Favorites until there's one", (await favorites().count()) === 0);
   await row.locator(".favorite").click();
   await bunsRow.locator(".favorite").click();
-  check("hearts fill, and Favorites counts them", (await row.locator(".favorite").getAttribute("aria-pressed")) === "true" && (await favorites().innerText()).includes("2 pieces"));
+  check("hearts fill, and Favorites joins the groups", (await row.locator(".favorite").getAttribute("aria-pressed")) === "true" && (await favorites().count()) === 1);
   check("and the order stays", (await titles()).join() === easiest.join());
   await page.reload(); await page.waitForSelector("nav button"); await nav(page, "Library"); await showGroup(page, "Favorites"); await sleep(200);
   check("favorites survive a reload, in their own group", (await titles()).join() === "Hot Cross Buns,Twinkle Twinkle Little Star", (await titles()).join());
@@ -175,7 +176,7 @@ await s.close();
   await row.locator(".favorite").click();
   check("one taken out leaves Favorites", (await titles()).join() === "Hot Cross Buns");
   await bunsRow.locator(".favorite").click();
-  check("and with none left, Favorites goes", (await favorites().count()) === 0 && (await page.locator(".library h1").innerText()) === "Scales");
+  check("and with none left, Favorites goes", (await favorites().count()) === 0 && (await page.locator('.library .screen-tabs [aria-pressed="true"]').innerText()) === "Scales");
   await showGroup(page, "Classic tunes");
   check("a group shows all its pieces", await page.locator(".piece", { hasText: "Ode to Joy" }).isVisible());
 
@@ -213,7 +214,7 @@ await s.close();
 
   await setLanguage(page, "PT");
   await page.locator("header > nav > button").nth(3).click(); await sleep(200);
-  let text = await page.locator(".nav-sub").innerText();
+  let text = await page.locator(".library .screen-tabs").innerText();
   for (const name of ["Escalas", "Melodias clássicas", "Minhas músicas"]) {
     await showGroup(page, name); await sleep(100);
     text += await page.locator(".library").innerText();

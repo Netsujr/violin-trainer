@@ -53,8 +53,6 @@ const LANGUAGES: [Language, string][] = [
 const app = document.querySelector<HTMLElement>("#app")!;
 const header = h("header");
 const main = h("main");
-// A screen's own items, like Listen's modes, under its button in the sidebar.
-const subItems = h("div", { className: "nav-sub" });
 const navButtons = new Map<MenuName, HTMLButtonElement>();
 let currentName: ScreenName = "Listen";
 let current: Screen | undefined;
@@ -113,9 +111,6 @@ async function show(name: ScreenName, id?: string, aligning = false) {
   if (name === "Progress" || name === "AddPiece") scrollTo(0, 0);
   const menuName = name === "Progress" ? (id === "listen" ? "Listen" : "Library") : name === "AddPiece" ? "Library" : name;
   navButtons.forEach((button, screen) => (button.ariaCurrent = screen === menuName ? "page" : null));
-  navButtons.get(menuName)!.after(subItems);
-  subItems.replaceChildren(...(current.sidebar ? [current.sidebar] : []));
-  subItems.hidden = !current.sidebar;
 }
 
 function renderHeader() {

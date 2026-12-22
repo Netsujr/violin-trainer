@@ -207,7 +207,6 @@
   min-width: 4.75rem;
   font-size: 0.875rem;
   font-weight: 600;
-  border-block: 1px solid var(--line-strong);
 }
 
 /* Lining a backing track up: its controls above the panels, and its waveform under the lanes. */

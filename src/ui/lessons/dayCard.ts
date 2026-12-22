@@ -7,11 +7,11 @@ import { keepGoing } from "./keepGoing";
 
 const minutesOf = (steps: LessonStep[]) => steps.reduce((sum, step) => sum + (step.minutes ?? 0), 0);
 
-type Options = { lesson: Lesson; pieces: Piece[]; today: string; openDay: (day: number, steps: LessonStep[], step: number) => void };
+type Options = { tabs: HTMLElement; lesson: Lesson; pieces: Piece[]; today: string; openDay: (day: number, steps: LessonStep[], step: number) => void };
 
 // The lesson: its days, open on the next one to do, the day picked with its steps, playing and reading side by side, and
 // what passes the lesson. Once every day is done, it offers to keep going for a week.
-export function dayCard({ lesson, pieces, today, openDay }: Options) {
+export function dayCard({ tabs, lesson, pieces, today, openDay }: Options) {
   const { lessonDone, lessonDays } = getSettings();
   const goalPiece = pieces.find((piece) => piece.id === lesson.goal.pieceId)!;
   const tries = goalTries(lesson, loadLog(), goalPiece);
@@ -61,7 +61,7 @@ export function dayCard({ lesson, pieces, today, openDay }: Options) {
     // A day finished today makes the next one tomorrow's, though it opens all the same.
     const hint = next < 0 ? t.lessons.allDone : doneToday && index === next ? t.lessons.tomorrow(index + 1) : lesson.days[index].kind === "free" ? t.lessons.freeHint : t.lessons.about(minutesOf(steps));
     element.replaceChildren(
-      h("div", { className: "title-row" }, h("div", {}, h("p", { className: "title-caption" }, t.lessons.lesson(lesson.number)), h("h1", {}, words.name))),
+      h("div", { className: "title-row" }, h("div", {}, h("h1", {}, t.screens.Lessons), h("p", { className: "title-caption" }, words.name)), tabs),
       h(
         "div",
         { className: "lesson-days" },

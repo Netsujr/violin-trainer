@@ -15,7 +15,7 @@ import { createRunControls } from "./runControls";
 import { createStaff } from "./staff";
 import { createTechnique } from "./technique";
 import { showInPlan } from "./todayPlan";
-import { CHART_ICON, EXPAND_ICON } from "./toggles";
+import { CHART_ICON, EXPAND_ICON, screenTabs } from "./toggles";
 import { createVolumeCurve } from "./volumeCurve";
 
 const SILENCE_MS = 300;
@@ -62,11 +62,7 @@ export function listenScreen(goProgress: () => void): Screen {
   });
   const progressButton = h("button", { type: "button", className: "ghost-button listen-progress", innerHTML: CHART_ICON, onclick: goProgress }, t.progress);
   const modeNames = { free: t.freePlay, guesser: t.noteGuesser, technique: t.technique };
-  // The modes, in the sidebar under Listen, each with a line saying what it does.
-  const modeButtons = MODES.map((mode) =>
-    h("button", { type: "button", className: "sub-item", onclick: () => setMode(mode) }, h("span", { className: "sub-name" }, modeNames[mode]), h("span", { className: "sub-hint" }, t.modeHints[mode])),
-  );
-  const title = h("h1");
+  const tabs = screenTabs(t.screens.Listen, MODES, (mode) => modeNames[mode], () => settings.listenMode, setMode);
 
   // Each mode has its own settings in the settings panel, and its own parts on the stage, which the CSS shows from
   // data-mode: Technique also shows how loud the playing is, under the tuner.
@@ -75,8 +71,6 @@ export function listenScreen(goProgress: () => void): Screen {
     settings.listenMode = mode;
     showInPlan(loggedAs(settings).id);
     saveSettings();
-    modeButtons.forEach((button, index) => (button.ariaPressed = String(MODES[index] === mode)));
-    title.textContent = modeNames[mode];
     dock.showMode(mode);
     staff.hidePlayed();
     staff.clearTrace();
@@ -230,7 +224,7 @@ export function listenScreen(goProgress: () => void): Screen {
   const element = h(
     "section",
     { className: "listen fills-window" },
-    h("div", { className: "title-row" }, title, guesser.score, h("div", { className: "title-tools" }, progressButton, fullscreen.button, controls.startButton)),
+    h("div", { className: "title-row" }, h("h1", {}, t.screens.Listen), tabs, guesser.score, h("div", { className: "title-tools" }, progressButton, fullscreen.button, controls.startButton)),
     controls.message,
     stage.element,
     dock.element,
@@ -243,7 +237,6 @@ export function listenScreen(goProgress: () => void): Screen {
 
   return {
     element,
-    sidebar: h("div", { role: "group", ariaLabel: t.screens.Listen }, ...modeButtons),
     // A Technique round plays its own clicks, on its beats.
     ownsMetronome: () => settings.listenMode === "technique" && controls.session !== null,
     // A Technique round is timed to the BPM, so it starts again.

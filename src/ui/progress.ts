@@ -79,7 +79,7 @@ const listenExercises = (entries: LogEntry[]) => [NOTE_GUESSER, LONG_BOWS, SLURS
 
 // How each piece in a Library group is coming along, the most recently practised first, with those not yet practised
 // named at the end. "listen" is Listen's note guesser, long bows and slurs, opened from Listen. A group keeps Library's groups
-// in the sidebar, its own marked, and pickGroup opens another in Library.
+// by its title, its own lit, and pickGroup opens another in Library.
 export function progressScreen(group: GroupKey | "listen", back: () => void, pickGroup: (key: GroupKey) => void): Screen {
   const entries = loadLog();
   const pieces = group === "listen" ? listenExercises(entries) : (libraryShelves(allPieces()).find(([key]) => key === group)?.[1] ?? []);
@@ -97,11 +97,11 @@ export function progressScreen(group: GroupKey | "listen", back: () => void, pic
         { className: "title-row" },
         h("button", { type: "button", className: "ghost-button icon-only progress-back", innerHTML: BACK_ICON, ariaLabel: t.backTo(from), title: t.backTo(from), onclick: back }),
         h("h1", {}, t.progressOf(from)),
+        ...(group === "listen" ? [] : [libraryGroups(() => group, pickGroup).element]),
       ),
       ...practised.map((piece) => pieceProgress(piece, entries)),
       ...notPractised(notYet),
     ),
-    ...(group === "listen" ? {} : { sidebar: libraryGroups(() => group, pickGroup).element }),
     leave() {},
   };
 }

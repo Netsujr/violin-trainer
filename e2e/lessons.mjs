@@ -63,9 +63,9 @@ await page.locator(".lesson-week").click(); await sleep(400);
 
 // Leaving partway comes back to the same step, with the player's own settings everywhere else
 await page.locator(".week-step", { hasText: "Long bows" }).click(); await sleep(400);
-await page.locator(".sub-item", { hasText: "Free quiz" }).click(); await sleep(400);
+await page.locator(".screen-tabs button", { hasText: "Free quiz" }).click(); await sleep(400);
 check("Free quiz has the player's settings", (await page.locator(".quiz-answer").count()) === 4 && (await page.locator(".metronome-button").innerText()).includes("84"));
-await page.locator(".sub-item", { hasText: "Lesson 1" }).click(); await sleep(400);
+await page.locator(".screen-tabs button", { hasText: "Lesson 1" }).click(); await sleep(400);
 await page.locator(".week-step", { hasText: "Long bows" }).click(); await sleep(400);
 await nav(page, "Library"); await sleep(300);
 await nav(page, "Lessons"); await sleep(400);

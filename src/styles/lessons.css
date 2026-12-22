@@ -182,7 +182,7 @@
 }
 
 .lesson-tool :is(.dock, .piece-menu, .piece-select, .speed, .listen-progress, .panel-size, .title-tools > .icon-button),
-.lesson-tool :is(.practice-heading, .listen .title-row, .quiz .title-row) > h1 {
+.lesson-tool :is(.practice-heading, .listen .title-row, .quiz .title-row) > :is(h1, .screen-tabs) {
   display: none;
 }
 

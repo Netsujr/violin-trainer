@@ -133,8 +133,8 @@ export async function setRecord(page, on) {
 export const laneScore = (page) => page.locator(".lane-score").innerText();
 // Menu items only show on hover, so this clicks the piece's item directly, as a tap would.
 export const pickPiece = (page, id) => page.locator(`.piece-menu button[value="${id}"]`).first().evaluate((item) => item.click());
-// Library shows one group at a time, picked in the sidebar under Library.
-export const showGroup = (page, name) => page.click(`.nav-sub .sub-item:has-text("${name}")`);
+// Library shows one group at a time, picked by its title.
+export const showGroup = (page, name) => page.click(`.screen-tabs button:text-is("${name}")`);
 // A piece's other buttons in Library, PDF and the rest, opened with ••• if they aren't yet. press is a click, or a tap.
 export async function openMore(row, press = (locator) => locator.click()) {
   const more = row.locator(".piece-more");
@@ -181,8 +181,8 @@ export const choiceOf = (page, group, name) => ({
 // Pace, in the settings panel: "Wait for me" or "Keep moving".
 export const setPace = (page, name) => setChoice(page, "Pace", name);
 export const nav = (page, name) => page.click(`nav button:has(.nav-word:text-is("${name}"))`);
-// Picks one of Listen's modes, from the sidebar under Listen.
-export const pickMode = (page, name) => page.click(`.nav-sub .sub-item:has-text("${name}")`);
+// Picks one of Listen's modes, by its title.
+export const pickMode = (page, name) => page.click(`.screen-tabs button:text-is("${name}")`);
 // A panel's own corner button, making it big or small, by the panel's selector.
 export const sizeOf = (page, panel) => page.locator(`${panel} .panel-size`);
 // A panel's button in the settings panel's On screen group, which shows or hides it, or switches the tuner.

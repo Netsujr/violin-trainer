@@ -35,13 +35,14 @@ export function quizChoices(answer: string, pool: string[], count: number, rando
 // player taps one of three or more names. Once answered it sounds, so its sound, name and place on the staff go
 // together. It fills the window, as Listen does, with the settings docked at the bottom. A game is ten notes, then a
 // dialog says how it went, with Play again, and it goes in the log with its score. The level is the note guesser's.
-export function quizScreen(): Screen {
+// tabs, by the title, go back to the lesson.
+export function quizScreen(tabs?: HTMLElement): Screen {
   const settings = getSettings();
   const staff = createStaff();
   staff.centre(true);
   let answer = "";
-  let asked = 0;
-  let right = 0;
+  // The game's answers so far, each right or not.
+  let results: boolean[] = [];
   let answered = false;
   // The game being played, for the log.
   let game = new Session(QUIZ, performance.now());
@@ -51,7 +52,13 @@ export function quizScreen(): Screen {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let stopSound: (() => void) | null = null;
 
-  const score = h("span", { className: "guess-score" });
+  // The game as ten circles: a ✓ or ✗ for each note answered, and the one being asked in brass.
+  const marks = h("div", { className: "quiz-marks", role: "img" });
+  const rightCount = () => results.filter(Boolean).length;
+  function showMarks() {
+    marks.replaceChildren(...Array.from({ length: GAME_NOTES }, (_, index) => h("span", { className: index === results.length ? "now" : index > results.length ? "" : results[index] ? "right" : "wrong" }, index < results.length ? (results[index] ? "✓" : "✗") : "")));
+    marks.ariaLabel = `${t.noteOf(Math.min(results.length + 1, GAME_NOTES), GAME_NOTES)}. ${t.guessed(rightCount(), results.length)}`;
+  }
   const ask = h("p", { className: "quiz-ask", textContent: t.quizAsk });
   const answers = h("div", { className: "quiz-answers" });
   const again = h("button", { type: "button", className: "ghost-button", textContent: t.playAgain, onclick: () => restart() });
@@ -76,7 +83,7 @@ export function quizScreen(): Screen {
         return button;
       }),
     );
-    score.textContent = t.guessed(right, asked);
+    showMarks();
     upSince = performance.now();
   }
 
@@ -86,13 +93,12 @@ export function quizScreen(): Screen {
     answered = true;
     const correct = button.value === nameOf(answer);
     msPerNote.push(performance.now() - upSince);
-    asked++;
-    if (correct) right++;
+    results.push(correct);
     answers.querySelectorAll<HTMLButtonElement>(".quiz-answer").forEach((choice) => choice.classList.toggle("right", choice.value === nameOf(answer)));
     button.classList.toggle("wrong", !correct);
-    score.textContent = t.guessed(right, asked);
+    showMarks();
     sound();
-    timer = setTimeout(() => (asked === GAME_NOTES ? finish() : next()), correct ? NEXT_RIGHT_MS : NEXT_WRONG_MS);
+    timer = setTimeout(() => (results.length === GAME_NOTES ? finish() : next()), correct ? NEXT_RIGHT_MS : NEXT_WRONG_MS);
   }
 
   // The game's end: its score, how long the answers took in all and each, and the level.
@@ -100,14 +106,14 @@ export function quizScreen(): Screen {
     again.hidden = false;
     const seconds = msPerNote.reduce((sum, ms) => sum + ms, 0) / 1000;
     const words = [t.guessTime(localNumber(seconds, 1), localNumber(seconds / GAME_NOTES, 1)), ...(settings.lessonNotes ? [] : [t.levels[settings.guesserLevel]])];
-    game.exerciseScore = scorePercent(right, GAME_NOTES);
+    game.exerciseScore = scorePercent(rightCount(), GAME_NOTES);
     appendLog(buildEntry(game, performance.now()));
-    openGuessResults(t.guessed(right, GAME_NOTES), words, restart);
+    openGuessResults(t.guessed(rightCount(), GAME_NOTES), words, restart);
   }
 
   function restart() {
     clearTimeout(timer);
-    [asked, right, msPerNote] = [0, 0, []];
+    [results, msPerNote] = [[], []];
     game = new Session(QUIZ, performance.now());
     again.hidden = true;
     next();
@@ -135,7 +141,7 @@ export function quizScreen(): Screen {
     element: h(
       "section",
       { className: "quiz fills-window" },
-      h("div", { className: "title-row" }, h("h1", {}, t.freeQuiz), score, h("div", { className: "title-tools" }, again)),
+      h("div", { className: "title-row" }, h("h1", {}, t.screens.Lessons), ...(tabs ? [tabs] : []), marks, h("div", { className: "title-tools" }, again)),
       h("div", { className: "quiz-card" }, ask, staff.element, hear),
       answers,
       h("div", { className: "dock" }, dockOption(t.level, levels, levelHint), dockOption(t.choices, choices)),

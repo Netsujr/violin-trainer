@@ -1,59 +1,94 @@
-/* Today's plan, in the sidebar under the screens: a row a piece or exercise, with its minutes and a thin bar, brass until
-   it's done and then blue. A long plan scrolls inside the sidebar. Its title folds it up. */
-.today-plan {
-  margin: 0;
-  padding: 0;
-  border: none;
-}
-.today-plan > .plan-head {
+/* Today's plan, in the sidebar under the screens: what to play next, over one bar for the day with a part for each piece,
+   brass until it's done and then blue. The arrow shows every piece under it, a long plan scrolling inside the sidebar. */
+.plan-head {
   display: flex;
   align-items: center;
+}
+
+.plan-top {
+  flex: 1;
+  min-width: 0;
+}
+
+.plan-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: 0.5rem;
-  min-height: 2.5rem;
+  min-height: 2rem;
   margin: 0;
-  padding: 0 0.75rem;
+  padding-left: 0.625rem;
   color: var(--muted);
   font-size: 0.875rem;
   font-weight: 600;
   line-height: 1.3;
-  border-radius: 0.625rem;
 }
 
-.today-plan > .plan-head > :nth-child(2) {
-  margin-left: auto;
+.plan-title > span {
   font-weight: 500;
 }
 
-.today-plan > .plan-head::after {
-  float: none;
+.plan-arrow {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
   margin: 0;
+  padding: 0;
+  background: none;
+  border: none;
+  border-radius: 0.5rem;
 }
 
-.plan-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.125rem;
-  max-height: 18.75rem;
-  overflow-y: auto;
+.plan-arrow::before {
+  width: 1rem;
+  height: 1rem;
+  background: var(--pico-icon-chevron) center / contain no-repeat;
+  content: "";
+}
+
+.plan-arrow[aria-expanded="true"]::before {
+  rotate: 180deg;
+}
+
+.plan-arrow:hover {
+  background: var(--raised);
 }
 
 .plan-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0.25rem 0.5rem;
+  display: flex;
   align-items: center;
+  gap: 0.5rem;
   width: 100%;
+  min-height: 2rem;
   margin: 0;
-  padding: 0.5rem 0.75rem;
+  padding: 0 0.625rem;
   text-align: left;
   background: none;
   border: none;
-  border-radius: 0.625rem;
+  border-radius: 0.5rem;
 }
 
 .plan-row:hover,
 .plan-row[aria-pressed="true"] {
   background: var(--raised);
+}
+
+.plan-head .plan-row {
+  padding-right: 0.25rem;
+}
+
+.plan-row:focus-visible,
+.plan-arrow:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: -3px;
+}
+
+.plan-when {
+  color: var(--brass-light);
+  font-size: 0.875rem;
+  font-weight: 600;
 }
 
 .plan-name {
@@ -69,28 +104,66 @@
   color: var(--text);
 }
 
+.plan-row.done .plan-name {
+  color: var(--muted);
+  font-weight: 500;
+}
+
 .plan-minutes {
-  color: var(--faint);
+  flex: none;
+  margin-left: auto;
+  color: var(--muted);
   font-size: 0.75rem;
 }
 
-.plan-bar {
-  grid-column: 1 / -1;
-  height: 4px;
-  overflow: hidden;
-  background: #283141;
-  border-radius: 2px;
+.plan-day {
+  display: flex;
+  gap: 3px;
+  padding: 0.125rem 0.625rem 0.375rem;
 }
 
-.plan-bar > span {
+.plan-part {
+  flex: 1 1 0;
+  height: 0.375rem;
+  overflow: hidden;
+  background: #283141;
+  border-radius: 3px;
+}
+
+.plan-part > span {
   display: block;
   height: 100%;
   background: var(--brass);
-  border-radius: 2px;
 }
 
-.plan-row.done .plan-bar > span {
+.plan-part.done > span {
   background: var(--blue);
+}
+
+.plan-list {
+  max-height: 16rem;
+  overflow-y: auto;
+}
+
+/* A ring that fills with brass as the piece is played, and then a blue tick. */
+.plan-ring {
+  flex: none;
+  width: 0.9375rem;
+  height: 0.9375rem;
+  background: conic-gradient(var(--brass) var(--done), #3a4456 0);
+  border-radius: 50%;
+  mask: radial-gradient(closest-side, transparent 60%, #000 66%);
+}
+
+.plan-row.done .plan-ring {
+  display: grid;
+  place-items: center;
+  color: var(--ground);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1;
+  background: var(--blue);
+  mask: none;
 }
 
 /* With the sidebar shrunk to its icons, the plan comes back with the full one. */
@@ -100,10 +173,20 @@
   }
 }
 
-/* Across the top, one line until it's opened. */
+/* Across the top, its rows are tall enough for a finger. */
 @media (max-width: 900px) {
-  .today-plan > .plan-head {
-    min-height: 2.75rem;
+  .today-plan {
     background: var(--panel);
+    border-radius: 0.625rem;
+  }
+
+  .plan-title,
+  .today-plan .plan-row {
+    min-height: 2.75rem;
+  }
+
+  .plan-arrow {
+    width: 2.75rem;
+    height: 2.75rem;
   }
 }

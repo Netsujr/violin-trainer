@@ -149,7 +149,7 @@ flow("7. Library: adding a piece, through to practising it");
   await s.page.fill('input[aria-label="Title"]', "My tune");
   check("title plus notes enables Save", await save.isEnabled());
   await save.click(); await sleep(150);
-  check("saving clears the staff and goes back to My songs", (await s.page.evaluate(() => JSON.parse(localStorage.getItem("pieceDraft")).notes.length)) === 0 && (await s.page.locator(".library h1").innerText()) === "My songs");
+  check("saving clears the staff and goes back to My songs", (await s.page.evaluate(() => JSON.parse(localStorage.getItem("pieceDraft")).notes.length)) === 0 && (await s.page.locator('.library .screen-tabs [aria-pressed="true"]').innerText()) === "My songs");
   const row = s.page.locator(".piece", { hasText: "My tune" });
   check("listed with a note count and Delete", (await row.innerText()).includes("3 notes") && (await row.locator('button:text-is("Delete")').count()) === 1);
   check("built-ins can't be deleted", (await (await cardOf(s.page, "D (Ré) major")).locator('button:text-is("Delete")').count()) === 0);

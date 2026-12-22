@@ -307,7 +307,7 @@ wav(OUT + "d4.wav", [note(62, 5)]);
 {
   const s = await open(OUT + "a440.wav");
   await seed(s.page, { settings: { guesserOn: true, toggles: { fingers: false, noteNames: false, letterNames: false } } });
-  check("an old note guesser switch opens on the note guesser", (await s.page.locator('.nav-sub .sub-item[aria-pressed="true"] .sub-name').innerText()) === "Note guesser");
+  check("an old note guesser switch opens on the note guesser", (await s.page.locator('.screen-tabs [aria-pressed="true"]').innerText()) === "Note guesser");
   const level = (name) => s.page.locator(`.dock [aria-label="Level"] button:text-is("${name}")`);
   const hint = () => s.page.locator('.dock-option:has([aria-label="Level"]) .dock-caption').innerText();
   check("the level starts on Easy, saying what it draws from", (await level("Easy").getAttribute("aria-pressed")) === "true" && (await hint()) === "D and A strings, fingers 0 to 3");
@@ -327,9 +327,9 @@ wav(OUT + "d4.wav", [note(62, 5)]);
 {
   const s = await open(OUT + "a440.wav");
   await seed(s.page, { settings: { toggles: { fingers: true, noteNames: false, letterNames: false } } });
-  const modes = await s.page.locator(".nav-sub .sub-name").allInnerTexts();
-  check("Listen has three modes, named in the sidebar", modes.join(",") === "Free play,Note guesser,Technique", modes.join(","));
-  check("the mode picked is the screen's title", (await s.page.locator(".listen h1").innerText()) === "Free play");
+  const modes = await s.page.locator(".listen .screen-tabs button").allInnerTexts();
+  check("Listen has three modes, by its title", modes.join(",") === "Free play,Note guesser,Technique", modes.join(","));
+  check("the mode picked is lit", (await s.page.locator('.listen .screen-tabs [aria-pressed="true"]').innerText()) === "Free play");
   const row = s.page.locator(".dock");
   const perBow = row.locator('[aria-label="Notes per bow"]');
   check("Technique's settings are hidden in free play", await perBow.isHidden());

@@ -30,13 +30,13 @@ check("a score chart and a tempo chart, a dot a scored day, ending on the latest
 check("each dot names its day and value", (await buns.locator(".chart-hit title").first().textContent()) === "Nov 1: 60%");
 check("the out-of-tune notes, furthest first, with where they're played", (await buns.locator(".progress-about > .chip-row .info-chip").allInnerTexts()).join(" | ") === "F♯ (Fa♯) · D string, finger 2 · 16 cents sharp | E (Mi) · D string, finger 1 · 11 cents flat", (await buns.locator(".chip-row .info-chip").allInnerTexts()).join(" | "));
 check("a piece with no Keep moving runs says how to get a score", (await pieces.nth(1).innerText()).includes("Play it with Keep moving"));
-check("the group stays marked in the sidebar", (await page.locator('.nav-sub .sub-item[aria-pressed="true"] .sub-name').innerText()) === "Classic tunes");
+check("the group stays lit by the title", (await page.locator('.progress .screen-tabs [aria-pressed="true"]').innerText()) === "Classic tunes");
 check("the rest are named as not practised yet, a chip each", await page.locator(".progress-not-yet .info-chip").allInnerTexts().then((names) => names.includes("Mary Had a Little Lamb") && !names.includes("Hot Cross Buns")));
 await page.setViewportSize({ width: 360, height: 740 }); await sleep(300);
 check("the charts fit a phone", await page.evaluate(() => [...document.querySelectorAll(".progress-chart svg")].every((svg) => svg.getBoundingClientRect().right <= innerWidth)));
 const back = page.locator(".progress-back");
 check("its back button is named for the group", (await back.getAttribute("aria-label")) === "Back to Classic tunes");
 await back.click(); await sleep(200);
-check("and goes back to it", (await page.locator(".library h1").innerText()) === "Classic tunes");
+check("and goes back to it", (await page.locator('.library .screen-tabs [aria-pressed="true"]').innerText()) === "Classic tunes");
 check("no page errors", s.problems.length === 0, s.problems.join(" | "));
 await s.close();

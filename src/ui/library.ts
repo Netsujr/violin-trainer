@@ -12,7 +12,7 @@ import { createCardTracks } from "./libraryTracks";
 import { shortDay, type GroupKey } from "./progress";
 import { beatMs } from "./practice/timing";
 import { downloadSheet } from "./sheetPdf";
-import { CHART_ICON, chipGroup, DOWNLOAD_ICON, HEART_ICON, MORE_ICON, PENCIL_ICON, PLAY_ICON, STOP_ICON, TRASH_ICON, VIOLIN_ICON } from "./toggles";
+import { CHART_ICON, chipGroup, DOWNLOAD_ICON, HEART_ICON, MORE_ICON, PENCIL_ICON, PLAY_ICON, STOP_ICON, TRASH_ICON, VIOLIN_ICON, screenTabs } from "./toggles";
 
 const PLUS_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 
@@ -22,20 +22,15 @@ let sort: keyof typeof t.sorts = "easiest";
 
 const shelves = () => libraryShelves(allPieces()).filter(([, pieces]) => pieces.length > 0);
 
-// Library's groups, for the sidebar under Library: each with its count, the one shown marked. pick shows a group.
+// Library's groups, as choices by its title, the one shown lit. pick shows a group. Favorites comes and goes, so show
+// draws them again.
 export function libraryGroups(current: () => GroupKey, pick: (key: GroupKey) => void) {
-  const element = h("div", { role: "group", ariaLabel: t.screens.Library });
-  const show = () =>
-    element.replaceChildren(
-      ...shelves().map(([key, pieces]) =>
-        h(
-          "button",
-          { type: "button", className: "sub-item", ariaPressed: String(key === current()), onclick: () => pick(key) },
-          h("span", { className: "sub-name" }, t[key]),
-          h("span", { className: "sub-hint" }, t.pieceCount(pieces.length)),
-        ),
-      ),
-    );
+  const element = h("div", { className: "library-groups" });
+  const show = () => {
+    const focused = element.contains(document.activeElement);
+    element.replaceChildren(screenTabs(t.screens.Library, shelves().map(([key]) => key), (key) => t[key], current, pick));
+    if (focused) element.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus();
+  };
   show();
   return { element, show };
 }
@@ -48,14 +43,13 @@ type Actions = {
   addPiece: () => void;
 };
 
-// Library: one group of pieces at a time, the groups in the sidebar under Library with their counts. Each piece is a
-// line: a heart to make it a favorite, its title, how hard it is, its subtitle, Play and Practice, with the rest
+// Library: one group of pieces at a time, picked beside the title. Each piece is a line:
+// a heart to make it a favorite, its title, how hard it is, its subtitle, Play and Practice, with the rest
 // of its buttons and when it was last practiced under it once ••• is pressed.
 // group, when given, is the group to show.
 export function libraryScreen(actions: Actions, group?: GroupKey): Screen {
   const settings = getSettings();
   if (group) shownGroup = group;
-  const heading = h("h1");
   const count = h("p", { className: "title-caption" });
   const rows = h("div", { className: "piece-list" });
   const tracks = createCardTracks(actions.align, () => render());
@@ -103,7 +97,7 @@ export function libraryScreen(actions: Actions, group?: GroupKey): Screen {
       button.ariaPressed = String(isFavorite(piece));
       // Taken out of the favorites on show, its line goes.
       if (shownGroup === "favorites") render();
-      else sidebar.show();
+      else groups.show();
     };
     return button;
   };
@@ -148,11 +142,10 @@ export function libraryScreen(actions: Actions, group?: GroupKey): Screen {
   }
 
   function render() {
-    const groups = shelves();
-    const [key, pieces] = groups.find(([key]) => key === shownGroup) ?? groups[0];
+    const shown = shelves();
+    const [key, pieces] = shown.find(([key]) => key === shownGroup) ?? shown[0];
     shownGroup = key;
-    sidebar.show();
-    heading.textContent = t[key];
+    groups.show();
     count.textContent = t.pieceCount(pieces.length);
     rows.replaceChildren(...sorted(pieces).map(row));
   }
@@ -176,7 +169,7 @@ export function libraryScreen(actions: Actions, group?: GroupKey): Screen {
     actions.addPiece();
   }
 
-  const sidebar = libraryGroups(
+  const groups = libraryGroups(
     () => shownGroup,
     (key) => {
       shownGroup = key;
@@ -192,7 +185,8 @@ export function libraryScreen(actions: Actions, group?: GroupKey): Screen {
       h(
         "div",
         { className: "title-row" },
-        h("div", {}, heading, count),
+        h("div", {}, h("h1", {}, t.screens.Library), count),
+        groups.element,
         h(
           "div",
           { className: "title-tools" },
@@ -208,7 +202,6 @@ export function libraryScreen(actions: Actions, group?: GroupKey): Screen {
       rows,
       tracks.file,
     ),
-    sidebar: sidebar.element,
     leave: stopPlaying,
   };
 }

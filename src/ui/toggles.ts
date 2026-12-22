@@ -82,6 +82,13 @@ export function iconsOnly(group: HTMLElement, icons: string[]) {
   return group;
 }
 
+// A screen's own choices, like Listen's modes, beside its title.
+export function screenTabs<T>(...choice: Parameters<typeof chipGroup<T>>) {
+  const tabs = chipGroup(...choice);
+  tabs.classList.add("screen-tabs");
+  return tabs;
+}
+
 // A choice as joined segments, with the one picked pressed. label names the group for screen readers.
 export function chipGroup<T>(label: string, values: T[], name: (value: T) => string, current: () => T, pick: (value: T) => void) {
   const buttons = values.map((value) =>

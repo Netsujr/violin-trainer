@@ -56,6 +56,41 @@
   height: 1.125rem;
 }
 
+/* The game: a circle for each note, ✓ or ✗ once it's answered, the one being asked in brass. */
+.quiz-marks {
+  display: flex;
+  gap: 0.375rem;
+}
+
+.quiz-marks > span {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.625rem;
+  height: 1.625rem;
+  color: var(--on-brass);
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1;
+  border: 2px solid var(--line-strong);
+  border-radius: 50%;
+}
+
+.quiz-marks > .now {
+  border-color: var(--brass);
+}
+
+.quiz-marks > .right {
+  background: var(--blue);
+  border-color: var(--blue);
+}
+
+.quiz-marks > .wrong {
+  color: var(--text);
+  background: var(--red);
+  border-color: var(--red);
+}
+
 /* The names, big enough for a thumb: Do Ré Mi large, the letter under it. Three to a row; two share
    the row, and four make two rows of two. */
 .quiz-answers {
@@ -106,4 +141,16 @@
 
 .quiz-answer:is(.right, .wrong) span {
   color: inherit;
+}
+
+/* The smallest phones: all ten circles still fit one line. */
+@media (max-width: 360px) {
+  .quiz-marks {
+    gap: 0.1875rem;
+  }
+
+  .quiz-marks > span {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
 }

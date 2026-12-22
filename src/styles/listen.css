@@ -455,7 +455,7 @@
 }
 
 /* Full screen: the panels, with Start or Stop and Exit, and the guesser's score. */
-.fullscreen .listen :is(h1, .listen-progress, .dock) {
+.fullscreen .listen :is(h1, .screen-tabs, .listen-progress, .dock) {
   display: none;
 }
 
@@ -489,5 +489,12 @@
 
   .stage-tuner .needle {
     max-width: 11rem;
+  }
+}
+
+/* Phones: the modes share a line with full screen, under the title. */
+@media (max-width: 600px) {
+  .listen .title-row > h1 {
+    flex-basis: 100%;
   }
 }
