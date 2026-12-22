@@ -29,8 +29,8 @@ export type Settings = {
   // Practice's panels: the lanes, staff and fingerboard each big, small or off, and the tuner on or off.
   practicePanels: { lanes: PanelSize; staff: PanelSize; board: PanelSize; tuner: boolean };
   toggles: { fingers: boolean; noteNames: boolean; letterNames: boolean };
-  // Pieces marked for practice, in no particular order.
-  highlighted: string[];
+  // Favorite pieces, in no particular order.
+  favorites: string[];
   // The routine, each version from the day it started, earliest first, and changes to single days, by date as
   // "2026-11-10". See practice/plan.ts.
   routines: Plans["routines"];
@@ -58,6 +58,10 @@ export type Settings = {
   listenPanels: { staff: PanelSize; board: PanelSize; tuner: boolean };
   // Tapes on the fingerboard.
   fingerboardTapes: boolean;
+  // The day each step of the lessons was last done, by the step's id, as "2026-11-10".
+  lessonDone: Record<string, string>;
+  // Only while a lesson has a tool open: the notes it asks for, in place of the level's or the exercise's. Never saved.
+  lessonNotes?: string[];
 };
 
 type OldPlans = { plan: Record<string, string[]>; planTargets?: Record<string, Record<string, number>> };
@@ -108,7 +112,7 @@ const DEFAULT_SETTINGS: Omit<Settings, "language"> = {
   staffOpen: false,
   practicePanels: { lanes: "big", staff: "small", board: "off", tuner: false },
   toggles: { fingers: true, noteNames: true, letterNames: true },
-  highlighted: [],
+  favorites: [],
   routines: [],
   dayChanges: {},
   lastTargets: {},
@@ -122,6 +126,7 @@ const DEFAULT_SETTINGS: Omit<Settings, "language"> = {
   bowBeats: 4,
   listenPanels: { staff: "big", board: "small", tuner: true },
   fingerboardTapes: true,
+  lessonDone: {},
 };
 
 const read = <T>(key: string, fallback: T): T => {
@@ -143,8 +148,8 @@ export function getSettings() {
       toggles: { ...DEFAULT_SETTINGS.toggles, ...stored.toggles },
       // A count-in saved before the choices changed moves up to the next one offered.
       countInBeats: COUNT_IN_CHOICES.find((beats) => beats >= (stored.countInBeats ?? DEFAULT_SETTINGS.countInBeats)) ?? COUNT_IN_CHOICES.at(-1)!,
-      // Pieces given a target day before highlighting replaced it stay marked.
-      highlighted: stored.highlighted ?? Object.keys((stored as { targetDays?: object }).targetDays ?? {}),
+      // Pieces highlighted before favorites replaced it, or given a target day before that, are favorites.
+      favorites: stored.favorites ?? (stored as { highlighted?: string[] }).highlighted ?? Object.keys((stored as { targetDays?: object }).targetDays ?? {}),
       // The note guesser was a switch before Listen had three modes.
       listenMode: stored.listenMode ?? ((stored as { guesserOn?: boolean }).guesserOn ? "guesser" : "free"),
       // Listen had one button stepping through its views before it had panels, and before that it was the note guesser's.
@@ -157,7 +162,7 @@ export function getSettings() {
       ...(!stored.routines && "plan" in stored && plansFromDays((stored as OldPlans).plan, (stored as OldPlans).planTargets ?? {}, dayKey(new Date()))),
     };
     // Settings that are gone, the views panels replaced, the drawer today's plan was and switches since removed, aren't kept.
-    for (const old of ["listenView", "guesserView", "staffBig", "staffOnly", "todayPlanOpen", "yellowOn", "listenReferenceOn", "bowPause", "tempoOn", "sheetFill", "plan", "planTargets"]) delete (settings as Record<string, unknown>)[old];
+    for (const old of ["listenView", "guesserView", "staffBig", "staffOnly", "todayPlanOpen", "yellowOn", "listenReferenceOn", "bowPause", "tempoOn", "sheetFill", "plan", "planTargets", "highlighted"]) delete (settings as Record<string, unknown>)[old];
   }
   return settings;
 }
@@ -173,7 +178,23 @@ function practicePanelsFrom({ staffBig, staffOnly }: { staffBig?: boolean; staff
   return DEFAULT_SETTINGS.practicePanels;
 }
 
-export const saveSettings = () => write("settings", getSettings());
+// While a lesson has a tool open, the lesson's settings are in place of the player's, whose own are kept here: they're
+// what gets saved, and they come back after.
+let own: Partial<Settings> = {};
+
+export function lendSettings(lesson: Partial<Settings>) {
+  returnSettings();
+  const settings = getSettings();
+  own = Object.fromEntries((Object.keys(lesson) as (keyof Settings)[]).map((key) => [key, settings[key]]));
+  Object.assign(settings, lesson);
+}
+
+export function returnSettings() {
+  Object.assign(getSettings(), own);
+  own = {};
+}
+
+export const saveSettings = () => write("settings", { ...getSettings(), ...own });
 
 // How far off a note still counts: out to yellow's edge, or green's with yellow off or inside green.
 export const passCents = ({ greenCents, toleranceCents }: Pick<Settings, "greenCents" | "toleranceCents"> = getSettings()) => Math.max(greenCents, toleranceCents);
@@ -190,11 +211,11 @@ const fingered = (piece: Piece): Piece => ({ ...piece, notes: piece.notes.map(fi
 
 export const isScale = (piece: Piece) => piece.source === "built-in";
 
-export const isHighlighted = (piece: Piece) => getSettings().highlighted.includes(piece.id);
+export const isFavorite = (piece: Piece) => getSettings().favorites.includes(piece.id);
 
-export function toggleHighlighted(piece: Piece) {
+export function toggleFavorite(piece: Piece) {
   const settings = getSettings();
-  settings.highlighted = isHighlighted(piece) ? settings.highlighted.filter((id) => id !== piece.id) : [...settings.highlighted, piece.id];
+  settings.favorites = isFavorite(piece) ? settings.favorites.filter((id) => id !== piece.id) : [...settings.favorites, piece.id];
   saveSettings();
 }
 
@@ -206,11 +227,17 @@ export const pieceGroups = (pieces: Piece[]) =>
     ["customSongs", pieces.filter((piece) => !isScale(piece) && piece.source !== "song")],
   ] as const;
 
+// Library's groups: the favorites, from any group, then the rest.
+export const libraryShelves = (pieces: Piece[]) => [["favorites", pieces.filter(isFavorite)], ...pieceGroups(pieces)] as const;
+
 export const builtInPieces = () =>
   (scales as Piece[]).map((scale) => fingered({ ...scale, notes: withWayDown(scale.notes) }));
 
 export const committedPieces = () =>
   Object.values(import.meta.glob<Piece>("./content/pieces/*.json", { eager: true, import: "default" })).map(fingered);
+
+// The short pieces written for the lessons, which only the lessons open.
+export const lessonPieces = () => Object.values(import.meta.glob<Piece>("./content/lessons/*.json", { eager: true, import: "default" })).map(fingered);
 
 const savedPieces = () => read<Piece[]>("pieces", []);
 
@@ -254,7 +281,17 @@ export function restoreBackup(text: string) {
 
 export const loadLog = () => read<LogEntry[]>("log", []);
 
-export const appendLog = (entry: LogEntry) => write("log", [...loadLog(), entry]);
+export function appendLog(entry: LogEntry) {
+  write("log", [...loadLog(), entry]);
+  logListeners.forEach((listener) => listener(entry));
+}
+
+// Calls listener with each run as it's logged, until the function it returns is called.
+const logListeners = new Set<(entry: LogEntry) => void>();
+export function onLogged(listener: (entry: LogEntry) => void) {
+  logListeners.add(listener);
+  return () => void logListeners.delete(listener);
+}
 
 export const saveRecording = (id: string, recording: Recording) => set(id, recording);
 

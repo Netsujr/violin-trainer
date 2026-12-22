@@ -12,12 +12,25 @@ const page = s.page;
 // Library: the groups in the sidebar with their counts, one shown whole, and saving one from the staff
 await nav(page, "Library");
 const groups = await page.locator(".nav-sub .sub-item").evaluateAll((items) => items.map((item) => `${item.querySelector(".sub-name").textContent}: ${item.querySelector(".sub-hint").textContent}`));
-check("three groups in the sidebar, with their counts", groups.join() === "Scales: 17 pieces,Classic tunes: 8 pieces,My songs: 2 pieces", groups.join());
+check("three groups in the sidebar, with their counts", groups.join() === "Scales: 17 pieces,Classic tunes: 100 pieces,My songs: 2 pieces", groups.join());
 check("the first shown whole, its name and count in the title row", (await page.locator(".library h1").innerText()) === "Scales" && (await page.locator(".library .piece").count()) === 17 && (await page.locator(".library .title-caption").innerText()) === "17 pieces");
+
+// Play beside each title: one piece heard at a time, still playing when the lines are drawn again
+const plays = page.locator(".library .piece-play");
+const playLabels = () => plays.evaluateAll((buttons) => buttons.slice(0, 2).map((button) => button.ariaLabel).join());
+await plays.nth(0).click(); await sleep(200);
+check("Play beside a title turns to Stop", (await playLabels()) === "Stop,Play", await playLabels());
+await plays.nth(1).click(); await sleep(200);
+check("playing another stops the first", (await playLabels()) === "Play,Stop", await playLabels());
+await page.locator('.library button:text-is("Hardest")').click(); await sleep(100);
+await page.locator('.library button:text-is("Easiest")').click(); await sleep(100);
+check("sorting doesn't stop it", (await playLabels()) === "Play,Stop", await playLabels());
+await plays.nth(1).click(); await sleep(100);
+check("Stop goes back to Play", (await playLabels()) === "Play,Play", await playLabels());
 await staffNotes(page, "Pasted D major", "D4 E4 F#4 G4 | A4 B4 C#5 D5");
 await saveStaff(page).click(); await sleep(150);
 check("a saved piece joins My songs, which Save goes back to", (await page.locator(".library h1").innerText()) === "My songs" && (await page.locator(".library .piece").count()) === 3 && (await page.locator(".piece", { hasText: "Pasted D major" }).count()) === 1);
-await (await cardOf(page, "D (Ré) major")).locator(".piece-name").click();
+await (await cardOf(page, "D (Ré) major")).locator(".favorite").click();
 await page.screenshot({ path: OUT + "library.png" });
 
 // Settings and toggles survive reload
@@ -30,7 +43,7 @@ await fingers().click();
 await page.reload();
 await page.waitForSelector("nav button");
 const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("settings")));
-check("settings survive a reload", saved.toleranceCents === 25 && saved.toggles.fingers === false && saved.highlighted.includes("d-major-1oct"), JSON.stringify(saved));
+check("settings survive a reload", saved.toleranceCents === 25 && saved.toggles.fingers === false && saved.favorites.includes("d-major-1oct"), JSON.stringify(saved));
 await nav(page, "Practice");
 await sleep(100);
 await page.screenshot({ path: OUT + "practice-toggled.png" });
@@ -44,7 +57,7 @@ await page.locator('input[aria-label="Close enough"]').fill("40");
 await nav(page, "Library");
 await showGroup(page, "My songs");
 check("saved piece survives a reload", (await page.locator(".piece", { hasText: "Pasted D major" }).count()) === 1);
-await (await cardOf(page, "D (Ré) major")).locator('button:text-is("Practise")').click();
+await (await cardOf(page, "D (Ré) major")).locator('button:text-is("Practice")').click();
 // The recording plays a note every 0.62 s, so the lanes glide on a quicker beat, to be there before each note.
 await setBpm(page, 120);
 await setRecord(page, true);
@@ -103,7 +116,7 @@ check("15 markers, each landing on its note", jump.rows.length === 15 && jump.ro
 
 // The Calendar: today's minutes on its tile, and what was practised
 const dayText = await page.locator(".day-details").innerText();
-check("today's tile shows the minutes, and the day lists the piece", /^\d+ min$/.test(await page.locator(".calendar-day.today .calendar-minutes").innerText()) && dayText.includes("D (Ré) major") && dayText.includes("Practised for"), dayText.replaceAll("\n", " | ").slice(0, 160));
+check("today's tile shows the minutes, and the day lists the piece", /^\d+ min$/.test(await page.locator(".calendar-day.today .calendar-minutes").innerText()) && dayText.includes("D (Ré) major") && dayText.includes("Practiced for"), dayText.replaceAll("\n", " | ").slice(0, 160));
 
 // Download link and delete
 check("download link has a filename", (await page.locator("a[download]").getAttribute("download")).endsWith(".m4a"), await page.locator("a[download]").getAttribute("download"));
@@ -130,33 +143,45 @@ await s.close();
   const { page } = s;
   await nav(page, "Library"); await sleep(200);
   await showGroup(page, "Classic tunes"); await sleep(150);
-  const [left, right] = await page.locator(".library .piece").evaluateAll((cards) => cards.slice(0, 2).map((card) => card.getBoundingClientRect().toJSON()));
-  check("the cards sit side by side", left.right <= right.left && Math.abs(left.top - right.top) < 2);
+  const titles = () => page.locator(".library .piece-name").allInnerTexts();
+  const levels = () => page.locator(".library .gauge").evaluateAll((gauges) => gauges.map((gauge) => Number(gauge.ariaLabel.match(/^Difficulty (\d) of 5$/)[1])));
+  const [easiest, up] = [await titles(), await levels()];
+  check("the easiest come first, each with its gauge", easiest[0] === "Hot Cross Buns" && up.length === 100 && up[0] === 1 && up.at(-1) === 5 && up.every((level, at) => !at || level >= up[at - 1]), `${easiest[0]} ${up.join("")}`);
+  await page.locator('.library button:text-is("Hardest")').click();
+  const down = await levels();
+  check("Hardest turns the order round", down.every((level, at) => !at || level <= down[at - 1]), down.join(""));
+  await page.locator('.library button:text-is("A to Z")').click();
+  check("A to Z goes by title", (await titles())[0] === "A Bird Came Flying", (await titles())[0]);
+  await page.locator('.library button:text-is("Easiest")').click();
   const row = page.locator(".piece", { hasText: "Twinkle" });
-  check("Practise has its word and its icon", (await row.locator('button:text-is("Practise") svg').count()) === 1);
-  const marked = () => page.locator(".piece", { hasText: "Twinkle" }).evaluate((card) => card.classList.contains("highlighted"));
-  const songsHeading = () => page.locator(".library .title-caption").innerText();
-  const before = await page.locator(".library .piece strong").allInnerTexts();
-  check("nothing is highlighted at first", !(await marked()) && (await songsHeading()) === "8 pieces");
-  await row.locator(".piece-name").click();
-  check("clicking a title highlights it, and the count says so", (await marked()) && (await songsHeading()) === "8 pieces · 1 selected" && (await row.locator(".piece-name").getAttribute("aria-pressed")) === "true", await songsHeading());
-  check("highlighting leaves the order as it was", (await page.locator(".library .piece strong").allInnerTexts()).join() === before.join());
-  await page.locator(".piece", { hasText: "Hot Cross Buns" }).locator(".piece-name").click();
-  check("there's no limit, and each counts", (await songsHeading()) === "8 pieces · 2 selected", await songsHeading());
-  await page.reload(); await page.waitForSelector("nav button"); await nav(page, "Library"); await showGroup(page, "Classic tunes"); await sleep(200);
-  check("highlights survive a reload", (await marked()) && (await songsHeading()) === "8 pieces · 2 selected");
+  const bunsRow = page.locator(".piece", { hasText: "Hot Cross Buns" });
+  check("Practice has its word and its icon", (await row.locator('button:text-is("Practice") svg').count()) === 1);
+  check("PDF and Add track wait under •••", !(await row.locator('button:text-is("PDF")').isVisible()));
+  await row.locator(".piece-more").click();
+  check("which opens them", (await row.locator('button:text-is("PDF")').isVisible()) && (await row.locator('button:text-is("Add track")').isVisible()));
+  const favorites = () => page.locator(".nav-sub .sub-item", { hasText: "Favorites" });
+  // The scale marked earlier isn't here: this is a new browser.
+  check("no Favorites until there's one", (await favorites().count()) === 0);
+  await row.locator(".favorite").click();
+  await bunsRow.locator(".favorite").click();
+  check("hearts fill, and Favorites counts them", (await row.locator(".favorite").getAttribute("aria-pressed")) === "true" && (await favorites().innerText()).includes("2 pieces"));
+  check("and the order stays", (await titles()).join() === easiest.join());
+  await page.reload(); await page.waitForSelector("nav button"); await nav(page, "Library"); await showGroup(page, "Favorites"); await sleep(200);
+  check("favorites survive a reload, in their own group", (await titles()).join() === "Hot Cross Buns,Twinkle Twinkle Little Star", (await titles()).join());
   await nav(page, "Practice"); await sleep(200);
-  const starred = await page.locator(".piece-menu button.highlighted").evaluateAll((items) => items.map((item) => item.value));
-  check("Practice's menu marks the same pieces", starred.join() === "hot-cross-buns,twinkle-twinkle", starred.join());
+  const starred = await page.locator(".piece-menu button.favorite").evaluateAll((items) => items.map((item) => item.value));
+  check("Practice's menu has Favorites first, and stars them in their own groups too", (await page.locator(".piece-group > button").first().innerText()) === "Favorites" && starred.toSorted().join() === "hot-cross-buns,hot-cross-buns,twinkle-twinkle,twinkle-twinkle", starred.join());
   await nav(page, "Library"); await sleep(200);
-  await page.locator(".piece", { hasText: "Twinkle" }).locator(".piece-name").click();
-  await page.locator(".piece", { hasText: "Hot Cross Buns" }).locator(".piece-name").click();
-  check("and can be cleared, Library coming back to the group shown last", !(await marked()) && (await songsHeading()) === "8 pieces");
+  await row.locator(".favorite").click();
+  check("one taken out leaves Favorites", (await titles()).join() === "Hot Cross Buns");
+  await bunsRow.locator(".favorite").click();
+  check("and with none left, Favorites goes", (await favorites().count()) === 0 && (await page.locator(".library h1").innerText()) === "Scales");
+  await showGroup(page, "Classic tunes");
   check("a group shows all its pieces", await page.locator(".piece", { hasText: "Ode to Joy" }).isVisible());
 
-  for (const [title, count] of [["Hot Cross Buns", 17], ["Mary Had a Little Lamb", 26], ["Twinkle Twinkle Little Star", 42], ["Lightly Row", 57], ["Frère Jacques", 32], ["Hills and Dales", 47], ["Upstairs, Downstairs", 59], ["Ode to Joy", 62]]) {
+  for (const [title, count] of [["Hot Cross Buns", 17], ["Mary Had a Little Lamb", 26], ["Twinkle Twinkle Little Star", 42], ["Lightly Row", 57], ["Frère Jacques", 32], ["Hills and Dales", 47], ["Upstairs, Downstairs", 59], ["Ode to Joy", 62], ["Go Tell Aunt Rhody", 21], ["Song of the Wind", 46], ["Jingle Bells", 51], ["May Song", 44], ["Long, Long Ago", 72], ["Oh! Susanna", 55]]) {
     await nav(page, "Library"); await sleep(150);
-    await (await cardOf(page, title)).locator('button:text-is("Practise")').click(); await sleep(300);
+    await (await cardOf(page, title)).locator('button:text-is("Practice")').click(); await sleep(300);
     const closed = await page.locator(".staff .vf-stavenote").count();
     await page.click(".staff-toggle"); await sleep(250);
     const sheet = await page.evaluate(() => { const panel = document.querySelector(".staff-panel").getBoundingClientRect(), notes = [...document.querySelectorAll(".staff .vf-stavenote")]; return { notes: notes.length, outside: notes.filter((note) => { const box = note.getBoundingClientRect(); return box.right > panel.right + 1 || box.left < panel.left - 1; }).length }; });
@@ -170,7 +195,7 @@ await s.close();
   const play = async (title, midis, tempo) => {
     await page.reload(); await page.waitForSelector("nav button"); // Ends the last song's synthetic player.
     await nav(page, "Library"); await sleep(150);
-    await (await cardOf(page, title)).locator('button:text-is("Practise")').click(); await sleep(300);
+    await (await cardOf(page, title)).locator('button:text-is("Practice")').click(); await sleep(300);
     await setBpm(page, tempo ? 90 : 120);
     await followNotes(page, { midis, delayMs: 150 });
     await start(page); await page.waitForSelector('button:text-is("Stop")');

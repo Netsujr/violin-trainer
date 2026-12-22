@@ -3,7 +3,7 @@ import { localNumber, t } from "../i18n";
 import { noteLabels } from "../music/notes";
 import { getSettings, saveSettings } from "../storage";
 import { h, type Screen } from "./dom";
-import { GAME_NOTES, LEVELS, levelNotes, nextTargets } from "./guesser";
+import { askedNotes, GAME_NOTES, LEVELS, nextTargets } from "./guesser";
 import { openGuessResults } from "./guessResults";
 import { dockOption } from "./panels";
 import { createStaff } from "./staff";
@@ -31,8 +31,9 @@ export function quizChoices(answer: string, pool: string[], count: number, rando
 // Reading notes away from the violin: a note shows on the staff, Hear the note or a tap on the staff sounds it, and the
 // player taps one of three or more names. Once answered it sounds, so its sound, name and place on the staff go
 // together. It fills the window, as Listen does, with the settings docked at the bottom. A game is ten notes, then a
-// dialog says how it went, with Play again. The level is the note guesser's.
-export function quizScreen(): Screen {
+// dialog says how it went, with Play again. The level is the note guesser's. onDone, when given, is told a game's been
+// played to the end.
+export function quizScreen(onDone?: () => void): Screen {
   const settings = getSettings();
   const staff = createStaff();
   staff.centre(true);
@@ -59,13 +60,13 @@ export function quizScreen(): Screen {
   }
 
   function next() {
-    answer = nextTargets(1, levelNotes(settings.guesserLevel), answer || undefined)[0];
+    answer = nextTargets(1, askedNotes(), answer || undefined)[0];
     answered = false;
     staff.draw([{ pitch: answer }], -1);
     // In the middle of its box, which on a computer can be taller than the sheet, rather than at the bottom as Listen keeps it.
     staff.element.querySelector("svg")!.setAttribute("preserveAspectRatio", "xMidYMid meet");
     answers.replaceChildren(
-      ...quizChoices(answer, levelNotes(settings.guesserLevel), settings.quizChoices).map((pitch) => {
+      ...quizChoices(answer, askedNotes(), settings.quizChoices).map((pitch) => {
         const { solfege, letter } = noteLabels(pitch);
         const button: HTMLButtonElement = h("button", { type: "button", className: "quiz-answer", value: letter, onclick: () => pick(button) }, h("strong", {}, solfege), h("span", {}, letter));
         return button;
@@ -94,7 +95,8 @@ export function quizScreen(): Screen {
   function finish() {
     again.hidden = false;
     const seconds = msPerNote.reduce((sum, ms) => sum + ms, 0) / 1000;
-    const words = [t.guessTime(localNumber(seconds, 1), localNumber(seconds / GAME_NOTES, 1)), t.levels[settings.guesserLevel]];
+    const words = [t.guessTime(localNumber(seconds, 1), localNumber(seconds / GAME_NOTES, 1)), ...(settings.lessonNotes ? [] : [t.levels[settings.guesserLevel]])];
+    onDone?.();
     openGuessResults(t.guessed(right, GAME_NOTES), words, restart);
   }
 

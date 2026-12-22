@@ -6,7 +6,7 @@ import { withPattern, withRepeatedTop } from "../../music/patterns";
 import { createJudge } from "../../practice/judge";
 import type { Session } from "../../practice/session";
 import { aroundSpot } from "../../practice/trouble";
-import { allPieces, getSettings, isScale, passCents, rememberPiece, saveSettings } from "../../storage";
+import { allPieces, getSettings, isScale, lessonPieces, passCents, rememberPiece, saveSettings } from "../../storage";
 import { h, type Screen } from "../dom";
 import { createFingerboard } from "../fingerboard";
 import type { Section } from "../highway";
@@ -39,7 +39,7 @@ const BOARD_WEIGHT = 2;
 export function practiceScreen(pieceId?: string, aligning?: () => void): Screen {
   const settings = getSettings();
   const pieces = allPieces();
-  let basePiece = pieces.find((candidate) => candidate.id === (pieceId ?? settings.lastPieceId)) ?? pieces[0];
+  let basePiece = [...pieces, ...lessonPieces()].find((candidate) => candidate.id === (pieceId ?? settings.lastPieceId)) ?? pieces[0];
   // Rhythm patterns and the repeated top note are scale drills, so songs play as written.
   const buildPiece = () =>
     isScale(basePiece) ? withPattern(settings.repeatTopOn ? withRepeatedTop(basePiece) : basePiece, settings.pattern) : basePiece;

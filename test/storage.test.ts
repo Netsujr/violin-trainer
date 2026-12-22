@@ -74,23 +74,25 @@ describe("Listen's panels", () => {
   });
 });
 
-describe("highlighted pieces", () => {
-  it("keeps pieces that had a target day marked", async () => {
-    const { getSettings } = await settingsWith({ targetDays: { "twinkle-twinkle": 2 } });
-    expect(getSettings().highlighted).toEqual(["twinkle-twinkle"]);
+describe("favorites", () => {
+  it("keeps pieces highlighted before, and those with a target day before that", async () => {
+    const { getSettings } = await settingsWith({ highlighted: ["twinkle-twinkle"] });
+    expect(getSettings().favorites).toEqual(["twinkle-twinkle"]);
+    expect(getSettings()).not.toHaveProperty("highlighted");
+    expect((await settingsWith({ targetDays: { "twinkle-twinkle": 2 } })).getSettings().favorites).toEqual(["twinkle-twinkle"]);
   });
 
-  it("toggles a mark on and off, and groups pieces in their own order", async () => {
+  it("toggles a favorite on and off, and groups pieces in their own order", async () => {
     await settingsWith(null);
-    const { allPieces, isHighlighted, pieceGroups, toggleHighlighted } = await import("../src/storage");
+    const { allPieces, isFavorite, pieceGroups, toggleFavorite } = await import("../src/storage");
     const groups = pieceGroups(allPieces());
     const hills = groups[2][1].find((piece) => piece.id === "hills-and-dales")!;
-    toggleHighlighted(hills);
-    expect(isHighlighted(hills)).toBe(true);
+    toggleFavorite(hills);
+    expect(isFavorite(hills)).toBe(true);
     expect(pieceGroups(allPieces())[2][1].map((piece) => piece.id)).toEqual(groups[2][1].map((piece) => piece.id));
-    toggleHighlighted(hills);
-    expect(isHighlighted(hills)).toBe(false);
-    expect(groups.map(([key, pieces]) => [key, pieces.length])).toEqual([["scales", 17], ["songs", 8], ["customSongs", 2]]);
+    toggleFavorite(hills);
+    expect(isFavorite(hills)).toBe(false);
+    expect(groups.map(([key, pieces]) => [key, pieces.length])).toEqual([["scales", 17], ["songs", 100], ["customSongs", 2]]);
   });
 });
 

@@ -26,7 +26,7 @@ Read this file before making any change, and follow it.
 
 - **Hide what doesn't apply.** Don't grey it out.
 - Controls show their words. Only the icons everyone knows stand alone: + for add, full screen, back, previous and
-  next, and a bin for delete or clear. An icon-only button has an `aria-label`, and no control relies on a tooltip.
+  next, a heart for favorite, ••• for more, and a bin for delete or clear. An icon-only button has an `aria-label`, and no control relies on a tooltip.
 - Choices are joined segments (`chipGroup`), the one picked solid brass. The On screen buttons show or hide panels,
   and each panel's corner button, top right, makes it big or small. Panels keep their order whatever their size.
 - Listen and Practice fill the window: a title row, the panels taking the height that's left, and the settings panel
@@ -37,7 +37,7 @@ Read this file before making any change, and follow it.
 
 ## Music content
 
-- Built-in songs (`src/content/pieces/*.json`) use only beginner fingers 0, 1, 2 and 3 (2 means high 2). Each subtitle names the key and the strings used. Set `beatsPerBar` and `pickup` when a song isn't in 4/4.
+- Built-in songs (`src/content/pieces/*.json`) can use any finger in first position. Each subtitle names the key and the strings used, and the number a file's name starts with is how hard it is, 1 to 9, as `difficulty()` in `src/music/difficulty.ts` scores it. Lesson pieces (`src/content/lessons/*.json`) use a finger only once a lesson has taught it. Set `beatsPerBar` and `pickup` when a song isn't in 4/4.
 - **No copyrighted music in the repo** or as a built-in piece. A piece the user owns goes into their own browser storage only.
 
 ## Tests (only when the user asks for a run)

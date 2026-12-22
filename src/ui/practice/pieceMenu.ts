@@ -1,13 +1,13 @@
 import { localTitle, t } from "../../i18n";
 import type { Piece } from "../../music/notes";
-import { isHighlighted, pieceGroups, piecesWithTracks } from "../../storage";
+import { isFavorite, libraryShelves, piecesWithTracks } from "../../storage";
 import { h } from "../dom";
 
 const pieceTitle = (piece: Piece) => localTitle(piece.id, piece.title);
 const MENU_GAP = 4;
 
-// The piece picker: a button opening a menu of groups (scales, the songs that come with the app, and songs
-// added later or imported), each opening its pieces on hover or tap. Highlighted pieces are starred, and pieces with a
+// The piece picker: a button opening a menu of groups (the favorites, scales, the songs that come with the app, and songs
+// added later or imported), each opening its pieces on hover or tap. Favorites are starred, and pieces with a
 // backing track have a note after them.
 // shown is the piece picked, which the button names, or a fixed label for a button that adds one.
 export function createPieceMenu(pieces: Piece[], shown: Piece | string, onPick: (piece: Piece) => void) {
@@ -27,7 +27,7 @@ export function createPieceMenu(pieces: Piece[], shown: Piece | string, onPick: 
   const menu = h(
     "div",
     { className: "piece-menu", popover: "auto", role: "menu" },
-    ...pieceGroups(pieces)
+    ...libraryShelves(pieces)
       .filter(([, group]) => group.length > 0)
       .map(([key, group]) =>
         h(
@@ -42,7 +42,7 @@ export function createPieceMenu(pieces: Piece[], shown: Piece | string, onPick: 
                 type: "button",
                 role: "menuitem",
                 value: piece.id,
-                className: isHighlighted(piece) ? "highlighted" : "",
+                className: isFavorite(piece) ? "favorite" : "",
                 textContent: pieceTitle(piece),
                 onclick() {
                   menu.hidePopover();

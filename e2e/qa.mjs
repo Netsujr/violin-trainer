@@ -4,7 +4,7 @@
 // to them on a computer, but it isn't one: no real mic or speakers, and no iOS fullscreen or audio routing.
 import { readFileSync, rmSync } from "node:fs";
 import { chromium, devices, webkit } from "playwright-core";
-import { setRecord, nav, auditCheck, canvasHasColor, check, D_MAJOR as D, followNotes, freshPractice, laneScore, OUT, progress, savedLog, savedSettings, saveStaff, sleep, staffNotes, waitForText, setCountIn, heard, setBpm, spyOnRecordings, recordings, cardOf, setChoice, flip } from "./lib.mjs";
+import { setRecord, nav, auditCheck, canvasHasColor, check, D_MAJOR as D, followNotes, freshPractice, laneScore, OUT, progress, savedLog, savedSettings, saveStaff, sleep, staffNotes, waitForText, setCountIn, heard, setBpm, spyOnRecordings, recordings, cardOf, setChoice, flip, openMore } from "./lib.mjs";
 
 const PROFILES = {
   desktop: { engine: chromium, launch: { channel: "chrome", args: ["--autoplay-policy=no-user-gesture-required"] }, device: { viewport: { width: 1440, height: 900 } }, touch: false },
@@ -275,22 +275,23 @@ check("and back out to the normal layout", (await page.locator("header").isVisib
 flow("11. Library");
 await tab("Library");
 const groupCounts = await page.locator(".nav-sub .sub-hint").allInnerTexts();
-check("three groups in the sidebar, with their counts, the first shown whole", groupCounts.join() === "17 pieces,8 pieces,2 pieces" && (await page.locator(".library .piece").count()) === 17, groupCounts.join());
+check("three groups in the sidebar, with their counts, the first shown whole", groupCounts.join() === "17 pieces,100 pieces,2 pieces" && (await page.locator(".library .piece").count()) === 17, groupCounts.join());
 await auditCheck(page, "Library");
 await shot("11-library");
 await press(page.locator('.nav-sub .sub-item:has-text("Classic tunes")')); await sleep(150);
 const row = page.locator(".piece", { hasText: "Twinkle" });
-await press(row.locator(".piece-name"));
-check("tapping a title highlights it, and the count says so", (await row.evaluate((card) => card.classList.contains("highlighted"))) && (await page.locator(".library .title-caption").innerText()) === "8 pieces · 1 selected", await page.locator(".library .title-caption").innerText());
+await press(row.locator(".favorite"));
+check("its heart makes it a favorite, and Favorites joins the sidebar", (await row.locator(".favorite").getAttribute("aria-pressed")) === "true" && (await page.locator(".nav-sub .sub-item").first().innerText()).includes("Favorites"));
 await staffNotes(page, "My tune", "D4 E4 F#4");
 await press(saveStaff(page)); await sleep(200);
 const mine = page.locator(".piece", { hasText: "My tune" });
 check("a new piece joins My songs, which saving goes back to", (await page.locator(".library h1").innerText()) === "My songs" && (await mine.count()) === 1);
-await press(mine.getByRole("button", { name: "Practise", exact: true })); await sleep(400);
-check("Practise opens it in Practice", (await progress(page)) === "Note 1 of 3", await progress(page));
+await press(mine.getByRole("button", { name: "Practice", exact: true })); await sleep(400);
+check("Practice opens it in Practice", (await progress(page)) === "Note 1 of 3", await progress(page));
 await tab("Library");
 const modal = page.locator("dialog[open]").last(); // The question, which can open over a recording's dialog.
 const say = async (label) => { await press(modal.getByRole("button", { name: label, exact: true })); await sleep(200); };
+await openMore(page.locator(".piece", { hasText: "My tune" }), press);
 await press(page.locator(".piece", { hasText: "My tune" }).getByRole("button", { name: "Delete", exact: true })); await sleep(200);
 check("deleting asks first, naming the piece", (await modal.innerText()).includes('Delete "My tune"?'));
 await auditCheck(page, "the question before deleting", "dialog[open]");
@@ -321,6 +322,7 @@ await press(staffSave); await sleep(250);
 const written = await storedPiece("Written here");
 check("it saves with its length and a fingering", written?.notes[0].beats === 2 && written.notes[0].finger !== undefined, JSON.stringify(written));
 check("and the staff is blank again", (await page.evaluate(() => JSON.parse(localStorage.getItem("pieceDraft")).notes.length)) === 0);
+await openMore(page.locator(".piece", { hasText: "Written here" }), press);
 await press(page.locator(".piece", { hasText: "Written here" }).getByRole("button", { name: "Edit", exact: true })); await sleep(300);
 check("Edit opens it on Add piece", (await page.locator(".add-piece h1").innerText()) === "Edit piece" && (await notesOnStaff()) === 1);
 await page.fill('input[aria-label="Title"]', "Rewritten");
@@ -329,6 +331,7 @@ check("saving updates it in place", (await storedPiece("Rewritten"))?.id === wri
 const rewritten = page.locator(".piece", { hasText: "Rewritten" });
 await auditCheck(page, "Library, with a custom song", ".library");
 await rewritten.scrollIntoViewIfNeeded();
+await openMore(rewritten, press);
 await shot("11-custom-row");
 const [pdf] = await Promise.all([page.waitForEvent("download"), press(rewritten.getByRole("button", { name: "PDF", exact: true }))]);
 const pdfPath = `${OUT}qa-${name}.pdf`;
@@ -343,7 +346,7 @@ check("and then empties the staff", (await notesOnStaff()) === 0);
 await press(page.locator('.add-piece button[aria-label="Back to My songs"]')); await sleep(250);
 await press(rewritten.getByRole("button", { name: "Delete", exact: true })); await sleep(200);
 await say("Delete");
-await press((await cardOf(page, "Hot Cross Buns")).getByRole("button", { name: "Practise", exact: true })); await sleep(400);
+await press((await cardOf(page, "Hot Cross Buns")).getByRole("button", { name: "Practice", exact: true })); await sleep(400);
 await options();
 await setBpm(page, 120);
 await setCountIn(page, 0);
@@ -377,7 +380,7 @@ check("Delete, once confirmed, removes only the recording, leaving the day's pie
 
 flow("13. Calendar");
 const logText = await page.locator("main > section").innerText();
-check("reads sensibly", ["Practised for", "D (Ré) major", "Plan"].every((word) => logText.includes(word)) && !/NaN|undefined|null/.test(logText), logText.replaceAll("\n", " | ").slice(0, 200));
+check("reads sensibly", ["Practiced for", "D (Ré) major", "Plan"].every((word) => logText.includes(word)) && !/NaN|undefined|null/.test(logText), logText.replaceAll("\n", " | ").slice(0, 200));
 await shot("13-calendar");
 // The chart button by the day's total opens how the day's pieces are coming along, with their runs.
 await press(page.locator(".day-progress-button")); await page.locator("dialog.day-progress[open]").waitFor();
@@ -412,7 +415,7 @@ await press(button("EN")); await sleep(300);
 flow("16. Coming back later");
 await page.reload(); await page.waitForSelector("nav button");
 const saved = await savedSettings(page);
-check("settings survive a reload", saved.bpm > 0 && saved.highlighted.includes("twinkle-twinkle") && saved.language === "en", JSON.stringify({ bpm: saved.bpm, highlighted: saved.highlighted }));
+check("settings survive a reload", saved.bpm > 0 && saved.favorites.includes("twinkle-twinkle") && saved.language === "en", JSON.stringify({ bpm: saved.bpm, favorites: saved.favorites }));
 check("the log survives too", (await savedLog(page)).length >= 5);
 
 if (touch) {

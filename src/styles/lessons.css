@@ -1,0 +1,402 @@
+/* Lessons: the week's card, then a step at a time, a slim bar over the tool it needs. */
+.week-card {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  width: 100%;
+  max-width: 44rem;
+}
+
+.week-card h1,
+.lesson-title h1 {
+  margin: 0;
+}
+
+.week-hint,
+.week-goal p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.week-steps {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+}
+
+.week-steps > li {
+  margin: 0;
+  list-style: none;
+}
+
+.week-step {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.875rem;
+  width: 100%;
+  min-height: 3.25rem;
+  margin: 0;
+  padding: 0.5rem 1rem;
+  color: var(--text);
+  text-align: start;
+  background: var(--panel);
+  border: 1px solid var(--panel);
+  border-radius: 0.875rem;
+}
+
+.week-step:hover {
+  background: var(--raised);
+}
+
+.week-tick {
+  display: grid;
+  place-items: center;
+  width: 1.875rem;
+  height: 1.875rem;
+  color: var(--muted);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+}
+
+.week-step.done .week-tick {
+  color: var(--ground);
+  background: var(--blue);
+  border-color: var(--blue);
+}
+
+.week-name {
+  font-weight: 600;
+}
+
+.week-minutes {
+  color: var(--faint);
+  font-size: 0.9375rem;
+}
+
+/* What moves on to the next week, and how far it's got. */
+.week-goal {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.875rem 1.125rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 0.875rem;
+}
+
+.week-goal .week-days {
+  color: var(--brass-light);
+  font-weight: 700;
+}
+
+/* The bar: the steps as a thin line, the step's name and place, Back and Next, and what to do under them. */
+.lesson-bar {
+  display: grid;
+  flex: none;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+}
+
+.lesson-dots {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: 0.25rem;
+}
+
+.lesson-dots > span {
+  flex: 1;
+  height: 0.25rem;
+  background: var(--line-strong);
+  border-radius: 0.125rem;
+}
+
+.lesson-dots > .done {
+  background: var(--blue);
+}
+
+.lesson-dots > .here {
+  background: var(--brass);
+}
+
+.lesson-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.875rem;
+}
+
+/* Back to the week and all its steps, on a line of its own over the step's name. */
+.lesson-week {
+  flex-basis: 100%;
+  margin: 0;
+  padding: 0.25rem 0;
+  overflow: hidden;
+  color: var(--brass-light);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: none;
+  border: none;
+}
+
+.lesson-week:hover {
+  text-decoration: underline;
+}
+
+.lesson-title p,
+.lesson-tip {
+  margin: 0;
+  color: var(--muted);
+}
+
+.lesson-tick {
+  color: var(--blue);
+  font-weight: 700;
+}
+
+.lesson-moves {
+  display: flex;
+  gap: 0.625rem;
+}
+
+.lesson-moves > button {
+  min-height: 2.5rem;
+}
+
+.lesson-tip {
+  grid-column: 1 / -1;
+  color: var(--text);
+}
+
+/* The tool fills the rest, with only what the step needs: no settings, menus or modes of its own. */
+.lesson-tool {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.lesson-tool :is(.dock, .piece-menu, .piece-select, .speed, .listen-progress, .panel-size, .title-tools > .icon-button),
+.lesson-tool :is(.practice-heading, .listen .title-row, .quiz .title-row) > h1 {
+  display: none;
+}
+
+/* Practice's Play, how far the run's got and Start share one row, or two on a phone. The lesson's already named the piece. */
+.lesson-tool .practice .title-row {
+  display: flex;
+}
+
+.lesson-tool .practice-title p > span:first-child {
+  display: none;
+}
+
+.lesson-tool .practice-title p {
+  flex: 1;
+  align-self: center;
+}
+
+/* The strings to tune, big over the tuner, each blue once it's in tune. */
+.tune-step {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1rem;
+  width: 100%;
+  max-width: 32rem;
+  min-height: 0;
+  margin-inline: auto;
+}
+
+.tune-step > .stage-tuner {
+  flex: 1;
+  width: auto;
+}
+
+.tune-strings {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+}
+
+.tune-step .tune-string {
+  margin: 0;
+  padding: 0.5rem;
+  color: var(--muted);
+  font-family: var(--title-font);
+  font-size: 2.25rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  list-style: none;
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  border-radius: 1rem;
+}
+
+.tune-step .tune-string.tuned {
+  color: var(--on-brass);
+  background: var(--blue);
+  border-color: var(--blue);
+}
+
+.tune-string.tuned::after {
+  content: " ✓";
+}
+
+/* A how-to card: the picture, with numbers on it, and a short line for each. */
+.how-card {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 2rem;
+  min-height: 0;
+  padding: 1.5rem;
+  background: var(--panel);
+  border-radius: 1rem;
+}
+
+.how-picture {
+  display: flex;
+  justify-content: center;
+  height: 100%;
+  min-height: 0;
+}
+
+.how-picture svg {
+  width: 100%;
+  height: 100%;
+  max-height: 34rem;
+}
+
+.how-points {
+  display: grid;
+  gap: 1.25rem;
+  margin: 0;
+  padding: 0;
+  counter-reset: point;
+}
+
+.how-points > li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.875rem;
+  margin: 0;
+  font-size: 1.125rem;
+  list-style: none;
+  counter-increment: point;
+}
+
+.how-points > li::before {
+  content: counter(point);
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  color: var(--on-brass);
+  font-weight: 700;
+  background: var(--brass);
+  border-radius: 50%;
+}
+
+.how-wood {
+  fill: #6b4423;
+  stroke: #8a5a30;
+  stroke-width: 2;
+}
+
+.how-dark {
+  fill: #2a3240;
+  stroke: #465063;
+  stroke-width: 1.5;
+}
+
+.how-line {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.how-string,
+.how-hair {
+  fill: none;
+  stroke: var(--faint);
+  stroke-width: 1;
+}
+
+.how-string.lit {
+  stroke: var(--blue);
+  stroke-width: 2;
+}
+
+.how-hair {
+  stroke: #d8d3c6;
+  stroke-width: 4;
+}
+
+.how-stick {
+  stroke: #8a5a30;
+  stroke-width: 9;
+  stroke-linecap: round;
+}
+
+.how-mark circle {
+  fill: var(--brass);
+}
+
+.how-mark text {
+  fill: var(--on-brass);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.how-word {
+  fill: var(--text);
+  font-size: 9px;
+  font-weight: 700;
+}
+
+@media (max-width: 900px) {
+  .lessons {
+    gap: 1rem;
+  }
+}
+
+@media (max-width: 600px) {
+  .week-card .title-row {
+    flex-wrap: nowrap;
+  }
+
+  .lesson-tool .practice .title-tools {
+    margin-left: auto;
+  }
+
+  .lesson-tool .practice-title p {
+    flex-basis: 100%;
+    order: 1;
+  }
+
+  .how-card {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+    padding: 1rem;
+  }
+
+  .how-picture.violin svg {
+    height: 17rem;
+  }
+
+  .how-points {
+    gap: 0.75rem;
+  }
+}

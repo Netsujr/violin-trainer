@@ -1,7 +1,7 @@
 // Backing tracks: added from a Library card with their beat found, lined up in Align by dragging the waveform under the
 // lanes and by hand, then switched on in Practice to play along, with the mic optional.
 import { wav, rest } from "./wav.mjs";
-import { open, nav, sleep, check, progress, laneScore, followNotes, savedLog, answer, OUT, setLanguage, laneScale, showGroup } from "./lib.mjs";
+import { open, nav, sleep, check, progress, laneScore, followNotes, savedLog, answer, OUT, setLanguage, laneScale, showGroup, openMore } from "./lib.mjs";
 
 // A beat's width on screen, once the lanes are drawn at their panel's scale.
 let BEAT_PX = 120;
@@ -38,9 +38,9 @@ const alignPanel = (text) => page.locator(".track-align-panel button", { hasText
 
 // Adding one from its card
 await nav(page, "Library"); await showGroup(page, "Classic tunes"); await sleep(250);
-check("each card has Add track, and nothing else for tracks", (await cardButtons()) === "Practise,PDF,Add track", await cardButtons());
+check("each card has Add track, and nothing else for tracks", (await cardButtons()) === "Practice,PDF,Add track", await cardButtons());
 const chooser = page.waitForEvent("filechooser");
-await card().locator('button:text-is("Add track")').click();
+await (await openMore(card())).locator('button:text-is("Add track")').click();
 await (await chooser).setFiles(CLICKS);
 await page.waitForSelector(".track-align-panel .track-align-title", { timeout: 15000 });
 check("choosing a file finds its beat and opens it to line up", (await page.locator(".track-align-title").innerText()).startsWith("Aligning track-clicks-100.wav") && (await field("BPM").inputValue()) === "100" && (await field("First note at (s)").inputValue()) === "2");
@@ -78,10 +78,10 @@ check("Detect again puts back what it found", (await field("First note at (s)").
 await page.locator(".track-align-panel .speed input").fill("100");
 await alignPanel("Done").click(); await sleep(300);
 check("Done goes back to Library", (await page.locator(".library h1").count()) === 1);
-check("where the card names its track, with buttons to line it up and remove it", (await card().innerText()).includes("♪ track-clicks-100.wav") && (await cardButtons()) === "Practise,PDF,Line up,Remove track", await cardButtons());
+check("where the card names its track, with buttons to line it up and remove it", (await card().innerText()).includes("♪ track-clicks-100.wav") && (await cardButtons()) === "Practice,PDF,Line up,Remove track", await cardButtons());
 
 // Playing along in Practice
-await card().locator('button:text-is("Practise")').click(); await sleep(500);
+await card().locator('button:text-is("Practice")').click(); await sleep(500);
 const playAlong = () => page.locator('.dock button:text-is("Play along")');
 const ear = () => page.locator('.dock button:text-is("Listen to my notes")');
 const paceShown = () => page.locator('.dock button[aria-label^="Pace: "]').isVisible();
@@ -101,7 +101,7 @@ check("a piece with no track has no switches for one", !(await playAlong().isVis
 
 // Listening too: scored like Keep moving, in step with the recording
 await nav(page, "Library"); await sleep(250);
-await card().locator('button:text-is("Practise")').click(); await sleep(500);
+await card().locator('button:text-is("Practice")').click(); await sleep(500);
 await ear().click(); await sleep(100);
 await followNotes(page, { midis: [66, 64, 62, 66, 64, 62, 62, 62, 62, 62, 64, 64, 64, 64, 66, 64, 62] });
 await page.click('button:text-is("Start")');
@@ -113,15 +113,15 @@ check("and logged", (await savedLog(page)).length === 2);
 
 // Removing it
 await nav(page, "Library"); await sleep(250);
-await card().locator('button:text-is("Remove track")').click();
+await (await openMore(card())).locator('button:text-is("Remove track")').click();
 check("Remove asks first", (await page.locator("dialog[open]").innerText()).includes('Remove "track-clicks-100.wav" from Hot Cross Buns?'));
 await answer(page, "Cancel");
 check("and Cancel keeps it", (await cardButtons()).includes("Remove track"));
-await card().locator('button:text-is("Remove track")').click();
+await (await openMore(card())).locator('button:text-is("Remove track")').click();
 await answer(page, "Remove track"); await sleep(200);
-check("Remove takes it away, leaving Add track", (await cardButtons()) === "Practise,PDF,Add track" && !(await card().innerText()).includes("♪"));
+check("Remove takes it away, leaving Add track", (await cardButtons()) === "Practice,PDF,Add track" && !(await card().innerText()).includes("♪"));
 await page.reload(); await page.waitForSelector("nav button"); await nav(page, "Library"); await showGroup(page, "Classic tunes"); await sleep(300);
-check("for good", (await cardButtons()) === "Practise,PDF,Add track");
+check("for good", (await cardButtons()) === "Practice,PDF,Add track");
 
 await setLanguage(page, "PT");
 check("pt: translated", (await card().locator(".card-button").last().innerText()) === "Adicionar faixa");

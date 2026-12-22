@@ -120,7 +120,7 @@ wav(OUT + "silence.wav", [rest(4)]);
   await pickMode(s.page, "Note guesser");
   await chart.click();
   const text = await s.page.locator(".progress").innerText();
-  check("it shows the guesser's score chart, and Technique waiting for a round", text.includes("Listen: progress") && (await s.page.locator(".progress-piece .progress-chart").count()) === 1 && /Not practised yet\s+Technique/.test(text), text.slice(0, 200));
+  check("it shows the guesser's score chart, and Technique waiting for a round", text.includes("Listen: progress") && (await s.page.locator(".progress-piece .progress-chart").count()) === 1 && /Not practiced yet\s+Technique/.test(text), text.slice(0, 200));
   check("its back button is named for Listen", (await s.page.locator(".progress-back").getAttribute("aria-label")) === "Back to Listen");
   await s.page.click(".progress-back");
   check("its back button returns to Listen", await s.page.locator(".listen").isVisible());

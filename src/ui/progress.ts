@@ -2,13 +2,13 @@ import { localNumber, localTitle, t } from "../i18n";
 import { noteLabels, type Piece } from "../music/notes";
 import type { LogEntry } from "../practice/log";
 import { progressOf, tuningOf } from "../practice/progress";
-import { allPieces, loadLog, pieceGroups } from "../storage";
+import { allPieces, libraryShelves, loadLog } from "../storage";
 import { h, type Screen } from "./dom";
 import { libraryGroups } from "./library";
 import { SCORED_MODES } from "./listen";
 import { lineChart } from "./progressChart";
 
-export type GroupKey = ReturnType<typeof pieceGroups>[number][0];
+export type GroupKey = ReturnType<typeof libraryShelves>[number][0];
 
 // The tempo chart spans the tempos played, to the nearest 10 either side.
 const TEMPO_STEP = 10;
@@ -79,7 +79,7 @@ export const notPractised = (titles: string[]) =>
 // in the sidebar, its own marked, and pickGroup opens another in Library.
 export function progressScreen(group: GroupKey | "listen", back: () => void, pickGroup: (key: GroupKey) => void): Screen {
   const entries = loadLog();
-  const pieces = group === "listen" ? SCORED_MODES : (pieceGroups(allPieces()).find(([key]) => key === group)?.[1] ?? []);
+  const pieces = group === "listen" ? SCORED_MODES : (libraryShelves(allPieces()).find(([key]) => key === group)?.[1] ?? []);
   const from = group === "listen" ? t.screens.Listen : t[group];
   const lastDays = new Map(pieces.map((piece) => [piece.id, progressOf(entries, piece.id).lastDay]));
   const practised = pieces.filter((piece) => lastDays.get(piece.id)).sort((a, b) => lastDays.get(b.id)!.localeCompare(lastDays.get(a.id)!));

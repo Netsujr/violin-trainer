@@ -56,7 +56,8 @@
   height: 1.125rem;
 }
 
-/* The names, big enough for a thumb: Do Ré Mi large, the letter under it. Three to a row, or four as two rows of two. */
+/* The names, big enough for a thumb: Do Ré Mi large, the letter under it. Three to a row; two share
+   the row, and four make two rows of two. */
 .quiz-answers {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -66,7 +67,7 @@
   margin-inline: auto;
 }
 
-.quiz-answers:has(> :nth-child(4):last-child) {
+.quiz-answers:has(> :is(:nth-child(2), :nth-child(4)):last-child) {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 

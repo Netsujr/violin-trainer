@@ -30,7 +30,7 @@ flow("1. First visit");
   await s.page.screenshot({ path: OUT + "1-listen.png" });
   for (const name of ["Practice", "Library", "Calendar"]) { await nav(s.page, name); await sleep(250); await s.page.screenshot({ path: `${OUT}1-${name}.png` }); }
   const empty = await s.page.locator("main > section").innerText();
-  check("an empty Calendar reads sensibly", empty.includes("Nothing practised this day.") && !empty.includes("undefined") && !empty.includes("NaN"), empty.replaceAll("\n", " | ").slice(0, 160));
+  check("an empty Calendar reads sensibly", empty.includes("Nothing practiced this day.") && !empty.includes("undefined") && !empty.includes("NaN"), empty.replaceAll("\n", " | ").slice(0, 160));
   check("no console problems", s.problems.length === 0, s.problems.join(" | "));
   await s.close();
 }
@@ -153,11 +153,11 @@ flow("7. Library: adding a piece, through to practising it");
   const row = s.page.locator(".piece", { hasText: "My tune" });
   check("listed with a note count and Delete", (await row.innerText()).includes("3 notes") && (await row.locator('button:text-is("Delete")').count()) === 1);
   check("built-ins can't be deleted", (await (await cardOf(s.page, "D (Ré) major")).locator('button:text-is("Delete")').count()) === 0);
-  await (await cardOf(s.page, "My tune")).locator(".piece-name").click();
+  await (await cardOf(s.page, "My tune")).locator(".favorite").click();
   await s.page.screenshot({ path: OUT + "7-library.png", fullPage: true });
   await s.page.reload(); await s.page.waitForSelector("nav button"); await nav(s.page, "Library"); await sleep(200);
-  check("it survives a reload, still highlighted", await (await cardOf(s.page, "My tune")).evaluate((card) => card.classList.contains("highlighted")));
-  await (await cardOf(s.page, "My tune")).locator('button:text-is("Practise")').click(); await sleep(300);
+  check("it survives a reload, still a favorite", (await (await cardOf(s.page, "My tune")).locator(".favorite").getAttribute("aria-pressed")) === "true");
+  await (await cardOf(s.page, "My tune")).locator('button:text-is("Practice")').click(); await sleep(300);
   check("Practice opens that piece", (await s.page.locator(".practice-title h1").innerText()) === "My tune" && (await progress(s.page)) === "Note 1 of 3");
   await start(s.page); await s.page.waitForSelector('button:text-is("Stop")'); await sleep(1200);
   check("playing it works: the first A clears, the repeat waits for a fresh bow", (await progress(s.page)) === "Note 2 of 3", await progress(s.page));
@@ -247,7 +247,7 @@ flow("10. Layout on common computer screens");
 for (const viewport of [{ width: 1024, height: 768 }, { width: 1280, height: 720 }, { width: 1440, height: 900 }, { width: 1920, height: 1080 }, { width: 2560, height: 1440 }]) {
   const s = await open("q-silent.wav", { viewport });
   const out = [];
-  for (const name of ["Listen", "Practice", "Orchestra", "Library", "Calendar", "Quiz"]) {
+  for (const name of ["Listen", "Practice", "Orchestra", "Library", "Calendar", "Quiz", "Lessons"]) {
     await nav(s.page, name); await sleep(200);
     out.push(await s.page.evaluate(() => document.documentElement.scrollWidth - innerWidth));
   }

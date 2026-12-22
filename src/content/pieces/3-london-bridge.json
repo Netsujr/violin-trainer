@@ -1,0 +1,32 @@
+{
+  "id": "london-bridge",
+  "title": "London Bridge",
+  "subtitle": "D major · D and A strings",
+  "source": "song",
+  "notes": [
+    {"pitch": "A4", "beats": 1.5},
+    {"pitch": "B4", "beats": 0.5},
+    {"pitch": "A4", "beats": 1},
+    {"pitch": "G4", "beats": 1},
+    {"pitch": "F#4", "beats": 1},
+    {"pitch": "G4", "beats": 1},
+    {"pitch": "A4", "beats": 2},
+    {"pitch": "E4", "beats": 1},
+    {"pitch": "F#4", "beats": 1},
+    {"pitch": "G4", "beats": 2},
+    {"pitch": "F#4", "beats": 1},
+    {"pitch": "G4", "beats": 1},
+    {"pitch": "A4", "beats": 2},
+    {"pitch": "A4", "beats": 1.5},
+    {"pitch": "B4", "beats": 0.5},
+    {"pitch": "A4", "beats": 1},
+    {"pitch": "G4", "beats": 1},
+    {"pitch": "F#4", "beats": 1},
+    {"pitch": "G4", "beats": 1},
+    {"pitch": "A4", "beats": 2},
+    {"pitch": "E4", "beats": 2},
+    {"pitch": "A4", "beats": 2},
+    {"pitch": "F#4", "beats": 1},
+    {"pitch": "D4", "beats": 3}
+  ]
+}

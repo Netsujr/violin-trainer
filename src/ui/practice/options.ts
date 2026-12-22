@@ -10,6 +10,9 @@ const MAX_BPM = 120;
 // How far a slide on the metronome goes for one BPM, in pixels.
 const SLIDE_PX = 4;
 
+// Shows the metronome's BPM again, after a lesson changes it.
+export let refreshMetronome = () => {};
+
 // The metronome as one button, named with its BPM. A tap switches it on and off. Pressed and slid right the BPM goes
 // up, slid left down, a step every SLIDE_PX, without switching it. The mouse wheel and the arrow keys step it too.
 export function createMetronomeButton(onChange: () => void) {
@@ -70,6 +73,7 @@ export function createMetronomeButton(onChange: () => void) {
     button.ariaLabel = `${t.metronome}, ${settings.bpm} BPM`;
   }
   show();
+  refreshMetronome = show;
   return button;
 }
 

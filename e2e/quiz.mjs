@@ -10,7 +10,7 @@ await seed(page, {});
 await nav(page, "Quiz"); await sleep(300);
 
 const answers = page.locator(".quiz-answer");
-check("it's in the menu, after Calendar", (await page.locator("header > nav .nav-word").allInnerTexts()).join() === "Listen,Practice,Orchestra,Library,Calendar,Quiz");
+check("it's in the menu, after Calendar", (await page.locator("header > nav .nav-word").allInnerTexts()).join() === "Listen,Practice,Orchestra,Library,Calendar,Quiz,Lessons");
 check("a note on the staff, and three names to pick from", (await page.locator(".quiz .staff .vf-stavenote").count()) === 1 && (await answers.count()) === 3);
 check("each name in Do Ré Mi with its letter", /^(Do|Ré|Mi|Fa|Sol|Lá|Si)♯?\n[A-G]♯?$/.test(await answers.first().innerText()), await answers.first().innerText());
 check("it asks which note it is, with Hear the note, and no Eye or Ear to pick", (await page.locator(".quiz-ask").innerText()) === "Which note is this?" && (await page.locator('button:text-is("Hear the note")').isVisible()) && (await page.locator('.dock [aria-label="Guess by"]').count()) === 0);

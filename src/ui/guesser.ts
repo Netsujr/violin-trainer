@@ -40,6 +40,9 @@ export function levelNotes(level: GuesserLevel) {
     .map(pitchOf);
 }
 
+// The notes to ask for: the level's, or a lesson's own.
+export const askedNotes = () => getSettings().lessonNotes ?? levelNotes(getSettings().guesserLevel);
+
 // Listen's toggles, as labels on the staff: each note's finger, name and letter, each on or off.
 export const toggleLabels = () => {
   const { fingers, noteNames, letterNames } = getSettings().toggles;
@@ -50,12 +53,13 @@ export const toggleLabels = () => {
 // took twice as long. Each is the time from the note being up to it counting.
 export const speedScore = (msPerNote: number[]) => Math.min(100, Math.round((100 * HOLD_MS * msPerNote.length) / msPerNote.reduce((sum, ms) => sum + ms, 0)));
 
-// The next notes to play, at random from the level's, never the same note twice running.
+// The next notes to play, at random from the pool, never the same note twice running, unless that would leave only one
+// it could be.
 export function nextTargets(count: number, pool: string[], last?: string, random = Math.random) {
   const targets: string[] = [];
   while (targets.length < count) {
     const pitch = pool[Math.floor(random() * pool.length)];
-    if (pitch !== (targets.at(-1) ?? last)) targets.push(pitch);
+    if (pool.length < 3 || pitch !== (targets.at(-1) ?? last)) targets.push(pitch);
   }
   return targets;
 }
@@ -123,7 +127,7 @@ export function createGuesser(
   // The next notes, as many as the game has left, or a new game once it's all played.
   function newRound(now = performance.now()) {
     if (right === GAME_NOTES) right = 0;
-    targets = nextTargets(Math.min(settings.guesserCount, GAME_NOTES - right), levelNotes(settings.guesserLevel), targets.at(-1));
+    targets = nextTargets(Math.min(settings.guesserCount, GAME_NOTES - right), askedNotes(), targets.at(-1));
     [index, doneAt, inTuneSince, upSince, sounded] = [0, null, null, now, -1];
     banner.hidden = true;
     staff.hidePlayed();

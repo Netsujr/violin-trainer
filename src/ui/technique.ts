@@ -72,9 +72,10 @@ export function createTechnique(staff: ReturnType<typeof createStaff>, session: 
 
   // A new round of the exercise as the choices set it. It begins once the run is going.
   function start() {
-    const pitches = stringNotes(settings.bowString);
-    notes = BOW_FINGERS[settings.bowNotes].map((finger, index) => ({
-      ...fillFingering({ pitch: pitches[finger], beats: settings.bowBeats }),
+    const onString = stringNotes(settings.bowString);
+    const pitches = settings.lessonNotes ?? BOW_FINGERS[settings.bowNotes].map((finger) => onString[finger]);
+    notes = pitches.map((pitch, index) => ({
+      ...fillFingering({ pitch, beats: settings.bowBeats }),
       bow: Math.floor(index / settings.bowNotes) % 2 ? "up" : "down",
     }));
     starts = noteStarts(notes);

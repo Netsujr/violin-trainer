@@ -21,7 +21,7 @@ const { page } = s;
 const everyDay = [true, true, true, true, true, true, true];
 const routine = [{ pieceId: "d-major-1oct", minutes: 10, days: everyDay }, { pieceId: "hills-and-dales", minutes: 20, days: everyDay }, { pieceId: "twinkle-twinkle", days: everyDay }];
 await seed(page, {
-  settings: { highlighted: ["hills-and-dales"], routines: [{ from: key(-30), items: routine }], dayChanges: {} },
+  settings: { favorites: ["hills-and-dales"], routines: [{ from: key(-30), items: routine }], dayChanges: {} },
   log: [run("a", "d-major-1oct", "D major", 9, 10), run("b", "hills-and-dales", "Hills and Dales", 10, 6, { passes: 0, notesHit: 40, notesSkipped: 10, score: 80 }), run("c", "hills-and-dales", "Hills and Dales", 11, 4, { passes: 0, notesHit: 20, notesSkipped: 30, score: 40 })],
 });
 await nav(page, "Calendar"); await sleep(300);
@@ -34,7 +34,7 @@ const toolsShown = () => page.locator(".day-details:not(.routine-panel) .plan-ad
 const dayTile = (offset) => page.locator(".calendar-day:not(.other-month)").filter({ has: page.locator(".calendar-date", { hasText: new RegExp(`^${new Date(Date.now() + offset * 864e5).getDate()}$`) }) }).first();
 const pickDay = (offset) => dayTile(offset).click();
 const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem("settings")));
-const addPiece = async (id, where) => { await page.locator(`${where} .plan-add .piece-select`).click(); await page.locator(`${where} .plan-add .piece-menu button[value='${id}']`).evaluate((item) => item.click()); await sleep(150); };
+const addPiece = async (id, where) => { await page.locator(`${where} .plan-add .piece-select`).click(); await page.locator(`${where} .plan-add .piece-menu button[value='${id}']`).first().evaluate((item) => item.click()); await sleep(150); };
 
 // This week, and today
 check("opens on this week, with today's minutes on its tile", (await page.locator(".calendar-month").innerText()) === "This week" && (await page.locator(".calendar-day").count()) === 7 && (await page.locator(".calendar-day.today .calendar-minutes").innerText()) === "20 min");
@@ -61,7 +61,7 @@ check("Put back undoes it, and a day with no changes left isn't marked", (await 
 await page.locator(".day-details:not(.routine-panel) .plan-add .piece-select").click();
 const offered = await page.locator(".day-details:not(.routine-panel) .plan-add .piece-menu button[value]").evaluateAll((items) => items.map((item) => item.value));
 check("the add menu leaves out the pieces already planned", !offered.includes("hills-and-dales") && !offered.includes("twinkle-twinkle") && offered.includes("ode-to-joy"), offered.join());
-await page.locator(".day-details:not(.routine-panel) .plan-add .piece-menu button[value='ode-to-joy']").evaluate((item) => item.click()); await sleep(150);
+await page.locator(".day-details:not(.routine-panel) .plan-add .piece-menu button[value='ode-to-joy']").first().evaluate((item) => item.click()); await sleep(150);
 check("picking one adds it for this day only, at 10 minutes", (await cell("Ode to Joy").innerText()).includes("this day only") && (await target("Ode to Joy")) === "10 min");
 await cell("Ode to Joy").getByRole("button", { name: "More time for Ode to Joy" }).click(); await sleep(100);
 check("+ steps its minutes up by five", (await target("Ode to Joy")) === "15 min" && (await saved()).lastTargets["ode-to-joy"] === 15);

@@ -16,6 +16,12 @@ export const PLAY_ICON = svgIcon('<path d="M7 4v16l13-8z"/>');
 export const STOP_ICON = svgIcon('<rect x="6" y="6" width="12" height="12" rx="1"/>');
 export const CHART_ICON = svgIcon('<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 6-6"/>');
 export const PAUSE_ICON = svgIcon('<path d="M8 5v14M16 5v14"/>');
+// A violin, tilted as it's held: its body, corners at the waist, then the neck and the scroll.
+export const VIOLIN_ICON = svgIcon(
+  '<g transform="rotate(40 12 12)"><path d="M12 8C14.6 8 16 9 16 10.6C16 11.6 15.8 12.2 15.6 12.6C14.4 13.2 14.4 16 15.9 16.6C16.6 17.2 17 18.2 17 19.4C17 21.6 15 23 12 23C9 23 7 21.6 7 19.4C7 18.2 7.4 17.2 8.1 16.6C9.6 16 9.6 13.2 8.4 12.6C8.2 12.2 8 11.6 8 10.6C8 9 9.4 8 12 8Z" fill="currentColor" stroke="none"/><path d="M12 3.6V8"/><circle cx="12" cy="2.3" r="1.3" fill="currentColor" stroke="none"/></g>',
+);
+export const HEART_ICON = svgIcon('<path d="M12 20.5C5 15.5 3 12 3 8.8A4.8 4.8 0 0 1 12 6.6a4.8 4.8 0 0 1 9 2.2c0 3.2-2 6.7-9 11.7z"/>');
+export const MORE_ICON = svgIcon('<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.5"/>');
 export const DOWNLOAD_ICON = svgIcon('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>');
 export const RECORD_ICON = svgIcon('<circle cx="12" cy="12" r="6" fill="currentColor"/>');
 export const LANES_ICON = svgIcon('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18"/>');
@@ -47,6 +53,8 @@ export const FINGERS_ICON = svgIcon('<path d="M18 11V6a2 2 0 0 0-4 0M14 10V4a2 2
 export const SOLFEGE_ICON = svgIcon('<text x="12" y="16.5" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor" stroke="none">Do</text>');
 export const LETTERS_ICON = svgIcon('<text x="12" y="15.5" text-anchor="middle" font-size="9" font-weight="700" fill="currentColor" stroke="none">ABC</text>');
 export const QUIZ_ICON = svgIcon('<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/>');
+// A graduation cap, for Lessons.
+export const LESSONS_ICON = svgIcon('<path d="M22 9 12 4 2 9l10 5z"/><path d="M6 11v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5M22 9v6"/>');
 export const PANEL_ICON = svgIcon('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>');
 export const PENCIL_ICON = svgIcon('<path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>');
 

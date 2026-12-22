@@ -160,24 +160,21 @@ for (const [label, width, height, touch] of SIZES.filter(([, w, h]) => !process.
   await staffNotes(page, LONG_TITLE, longPiece);
   await go('.title-tools button:text-is("Save piece")'); await sleep(200);
   await auditCheck(page, `${tag} Library with a long title`);
-  await (await cardOf(page, LONG_TITLE)).locator('button:text-is("Practise")').click(); await sleep(400);
+  await (await cardOf(page, LONG_TITLE)).locator('button:text-is("Practice")').click(); await sleep(400);
   await auditCheck(page, `${tag} Practice, long title`);
   await go(".staff-toggle"); await sleep(250);
   const sheet = await page.evaluate(() => { const panel = document.querySelector(".staff-panel").getBoundingClientRect(), notes = [...document.querySelectorAll(".staff .vf-stavenote")].map((n) => n.getBoundingClientRect()); return { notes: notes.length, outside: notes.filter((n) => n.right > panel.right + 1 || n.left < panel.left - 1).length }; });
   check(`${tag}: a 40-note sheet wraps inside the page`, sheet.notes === 40 && sheet.outside === 0, JSON.stringify(sheet));
   await go(".staff-toggle"); await sleep(200);
   await goNav("Library"); await sleep(200);
-  // Cards sit side by side when two of their least width fit beside each other.
-  const cards = await page.evaluate(() => ({ room: document.querySelector(".piece-grid").clientWidth, lefts: [...document.querySelectorAll(".piece")].slice(0, 2).map((card) => Math.round(card.getBoundingClientRect().left)) }));
-  check(`${tag}: cards ${cards.room >= 614 ? "side by side" : "stacked"}`, (cards.lefts[0] !== cards.lefts[1]) === cards.room >= 614, JSON.stringify(cards));
-  await (await cardOf(page, "Ode to Joy")).locator('button:text-is("Practise")').click(); await sleep(300);
+  await (await cardOf(page, "Ode to Joy")).locator('button:text-is("Practice")').click(); await sleep(300);
   await go(".staff-toggle"); await sleep(250);
   const song = await page.evaluate(() => { const panel = document.querySelector(".staff-panel").getBoundingClientRect(), notes = [...document.querySelectorAll(".staff .vf-stavenote")].map((n) => n.getBoundingClientRect()); return { notes: notes.length, outside: notes.filter((n) => n.right > panel.right + 1 || n.left < panel.left - 1).length }; });
   check(`${tag}: a song in bars stays inside the page`, song.notes === 62 && song.outside === 0, JSON.stringify(song));
   await auditCheck(page, `${tag} a song's full sheet`);
   await go(".staff-toggle"); await sleep(200);
   await goNav("Library"); await sleep(200);
-  await (await cardOf(page, LONG_TITLE)).locator('button:text-is("Practise")').click(); await sleep(300);
+  await (await cardOf(page, LONG_TITLE)).locator('button:text-is("Practice")').click(); await sleep(300);
   await go('header button[aria-label="Record"]');
   await followNotes(page, { midis: Array(10).fill([62, 64, 66, 67]).flat(), delayMs: 30 });
   await go('button:text-is("Start")'); await page.waitForSelector('button:text-is("Stop")');

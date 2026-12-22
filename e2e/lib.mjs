@@ -132,17 +132,23 @@ export async function setRecord(page, on) {
 // The run's result, in the title row: its score, or the summary of a run that waited for each note.
 export const laneScore = (page) => page.locator(".lane-score").innerText();
 // Menu items only show on hover, so this clicks the piece's item directly, as a tap would.
-export const pickPiece = (page, id) => page.locator(`.piece-menu button[value="${id}"]`).evaluate((item) => item.click());
+export const pickPiece = (page, id) => page.locator(`.piece-menu button[value="${id}"]`).first().evaluate((item) => item.click());
 // Library shows one group at a time, picked in the sidebar under Library.
 export const showGroup = (page, name) => page.click(`.nav-sub .sub-item:has-text("${name}")`);
-// A piece's card in Library, from whichever group holds it.
+// A piece's other buttons in Library, PDF and the rest, opened with ••• if they aren't yet. press is a click, or a tap.
+export async function openMore(row, press = (locator) => locator.click()) {
+  const more = row.locator(".piece-more");
+  if ((await more.getAttribute("aria-expanded")) === "false") await press(more);
+  return row;
+}
+// A piece's line in Library, from whichever group holds it, its other buttons open.
 export async function cardOf(page, title) {
   const card = page.locator(".piece", { hasText: title }).first();
   for (const group of ["Scales", "Classic tunes", "My songs"]) {
     if (await card.count()) break;
     await showGroup(page, group);
   }
-  return card;
+  return openMore(card);
 }
 // The count-in, in the settings panel: − down to Off, then + up to the beats wanted, or left Off with 0.
 export async function setCountIn(page, beats) {

@@ -3,7 +3,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { wav, rest } from "./wav.mjs";
-import { answer, auditCheck, canvasHasColor, cardOf, check, nav, open, showGroup, OUT, pickPiece, progress, seed, sleep, setLanguage } from "./lib.mjs";
+import { answer, auditCheck, canvasHasColor, cardOf, check, nav, open, showGroup, OUT, pickPiece, progress, seed, sleep, setLanguage, openMore } from "./lib.mjs";
 
 const WAV = OUT + "pieces-silent.wav";
 wav(WAV, [rest(3)]);
@@ -43,8 +43,8 @@ function tools(page, press = (locator, options) => locator.click(options)) {
     save: page.locator('.title-tools button:text-is("Save piece")'),
     clear: (label = "Clear") => page.locator(`.title-tools button:text-is("${label}")`),
     back: () => press(page.locator(".add-piece .title-row .icon-only")),
-    pencil: (text) => row(text).getByRole("button", { name: "Edit", exact: true }),
-    trash: (text) => row(text).getByRole("button", { name: "Delete", exact: true }),
+    pencil: async (text) => (await openMore(row(text), press)).getByRole("button", { name: "Edit", exact: true }),
+    trash: async (text) => (await openMore(row(text), press)).getByRole("button", { name: "Delete", exact: true }),
     // A card's PDF button, from whichever group holds it.
     download: async (text) => (await cardOf(page, text)).getByRole("button", { name: "PDF", exact: true }),
     blank: () => page.locator(".editor-column.blank .editor-sheet").first(),
@@ -139,7 +139,7 @@ flow("Writing on the staff");
   const saved = (await t.stored()).at(-1);
   check("Save keeps the note, with a fingering", saved.title === "On the staff" && saved.notes[0].pitch === "D5" && saved.notes[0].finger !== undefined, JSON.stringify(saved.notes));
   check("then goes back to My songs, the staff and title blank", (await page.locator(".library h1").innerText()) === "My songs" && (await t.draft()).notes.length === 0 && (await t.draft()).title === "");
-  await t.row("On the staff").getByRole("button", { name: "Practise", exact: true }).click();
+  await t.row("On the staff").getByRole("button", { name: "Practice", exact: true }).click();
   await sleep(300);
   check("it opens in Practice", (await progress(page)) === "Note 1 of 1", await progress(page));
   notProblems(s);
@@ -259,7 +259,7 @@ flow("The question before anything is lost");
   const LONG = "An extremely long custom title that keeps going, Supercalifragilisticexpialidociousandthensome";
   const pieces = [custom("mine", "My tune", [note("D4", 1)]), custom("other", "Other tune", [note("D4", 1)]), custom("long", LONG, [note("D4", 1)])];
   await library(page, { pieces });
-  await t.trash("My tune").click();
+  await (await t.trash("My tune")).click();
   await t.modal.waitFor();
   check("the trash asks, naming the song", (await t.modal.innerText()).includes(`Delete "My tune"? This can't be undone.`));
   check("nothing is gone yet", (await t.stored()).length === 3);
@@ -277,22 +277,22 @@ flow("The question before anything is lost");
   await answer(page, "Cancel");
   await keeps("Cancel");
   check("the page scrolls again", (await page.evaluate(() => getComputedStyle(document.documentElement).overflow)) !== "hidden");
-  await t.trash("My tune").click(); await t.modal.waitFor();
+  await (await t.trash("My tune")).click(); await t.modal.waitFor();
   await page.keyboard.press("Escape"); await sleep(100);
   await keeps("Esc");
-  await t.trash("My tune").click(); await t.modal.waitFor();
+  await (await t.trash("My tune")).click(); await t.modal.waitFor();
   await page.keyboard.press("Enter"); await sleep(100);
   await keeps("a stray Enter");
-  await t.trash("My tune").click(); await t.modal.waitFor();
+  await (await t.trash("My tune")).click(); await t.modal.waitFor();
   await page.mouse.click(6, 6); await sleep(100);
   await keeps("a click outside");
 
-  await t.trash(LONG).click(); await t.modal.waitFor();
+  await (await t.trash(LONG)).click(); await t.modal.waitFor();
   const fits = await t.modal.locator("article").evaluate((article) => { const box = article.getBoundingClientRect(); return box.left >= 0 && box.right <= innerWidth && article.scrollWidth <= article.clientWidth; });
   check("a very long title stays inside the box", fits);
   await answer(page, "Cancel");
 
-  await t.trash("My tune").click(); await t.modal.waitFor();
+  await (await t.trash("My tune")).click(); await t.modal.waitFor();
   await answer(page, "Delete");
   check("Delete removes only that song", (await t.stored()).map((piece) => piece.id).join() === "other,long" && (await t.row("My tune").count()) === 0);
   await page.reload(); await page.waitForSelector("nav button"); await nav(page, "Library"); await showGroup(page, "My songs"); await sleep(200);
@@ -343,16 +343,16 @@ flow("Editing a saved song");
   const mine = custom("mine", "My tune", [note("D4", 2, { string: "D", finger: "0" }), note("A4", 1, { string: "D", finger: "4" }), note("B4", 1, { string: "A", finger: "1" })]);
   const other = custom("other", "Other tune", [{ pitch: "D4", string: "D", finger: "0" }]);
   const pieces = [mine, other];
-  const settings = { highlighted: ["mine"] };
+  const settings = { favorites: ["mine"] };
   const savedMine = async () => (await t.stored()).find((piece) => piece.id === "mine");
   await library(page, { pieces, settings });
   const buttonsOn = (text) => t.row(text).first().evaluate((row) => [...row.querySelectorAll(".card-button")].map((button) => button.textContent).join());
-  check("your own songs get Edit and Delete", (await buttonsOn("My tune")) === "Practise,PDF,Add track,Edit,Delete", await buttonsOn("My tune"));
+  check("your own songs get Edit and Delete", (await buttonsOn("My tune")) === "Practice,PDF,Add track,Edit,Delete", await buttonsOn("My tune"));
   await showGroup(page, "Classic tunes");
   check("built-in songs don't", !(await buttonsOn("Ode to Joy")).includes("Edit") && !(await buttonsOn("Ode to Joy")).includes("Delete"));
   await showGroup(page, "My songs");
 
-  await t.pencil("My tune").click(); await sleep(150);
+  await (await t.pencil("My tune")).click(); await sleep(150);
   check("Edit opens Add piece, saying Edit piece", (await t.heading()) === "Edit piece", await t.heading());
   check("the title, notes and lengths come along", (await t.title.inputValue()) === "My tune" && (await t.names()) === "Ré,Lá,Si" && (await t.beats()) === "2,1,1", `${await t.names()} ${await t.beats()}`);
   await page.screenshot({ path: OUT + "pieces-editing.png" });
@@ -362,7 +362,7 @@ flow("Editing a saved song");
   check("and leaves a blank staff", (await t.heading()) === "Add piece" && (await t.names()) === "" && (await t.title.inputValue()) === "");
   await t.back(); await sleep(150);
 
-  await t.pencil("My tune").click(); await sleep(150);
+  await (await t.pencil("My tune")).click(); await sleep(150);
   await t.title.fill("My better tune");
   await t.pick(0); await t.beatsButton("1").click();
   await t.pick(2); await t.tool("♯ Sharp").click(); await sleep(100);
@@ -372,20 +372,20 @@ flow("Editing a saved song");
   check("a note left alone keeps a hand-set finger", changed.notes[1].finger === "4" && changed.notes[1].string === "D", JSON.stringify(changed.notes[1]));
   check("a note given a new pitch gets a fresh fingering", changed.notes[2].pitch === "B#4" && changed.notes[2].finger !== "1" && changed.notes[2].finger !== undefined, JSON.stringify(changed.notes[2]));
   check("the staff goes back to adding", (await t.draft()).editingId === undefined && (await t.draft()).notes.length === 0);
-  check("the highlight stays with the song", await t.row("My better tune").evaluate((card) => card.classList.contains("highlighted")));
+  check("it stays a favorite", (await t.row("My better tune").locator(".favorite").getAttribute("aria-pressed")) === "true");
 
-  await t.row("My better tune").getByRole("button", { name: "Practise", exact: true }).click(); await sleep(300);
+  await t.row("My better tune").getByRole("button", { name: "Practice", exact: true }).click(); await sleep(300);
   check("Practice gets the changes", (await progress(page)) === "Note 1 of 3" && (await page.locator(".practice-title h1").innerText()) === "My better tune", await progress(page));
   await nav(page, "Library"); await sleep(200);
 
-  await t.pencil("My better tune").click(); await sleep(150);
+  await (await t.pencil("My better tune")).click(); await sleep(150);
   await t.title.fill("After a reload");
   await page.reload(); await page.waitForSelector("nav button"); await nav(page, "Library"); await page.click('.library button[aria-label="Add piece"]'); await sleep(200);
   check("a reload stays in the edit", (await t.heading()) === "Edit piece" && (await t.title.inputValue()) === "After a reload");
   await t.save.click(); await sleep(150);
   check("so saving doesn't make a copy", (await t.stored()).length === 2 && (await savedMine()).title === "After a reload", JSON.stringify((await t.stored()).map((piece) => piece.title)));
 
-  await t.pencil("After a reload").click(); await sleep(150);
+  await (await t.pencil("After a reload")).click(); await sleep(150);
   await t.title.fill("Changed my mind");
   await t.clear("Cancel").click(); await t.modal.waitFor();
   check("Cancel with changes asks", (await t.modal.innerText()).includes("Discard your changes"));
@@ -397,20 +397,20 @@ flow("Editing a saved song");
 
   await t.title.fill("My draft");
   await t.back(); await sleep(150);
-  await t.pencil("After a reload").click(); await t.modal.waitFor();
+  await (await t.pencil("After a reload")).click(); await t.modal.waitFor();
   check("Edit asks before replacing a draft", (await t.modal.innerText()).includes("Replace what's on the staff"));
   await answer(page, "Cancel");
   check("Cancel keeps the draft", (await t.draft()).title === "My draft" && (await page.locator(".library").count()) === 1);
-  await t.pencil("After a reload").click(); await t.modal.waitFor();
+  await (await t.pencil("After a reload")).click(); await t.modal.waitFor();
   await answer(page, "Replace"); await sleep(150);
   check("Replace loads the song", (await t.heading()) === "Edit piece" && (await t.title.inputValue()) === "After a reload");
 
   await t.back(); await sleep(150);
-  await t.pencil("Other tune").click(); await sleep(150);
+  await (await t.pencil("Other tune")).click(); await sleep(150);
   check("an unchanged edit moves to another song without asking", !(await t.open()) && (await t.title.inputValue()) === "Other tune");
   check("a note with no written length opens as 1 beat", (await t.beats()) === "1");
   await t.back(); await sleep(150);
-  await t.trash("Other tune").click(); await t.modal.waitFor();
+  await (await t.trash("Other tune")).click(); await t.modal.waitFor();
   await answer(page, "Delete");
   check("deleting the song being edited clears the staff", (await t.draft()).editingId === undefined && (await t.draft()).notes.length === 0 && (await t.stored()).length === 1);
   await page.reload(); await page.waitForSelector("nav button"); await nav(page, "Library"); await page.click('.library button[aria-label="Add piece"]'); await sleep(200);
@@ -535,12 +535,13 @@ flow("The sheet in Practice: bars, and labels that stay with their line");
   await s.close();
 }
 
-flow("The buttons on a card");
+flow("The buttons on a line");
 const cardSizes = async (page, t, label) => {
   const pieces = [custom("mine", "My tune", [note("D4", 1, { finger: "0" })])];
-  await library(page, { pieces, settings: { highlighted: ["mine"] } });
+  await library(page, { pieces, settings: { favorites: ["mine"] } });
+  await openMore(t.row("My tune"), (locator) => t.press(locator));
   const buttons = await t.row("My tune").evaluate((row) => [...row.querySelectorAll(".card-button")].map((control) => ({ text: control.textContent, tall: control.getBoundingClientRect().height })));
-  check(`${label}: five buttons, each with its word`, buttons.map(({ text }) => text).join() === "Practise,PDF,Add track,Edit,Delete", buttons.map(({ text }) => text).join());
+  check(`${label}: five buttons, each with its word`, buttons.map(({ text }) => text).join() === "Practice,PDF,Add track,Edit,Delete", buttons.map(({ text }) => text).join());
   check(`${label}: each tall enough to tap`, buttons.every(({ tall }) => tall >= 38), buttons.map(({ tall }) => tall).join());
   const answers = await t.row("My tune").evaluate((row) => [...row.querySelectorAll(".card-button")].every((control) => {
     control.scrollIntoView({ block: "center" });
@@ -550,12 +551,12 @@ const cardSizes = async (page, t, label) => {
     return [[box.left + 4, middleY], [box.right - 4, middleY], [middleX, box.top + 4], [middleX, box.bottom - 4]].every(([x, y]) => control.contains(document.elementFromPoint(x, y)));
   }));
   check(`${label}: the whole tap area answers`, answers);
-  await auditCheck(page, `${label}: Library cards`, ".library");
+  await auditCheck(page, `${label}: Library lines`, ".library");
 };
 {
   const s = await open(WAV);
   await cardSizes(s.page, tools(s.page), "Mouse");
-  await s.page.locator(".piece-grid").screenshot({ path: OUT + "pieces-cards-mouse.png" });
+  await s.page.locator(".piece-list").screenshot({ path: OUT + "pieces-cards-mouse.png" });
   notProblems(s);
   await s.close();
 }
@@ -566,7 +567,7 @@ for (const [label, width, height] of [["iPhone size", 393, 852], ["Small phone",
   const { page } = s;
   const t = tools(page, (locator) => locator.tap());
   await cardSizes(page, t, label);
-  await page.locator(".piece-grid").screenshot({ path: `${OUT}pieces-cards-${width}.png` });
+  await page.locator(".piece-list").screenshot({ path: `${OUT}pieces-cards-${width}.png` });
 
   await editor(page, { pieces: [custom("mine", "My tune", [note("D4", 1, { finger: "0" })])] });
   await t.title.fill("By touch");
@@ -597,15 +598,15 @@ for (const [label, width, height] of [["iPhone size", 393, 852], ["Small phone",
   await t.save.scrollIntoViewIfNeeded();
   await t.save.tap(); await sleep(150);
   check(`${label}: it saves, back on My songs`, (await t.stored()).length === 2 && (await t.row("By touch").count()) === 1);
-  await t.trash("By touch").tap(); await t.modal.waitFor();
+  await (await t.trash("By touch")).tap(); await t.modal.waitFor();
   await auditCheck(page, `${label}: the question`, "dialog[open]");
   await page.screenshot({ path: `${OUT}pieces-question-${width}.png` });
   await page.touchscreen.tap(4, 4); await sleep(150);
   check(`${label}: a tap outside keeps the song`, (await t.stored()).length === 2 && (await t.closed()));
-  await t.trash("By touch").tap(); await t.modal.waitFor();
+  await (await t.trash("By touch")).tap(); await t.modal.waitFor();
   await t.say("Delete");
   check(`${label}: and Delete removes it`, (await t.stored()).length === 1);
-  await t.pencil("My tune").tap(); await sleep(250);
+  await (await t.pencil("My tune")).tap(); await sleep(250);
   check(`${label}: Edit opens Add piece`, (await t.heading()) === "Edit piece");
   await auditCheck(page, `${label}: editing`);
   notProblems(s);

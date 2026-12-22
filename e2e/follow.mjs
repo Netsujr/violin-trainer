@@ -100,7 +100,7 @@ await stop(page); await sleep(200);
 
 await freshPractice(page, 90);
 await nav(page, "Library"); await sleep(150);
-await (await cardOf(page, "Hot Cross Buns")).locator('button:text-is("Practise")').click(); await sleep(300);
+await (await cardOf(page, "Hot Cross Buns")).locator('button:text-is("Practice")').click(); await sleep(300);
 await followNotes(page, { midis: BUNS });
 await begin(page); await waitForText(page, "All", 60000); await sleep(150);
 const buns = await laneScore(page);

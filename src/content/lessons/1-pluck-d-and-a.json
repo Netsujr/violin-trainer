@@ -1,0 +1,11 @@
+{
+  "id": "lesson-pluck-d-a",
+  "title": "Pluck D and A",
+  "subtitle": "Open D and A strings",
+  "source": "song",
+  "notes": [
+    {"pitch": "D4"}, {"pitch": "A4"}, {"pitch": "D4"}, {"pitch": "A4"},
+    {"pitch": "D4"}, {"pitch": "A4"}, {"pitch": "D4"}, {"pitch": "A4"},
+    {"pitch": "D4"}, {"pitch": "A4"}, {"pitch": "D4"}, {"pitch": "A4"}
+  ]
+}

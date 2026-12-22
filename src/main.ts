@@ -13,6 +13,7 @@ import "./styles/calendar.css";
 import "./styles/progress.css";
 import "./styles/quiz.css";
 import "./styles/settings.css";
+import "./styles/lessons.css";
 import { sharedMetronome } from "./audio/metronome";
 import { sharedAudioContext } from "./audio/reference";
 import { setLanguage, t, type Language } from "./i18n";
@@ -20,6 +21,7 @@ import { getSettings, saveSettings } from "./storage";
 import { h, type Screen } from "./ui/dom";
 import { addPieceScreen } from "./ui/addPiece";
 import { libraryScreen } from "./ui/library";
+import { lessonsScreen } from "./ui/lessons";
 import { listenScreen } from "./ui/listen";
 import { calendarScreen } from "./ui/calendar";
 import { orchestraScreen } from "./ui/orchestra";
@@ -29,15 +31,15 @@ import { quizScreen } from "./ui/quiz";
 import { createMetronomeButton } from "./ui/practice/options";
 import { createRecordToggle } from "./ui/runControls";
 import { settingsScreen } from "./ui/settings";
-import { BOOK_ICON, CALENDAR_ICON, GEAR_ICON, MIC_ICON, MUSIC_ICON, ORCHESTRA_ICON, PANEL_ICON, QUIZ_ICON } from "./ui/toggles";
+import { BOOK_ICON, CALENDAR_ICON, GEAR_ICON, LESSONS_ICON, MIC_ICON, MUSIC_ICON, ORCHESTRA_ICON, PANEL_ICON, QUIZ_ICON } from "./ui/toggles";
 
-const SCREEN_NAMES = ["Listen", "Practice", "Orchestra", "Library", "Calendar", "Quiz"] as const;
+const SCREEN_NAMES = ["Listen", "Practice", "Orchestra", "Library", "Calendar", "Quiz", "Lessons"] as const;
 // Settings sits at the bottom of the sidebar, apart from the screens. Progress and Add piece aren't in the menu:
 // Progress opens from a Library group, for that group, or from Listen, for its scored modes, and Add piece from
 // Library, under which both show.
 type MenuName = (typeof SCREEN_NAMES)[number] | "Settings";
 type ScreenName = MenuName | "Progress" | "AddPiece";
-const NAV_ICONS = { Listen: MIC_ICON, Practice: MUSIC_ICON, Orchestra: ORCHESTRA_ICON, Library: BOOK_ICON, Calendar: CALENDAR_ICON, Quiz: QUIZ_ICON, Settings: GEAR_ICON };
+const NAV_ICONS = { Listen: MIC_ICON, Practice: MUSIC_ICON, Orchestra: ORCHESTRA_ICON, Library: BOOK_ICON, Calendar: CALENDAR_ICON, Quiz: QUIZ_ICON, Lessons: LESSONS_ICON, Settings: GEAR_ICON };
 const LANGUAGES: [Language, string][] = [
   ["en", "EN"],
   ["pt", "PT"],
@@ -71,6 +73,7 @@ function build(name: ScreenName, id?: string, aligning = false) {
   if (name === "AddPiece") return addPieceScreen(() => show("Library", "customSongs"));
   if (name === "Settings") return settingsScreen();
   if (name === "Quiz") return quizScreen();
+  if (name === "Lessons") return lessonsScreen();
   if (name === "Orchestra") return orchestraScreen();
   return calendarScreen();
 }

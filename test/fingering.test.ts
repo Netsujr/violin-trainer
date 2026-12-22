@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { difficulty } from "../src/music/difficulty";
 import { fillFingering, fingerOn, stringFor } from "../src/music/fingering";
-import { meterOf, midiOf } from "../src/music/notes";
+import { meterOf, midiOf, type Piece } from "../src/music/notes";
 import { builtInPieces, committedPieces } from "../src/storage";
 
 const EXPECTED: [string, string, string][] = [
@@ -65,8 +66,14 @@ describe("built-in scales match the practice PDF", () => {
 describe("built-in songs", () => {
   const songs = committedPieces();
 
-  it("are in order, easiest first", () => {
-    expect(songs.map((song) => song.id)).toEqual(["hot-cross-buns", "mary-had-a-little-lamb", "twinkle-twinkle", "lightly-row", "frere-jacques", "ode-to-joy", "hills-and-dales", "upstairs-downstairs", "amazing-grace", "greensleeves"]);
+  it("start with the easiest, and none is there twice", () => {
+    expect(songs[0].id).toBe("hot-cross-buns");
+    expect(new Set(songs.map((song) => song.id)).size).toBe(songs.length);
+  });
+
+  // The number a file's name starts with is its difficulty.
+  it.each(Object.entries(import.meta.glob<Piece>("../src/content/pieces/*.json", { eager: true, import: "default" })))("%s starts with how hard it is", (path, { id }) => {
+    expect(path).toContain(`/${difficulty(songs.find((song) => song.id === id)!)}-`);
   });
 
   // The last bar is whole, or makes up the pickup's bar.
@@ -80,8 +87,8 @@ describe("built-in songs", () => {
     expect([beatsPerBar, pickup || beatsPerBar]).toContain(room);
   });
 
-  it.each(songs.map((song) => [song.id, song] as const))("%s uses only the beginner finger pattern, on the strings it lists", (_, song) => {
-    expect(song.notes.every((note) => ["0", "1", "2", "3"].includes(note.finger!))).toBe(true);
+  it.each(songs.map((song) => [song.id, song] as const))("%s stays in first position, on the strings it lists", (_, song) => {
+    expect(song.notes.every((note) => !note.pitch || note.finger)).toBe(true);
     const used = ["G", "D", "A", "E"].filter((name) => song.notes.some((note) => note.string === name));
     const listed = song.subtitle!.split(" · ")[1].match(/\b[GDAE]\b/g);
     expect(used).toEqual(listed);

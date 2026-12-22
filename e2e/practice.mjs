@@ -187,7 +187,7 @@ wav(OUT + "longbow.wav", [note(62, 4)]);
   await s.page.reload();
   await s.page.waitForSelector("nav button");
   await nav(s.page, "Library");
-  await (await cardOf(s.page, "Repeat")).locator('button:text-is("Practise")').click();
+  await (await cardOf(s.page, "Repeat")).locator('button:text-is("Practice")').click();
   await start(s.page);
   // Past the first beat, where the first note's hit lands.
   await sleep(1800);
@@ -205,7 +205,7 @@ wav(OUT + "bowed.wav", [note(62, 1), rest(0.15), note(62, 1), rest(0.15), note(6
   await s.page.reload();
   await s.page.waitForSelector("nav button");
   await nav(s.page, "Library");
-  await (await cardOf(s.page, "Repeat")).locator('button:text-is("Practise")').click();
+  await (await cardOf(s.page, "Repeat")).locator('button:text-is("Practice")').click();
   await start(s.page);
   await sleep(8000);
   check("a fresh bow stroke clears the repeated note", (await progress(s.page)) === "All 3 notes done", await progress(s.page));
