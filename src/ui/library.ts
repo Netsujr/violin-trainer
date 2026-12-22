@@ -1,12 +1,13 @@
 import { playNotes } from "../audio/reference";
 import { localTitle, t } from "../i18n";
-import { difficulty, levelOf } from "../music/difficulty";
+import { difficulty } from "../music/difficulty";
 import { countNotes, meterOf, type Piece } from "../music/notes";
 import { dayKey } from "../practice/calendar";
 import { allPieces, deletePiece, getSettings, isFavorite, isScale, libraryShelves, loadDraft, loadLog, saveDraft, toggleFavorite } from "../storage";
 import { draftOf, hasUnsavedWork } from "./addPiece";
 import { confirmAction } from "./confirm";
 import { h, type Screen } from "./dom";
+import { gauge } from "./gauge";
 import { createCardTracks } from "./libraryTracks";
 import { shortDay, type GroupKey } from "./progress";
 import { beatMs } from "./practice/timing";
@@ -38,12 +39,6 @@ export function libraryGroups(current: () => GroupKey, pick: (key: GroupKey) => 
   show();
   return { element, show };
 }
-
-// How hard a piece is, as a line: longer the harder it is, in five shades from green to red.
-const gauge = (piece: Piece) => {
-  const level = levelOf(piece);
-  return h("span", { className: `gauge level-${level}`, role: "img", ariaLabel: t.difficultyLevel(level) });
-};
 
 type Actions = {
   practise: (pieceId: string) => void;

@@ -171,3 +171,35 @@ await s.close();
   check("no page errors", s.problems.length === 0, s.problems.join(" | "));
   await s.close();
 }
+
+// A suggested routine: nothing saved until it's used, then the next piece offered once the main one is ready
+{
+  const s = await open(OUT + "calendar-silent.wav");
+  const { page } = s;
+  await seed(page, { settings: { routines: [], dayChanges: {} }, log: [] });
+  await nav(page, "Calendar"); await sleep(300);
+  await page.locator(ROUTINE).getByRole("button", { name: "Suggest a routine" }).click();
+  const ideas = page.locator(`${ROUTINE} .routine-idea`);
+  const routines = () => page.evaluate(() => JSON.parse(localStorage.getItem("settings")).routines);
+  check("suggests a scale and three pieces for 25 minutes, saving nothing", (await ideas.count()) === 4 && (await routines()).length === 0);
+  const main = ideas.nth(1).locator(".plan-name");
+  const before = await main.innerText();
+  await ideas.nth(1).getByRole("button", { name: "Swap" }).click();
+  check("Swap brings another main piece", (await main.innerText()) !== before);
+  await page.locator(ROUTINE).getByRole("button", { name: "10", exact: true }).click();
+  check("10 minutes has only the scale and the main piece", (await ideas.count()) === 2);
+  const name = await main.innerText();
+  await page.locator(ROUTINE).getByRole("button", { name: "Use this routine" }).click(); await sleep(200);
+  const saved = await routines();
+  check("using it makes it the routine, Monday to Friday", (await page.locator(`${ROUTINE} .routine-item`, { hasText: name }).count()) === 1 && saved[0].items.every((item) => item.days.join() === "true,true,true,true,true,false,false"));
+  const { pieceId } = saved[0].items.find((item) => item.part === "main");
+  const good = { passes: 1, notesHit: 500, notesSkipped: 0, score: 95 };
+  await seed(page, { settings: { routines: saved, dayChanges: {} }, log: [run("a", pieceId, name, 9, 5, good), run("b", pieceId, name, 9, 5, { ...good, startedAt: new Date(Date.now() - 864e5).toISOString() })] });
+  await nav(page, "Calendar"); await sleep(300);
+  const offer = page.locator(`${ROUTINE} .next-piece`);
+  check("after 90% on 2 days the next piece is offered", (await offer.innerText()).includes(`${name} is ready.`));
+  await offer.getByRole("button", { name: "Move on" }).click(); await sleep(200);
+  check("moving on changes the main piece", (await routines()).at(-1).items.find((item) => item.part === "main").pieceId !== pieceId && (await offer.count()) === 0);
+  check("no page errors", s.problems.length === 0, s.problems.join(" | "));
+  await s.close();
+}

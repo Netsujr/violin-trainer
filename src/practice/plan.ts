@@ -1,8 +1,11 @@
+import type { Part } from "./suggest";
+
 // What's planned for a day comes from one routine, the pieces practised each week, with their minutes and their days,
 // and from changes made to single days. A piece with no minutes is done once it's practised at all.
 export type PlannedPiece = { pieceId: string; minutes?: number };
-// days: the weekdays it's practised on, Monday first.
-export type RoutinePiece = PlannedPiece & { days: boolean[] };
+// days: the weekdays it's practised on, Monday first. part: what a suggested routine has it for. keptAfter: the days its
+// main piece had been played well on when the player chose to keep it rather than move on.
+export type RoutinePiece = PlannedPiece & { days: boolean[]; part?: Part; keptAfter?: number };
 // The routine from a day on, until the next one starts, so a past day keeps the plan it had.
 export type Routine = { from: string; items: RoutinePiece[] };
 // One day's changes: pieces added for just that day, and routine pieces skipped on it.

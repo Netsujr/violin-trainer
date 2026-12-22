@@ -48,7 +48,8 @@ export function finishesStep(step: LessonStep, entry: LogEntry, piece?: Piece) {
   return step.tool === "practice" && entry.pieceId === step.pieceId && wholeRun(entry, piece);
 }
 
-const wholeRun = (entry: LogEntry, piece?: Piece) => Boolean(piece) && entry.notesHit + entry.notesSkipped >= piece!.notes.filter((note) => note.pitch).length;
+// Whether a run went through every note of its piece.
+export const wholeRun = (entry: LogEntry, piece?: Piece) => Boolean(piece) && entry.notesHit + entry.notesSkipped >= piece!.notes.filter((note) => note.pitch).length;
 
 // A step is ticked for the day it was done. A how-to card, once read, stays ticked.
 export const isDone = (step: LessonStep, doneOn: Record<string, string>, today: string) => doneOn[step.id] === today || (step.tool === "howTo" && step.id in doneOn);

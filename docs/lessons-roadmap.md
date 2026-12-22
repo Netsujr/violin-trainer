@@ -99,7 +99,13 @@ To build along the way:
 - **Repeat the week slower**: not there by day 7, the same week 10 BPM slower. After two repeats, move on anyway.
 - **Lessons in the Calendar**: the week's piece and scale put into the routine, if the player wants.
 
-### 5. Free songs: done
+### 5. Suggested routine: a playing check
+
+The Calendar's Suggest a routine finds the player's level from past scores: the hardest piece played whole at 90% or
+better. Someone with no scores starts from the easiest pieces. To build: a check of a few minutes for them, a short tune
+at a time, harder after 90% and easier below it, ending on their level. The mock-up is the "Suggested routine flow" page.
+
+### 6. Free songs: done
 
 The Library now has 100 classic tunes, sorted by difficulty, for weeks 3 on. The rule for adding one: its tune is in the public
 domain, its notes don't come from a modern book such as Colledge or Suzuki, and the app's own violin plays it. They can use

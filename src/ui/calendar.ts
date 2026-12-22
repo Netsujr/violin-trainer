@@ -4,6 +4,7 @@ import { planOn } from "../practice/plan";
 import { allPieces, getSettings, loadLog } from "../storage";
 import { createDayPanel } from "./calendarDay";
 import { routineSection } from "./calendarRoutine";
+import { suggestPanel } from "./calendarSuggest";
 import { h, type Screen } from "./dom";
 
 const chevron = (path: string) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`;
@@ -27,7 +28,18 @@ export function calendarScreen(): Screen {
   const day = createDayPanel({ entries, pieces, onChange: () => rerender() });
   const routine = h("section", { className: "day-details routine-panel" });
   const renderDay = () => day.render(selected, today);
-  const renderRoutine = () => routine.replaceChildren(...routineSection(pieces, today, () => rerender()));
+  const renderRoutine = () => routine.replaceChildren(...routineSection(pieces, today, () => rerender(), suggest));
+  // A suggested routine opens in the routine's place, and stays there while days are picked, until it's used or cancelled.
+  let suggesting = false;
+  function suggest() {
+    suggesting = true;
+    routine.replaceChildren(
+      ...suggestPanel(pieces, today, () => {
+        suggesting = false;
+        rerender();
+      }),
+    );
+  }
   const previous = h("button", { type: "button", className: "ghost-button icon-only", innerHTML: chevron("m15 18-6-6 6-6"), onclick: () => move(-1) });
   const next = h("button", { type: "button", className: "ghost-button icon-only", innerHTML: chevron("m9 18 6-6-6-6"), onclick: () => move(1) });
   const monthButton = h("button", {
@@ -122,7 +134,7 @@ export function calendarScreen(): Screen {
 
   function rerender() {
     renderMonth();
-    renderRoutine();
+    if (!suggesting) renderRoutine();
     renderDay();
   }
 
