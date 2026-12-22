@@ -3,6 +3,7 @@ import { dayKey, minutesByDay, monthGrid, piecesOn, planDone } from "../practice
 import { planOn } from "../practice/plan";
 import { getSettings, loadLog } from "../storage";
 import { createDayPanel } from "./calendarDay";
+import { lockMinutes } from "./calendarPlan";
 import { routineSection } from "./calendarRoutine";
 import { suggestPanel } from "./calendarSuggest";
 import { h, type Screen } from "./dom";
@@ -24,6 +25,7 @@ export function calendarScreen(): Screen {
   let shown = new Date();
   let selected = today;
   let monthOpen = false;
+  lockMinutes();
 
   const title = h("h1", { className: "calendar-month" });
   const grid = h("div", { className: "calendar-grid", role: "grid" });
@@ -32,15 +34,14 @@ export function calendarScreen(): Screen {
   const renderDay = () => day.render(selected, today);
   const renderRoutine = () => routine.replaceChildren(...routineSection(pieces, today, () => rerender(), suggest));
   // A suggested routine opens in the routine's place, and stays there while days are picked, until it's used or cancelled.
-  let suggesting = false;
+  let suggested: ReturnType<typeof suggestPanel> | null = null;
   function suggest() {
-    suggesting = true;
-    routine.replaceChildren(
-      ...suggestPanel(today, () => {
-        suggesting = false;
-        rerender();
-      }),
-    );
+    suggested = suggestPanel(today, () => rerender(), () => {
+      suggested = null;
+      lockMinutes();
+      rerender();
+    });
+    routine.replaceChildren(...suggested.elements);
   }
   const previous = h("button", { type: "button", className: "ghost-button icon-only", innerHTML: chevron("m15 18-6-6 6-6"), onclick: () => move(-1) });
   const next = h("button", { type: "button", className: "ghost-button icon-only", innerHTML: chevron("m9 18 6-6-6-6"), onclick: () => move(1) });
@@ -136,7 +137,8 @@ export function calendarScreen(): Screen {
 
   function rerender() {
     renderMonth();
-    if (!suggesting) renderRoutine();
+    if (suggested) suggested.render();
+    else renderRoutine();
     renderDay();
     refreshTodayPlan();
   }

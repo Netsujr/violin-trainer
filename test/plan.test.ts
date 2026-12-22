@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { planOn, plansFromDays, routineFrom, stepMinutes, weekday, type Plans } from "../src/practice/plan";
+import { planOn, plansFromDays, routineFrom, setDayMinutes, stepMinutes, weekday, type Plans } from "../src/practice/plan";
 
 // Monday 21 December 2026 to Sunday 27th.
 const MON = "2026-12-21", TUE = "2026-12-22", WED = "2026-12-23", SUN = "2026-12-27";
@@ -25,10 +25,20 @@ describe("the routine", () => {
     expect(planOn({ ...plans(), routines: [] }, WED)).toEqual([]);
   });
 
-  it("changes one day: skips a routine piece, adds one, and an added piece takes the place of the routine's", () => {
+  it("changes one day: skips a routine piece, adds one, and a routine piece keeps its place with the day's own minutes", () => {
     const changed = { ...plans(), dayChanges: { [WED]: { skipped: ["minuet"], added: [{ pieceId: "ode" }, { pieceId: "scale", minutes: 30 }] } } };
-    expect(planOn(changed, WED)).toEqual([{ pieceId: "ode" }, { pieceId: "scale", minutes: 30 }]);
+    expect(planOn(changed, WED)).toEqual([{ pieceId: "scale", minutes: 30 }, { pieceId: "ode" }]);
     expect(planOn(changed, "2026-12-30").map((piece) => piece.pieceId)).toEqual(["scale", "minuet"]);
+  });
+
+  it("sets a piece's minutes for one day, and follows the routine again once they're the usual ones", () => {
+    const changed = plans();
+    setDayMinutes(changed, WED, "scale", 15);
+    setDayMinutes(changed, WED, "scale", 20);
+    expect(planOn(changed, WED)).toEqual([{ pieceId: "scale", minutes: 20 }, { pieceId: "minuet", minutes: 20 }]);
+    expect(planOn(changed, "2026-12-30")[0].minutes).toBe(10);
+    setDayMinutes(changed, WED, "scale", 10);
+    expect(changed.dayChanges).toEqual({});
   });
 
   it("changes from today on: today's own version, or a copy of the one running, leaving the past as it was", () => {

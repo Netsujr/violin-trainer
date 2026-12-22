@@ -14,7 +14,7 @@ const FALLBACK_SCALE = "d-major-1oct";
 // What a piece is in a suggested routine for: the main piece is a step above the player's level, the easier one at it.
 export type Part = "scale" | "main" | "easier" | "old";
 export type Reason =
-  | { why: "inKey" | "goodScale" | "stepUp" | "hardest" | "atLevel" | "easyStart" | "favorite" | "warmUp" }
+  | { why: "inKey" | "goodScale" | "stepUp" | "hardest" | "atLevel" | "easyStart" | "favorite" | "warmUp" | "picked" }
   | { why: "started"; score: number }
   | { why: "playedWell"; day: string };
 export type Suggestion = { part: Part; piece: Piece; minutes: number; reason: Reason };
@@ -96,16 +96,17 @@ function scaleFor(main: Piece, pieces: Piece[]) {
   return { scale: inKey ?? pieces.find((piece) => piece.id === FALLBACK_SCALE)!, inKey: Boolean(inKey) };
 }
 
-// A day's practice for the player's level. swaps is how many times each part has been changed for the next in line.
-export function suggestRoutine(pieces: Piece[], log: LogEntry[], favorites: string[], minutes: DayMinutes, swaps: Partial<Record<Part, number>> = {}): Suggestion[] {
+// A day's practice for the player's level. picks are the pieces the player chose for a part in place of the one suggested,
+// by id. The other parts stay as they were, unless one had the piece just chosen.
+export function suggestRoutine(pieces: Piece[], log: LogEntry[], favorites: string[], minutes: DayMinutes, picks: Partial<Record<Part, string>> = {}): Suggestion[] {
   const rated = rate(pieces, log);
   const { level } = levelOf(rated);
+  const chosen = Object.values(picks);
   const taken: Rated[] = [];
   const pick = (part: Part, candidates: Rated[]) => {
-    const free = candidates.filter((candidate) => !taken.includes(candidate));
-    const picked = free[(swaps[part] ?? 0) % free.length];
-    if (picked) taken.push(picked);
-    return picked;
+    const suggested = candidates.find((candidate) => !taken.includes(candidate) && !chosen.includes(candidate.piece.id));
+    if (suggested) taken.push(suggested);
+    return rated.find(({ piece }) => piece.id === picks[part]) ?? suggested;
   };
   const nearest = (to: number) => rated.toSorted((a, b) => Math.abs(a.level - to) - Math.abs(b.level - to));
 
@@ -124,7 +125,7 @@ export function suggestRoutine(pieces: Piece[], log: LogEntry[], favorites: stri
     ...(easier ? [{ part: "easier" as const, piece: easier.piece, reason: { why: level ? ("atLevel" as const) : ("easyStart" as const) } }] : []),
     ...(old ? [{ part: "old" as const, piece: old.piece, reason: playedWell(old) ? { why: "playedWell" as const, day: old.lastDay } : { why: favorites.includes(old.piece.id) ? ("favorite" as const) : ("warmUp" as const) } }] : []),
   ];
-  return parts.flatMap((part) => (SPLIT[minutes][part.part] ? [{ ...part, minutes: SPLIT[minutes][part.part]! }] : []));
+  return parts.flatMap((part) => (SPLIT[minutes][part.part] ? [{ ...part, ...(picks[part.part] && { reason: { why: "picked" as const } }), minutes: SPLIT[minutes][part.part]! }] : []));
 }
 
 // The next main piece, once the routine's has been played well on enough days, or on another since the player kept it.

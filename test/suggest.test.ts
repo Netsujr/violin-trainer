@@ -19,7 +19,7 @@ function run(piece: Piece, score: number, day: number, notes = piece.notes.filte
 }
 
 const history = [run(at(1), 97, 1), run(at(2), 95, 5), run(at(3), 92, 10), run(at(4), 82, 12)];
-const byPart = (log: LogEntry[], swaps = {}) => Object.fromEntries(suggestRoutine(pieces, log, [], 25, swaps).map((suggestion) => [suggestion.part, suggestion]));
+const byPart = (log: LogEntry[], picks = {}) => Object.fromEntries(suggestRoutine(pieces, log, [], 25, picks).map((suggestion) => [suggestion.part, suggestion]));
 
 describe("the player's level", () => {
   it("is the hardest piece played whole at 90% or better", () => {
@@ -52,11 +52,17 @@ describe("a suggested routine", () => {
     expect(minutes(10)).toHaveLength(2);
   });
 
-  it("starts from the easiest with no history, and Swap always brings another piece", () => {
-    const first = byPart([]), swapped = byPart([], { main: 1 });
-    expect(difficulty(first.main.piece)).toBe(1);
-    expect(swapped.main.piece).not.toBe(first.main.piece);
-    expect(new Set(Object.values(swapped).map(({ piece }) => piece.id)).size).toBe(4);
+  it("starts from the easiest with no history", () => {
+    expect(difficulty(byPart([]).main.piece)).toBe(1);
+  });
+
+  it("has the piece chosen with Swap, the others staying as they were, and never the same piece twice", () => {
+    const first = byPart([]), swapped = byPart([], { main: at(6).id });
+    expect(swapped.main).toMatchObject({ piece: at(6), reason: { why: "picked" } });
+    expect([swapped.easier.piece, swapped.old.piece]).toEqual([first.easier.piece, first.old.piece]);
+    const taken = byPart([], { main: first.easier.piece.id });
+    expect(taken.main.piece).toBe(first.easier.piece);
+    expect(new Set(Object.values(taken).map(({ piece }) => piece.id)).size).toBe(4);
   });
 });
 

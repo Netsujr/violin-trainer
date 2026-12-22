@@ -3,7 +3,7 @@ import type { Piece } from "../music/notes";
 import { EVERY_DAY, routineFrom, type RoutinePiece } from "../practice/plan";
 import { moveOn, nextMain } from "../practice/suggest";
 import { allPieces, getSettings, loadLog, saveSettings } from "../storage";
-import { minutesStepper, startMinutes } from "./calendarPlan";
+import { minutesEditor, startMinutes } from "./calendarPlan";
 import { h } from "./dom";
 import { gauge } from "./gauge";
 import { addablePieces, planTitle } from "./planPieces";
@@ -13,15 +13,15 @@ import { wordToggle } from "./toggles";
 // The weekdays, Monday first, from a week that starts on a Monday.
 const weekdays = (style: "narrow" | "long") => Array.from({ length: 7 }, (_, day) => new Date(2026, 0, 5 + day).toLocaleDateString(t.locale, { weekday: style }));
 
-// The days of the week, each on or off, a letter each.
+// The days of the week, each on or off, a letter each in a small round chip.
 export function weekdayToggles(label: string, days: boolean[], onToggle: (day: number, on: boolean) => void) {
   const [letters, names] = [weekdays("narrow"), weekdays("long")];
   const buttons = days.map((on, day) => Object.assign(wordToggle(letters[day], on, (next) => onToggle(day, next)), { ariaLabel: names[day] }));
-  return h("div", { role: "group", className: "segments routine-days", ariaLabel: label }, ...buttons);
+  return h("div", { role: "group", className: "weekdays", ariaLabel: label }, ...buttons);
 }
 
-// The routine, in the day panel's place: the pieces practised each week, each with its minutes and the days it's
-// practised on, all of them to begin with. A change counts from today on, so the days before keep the plan they had.
+// The routine, beside the day picked: the pieces practised each week, a line each, with the days it's practised on, all of
+// them to begin with, and its minutes. A change counts from today on, so the days before keep the plan they had.
 // suggest opens a routine made for the player's level, in the panel's place.
 export function routineSection(pieces: Piece[], today: string, onChange: () => void, suggest: () => void) {
   const settings = getSettings();
@@ -43,9 +43,9 @@ export function routineSection(pieces: Piece[], today: string, onChange: () => v
       "li",
       { className: "plan-item routine-item" },
       h("span", { className: "plan-name" }, name),
-      minutesStepper(pieceId, name, minutes, (next) => edit((list) => (find(list, pieceId).minutes = next))),
-      h("button", { type: "button", className: "plan-remove", textContent: "✕", ariaLabel: t.takeOutOfRoutine(name), onclick: () => edit((list) => list.splice(list.indexOf(find(list, pieceId)), 1)) }),
       weekdayToggles(t.daysFor(name), days, (day, on) => edit((list) => (find(list, pieceId).days[day] = on))),
+      minutesEditor("routine", pieceId, name, minutes, (next) => edit((list) => (find(list, pieceId).minutes = next)), onChange),
+      h("button", { type: "button", className: "plan-remove", textContent: "✕", ariaLabel: t.takeOutOfRoutine(name), onclick: () => edit((list) => list.splice(list.indexOf(find(list, pieceId)), 1)) }),
     );
   }
 
@@ -71,13 +71,18 @@ export function routineSection(pieces: Piece[], today: string, onChange: () => v
     ),
   ];
   return [
-    h("div", {}, h("h2", { className: "day-title" }, t.routine), h("p", { className: "day-summary" }, t.routineFromToday)),
-    ...(offer ?? []),
     h(
       "div",
-      { className: "day-plan" },
-      h("div", { className: "plan-add" }, add.button, add.menu, h("button", { type: "button", className: "ghost-button", textContent: t.suggest.open, onclick: suggest })),
-      items.length ? h("ul", { className: "plan", ariaLabel: t.routine }, ...items.map(row)) : h("p", { className: "plan-empty" }, t.nothingInRoutine),
+      {},
+      h(
+        "div",
+        { className: "panel-top" },
+        h("h2", { className: "day-title" }, t.routine),
+        h("div", { className: "plan-add" }, h("button", { type: "button", className: "ghost-button", textContent: t.suggest.open, onclick: suggest }), add.button, add.menu),
+      ),
+      h("p", { className: "day-summary" }, t.routineFromToday),
     ),
+    ...(offer ?? []),
+    h("div", { className: "day-plan" }, items.length ? h("ul", { className: "plan", ariaLabel: t.routine }, ...items.map(row)) : h("p", { className: "plan-empty" }, t.nothingInRoutine)),
   ];
 }

@@ -34,6 +34,8 @@ const toolsShown = () => page.locator(".day-details:not(.routine-panel) .plan-ad
 const dayTile = (offset) => page.locator(".calendar-day:not(.other-month)").filter({ has: page.locator(".calendar-date", { hasText: new RegExp(`^${new Date(Date.now() + offset * 864e5).getDate()}$`) }) }).first();
 const pickDay = (offset) => dayTile(offset).click();
 const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem("settings")));
+// Opens a piece's minutes, presses − or + so many times, and locks them.
+const setTime = async (name, where, button, times = 1) => { await cell(name, where).locator(".plan-target").click(); for (let tap = 0; tap < times; tap++) { await cell(name, where).locator(`.time-${button}`).click(); await sleep(80); } await cell(name, where).locator(".time-set").click(); await sleep(100); };
 const addPiece = async (id, where, on = page) => { await on.locator(`${where} .plan-add .piece-select`).click(); await on.locator(`${where} .plan-add .piece-menu button[value='${id}']`).first().evaluate((item) => item.click()); await sleep(150); };
 
 // This week, and today
@@ -47,14 +49,14 @@ check("with how much of its plan is done", (await page.locator(`${DAY} .day-summ
 check("the plan has only + over it until the day's changed", (await toolsShown()) === "Add a piece or exercise to this day only", await toolsShown());
 
 // Targets and progress
-check("each planned piece shows its target, done or not", (await target("D (Ré) major")) === "10 min" && (await target("Hills and Dales")) === "20 min" && (await target("Twinkle")) === "", `${await target("D (Ré) major")} | ${await target("Hills and Dales")}`);
+check("each planned piece shows its target, done or not", (await target("D (Ré) major")) === "10 min" && (await target("Hills and Dales")) === "20 min" && (await target("Twinkle")) === "Any time", `${await target("D (Ré) major")} | ${await target("Hills and Dales")}`);
 check("its bar fills to match", (await progress("D (Ré) major")) === "100%" && (await progress("Hills and Dales")) === "50%" && (await progress("Twinkle")) === "0%", `${await progress("D (Ré) major")} ${await progress("Hills and Dales")} ${await progress("Twinkle")}`);
 check("the plan adds up its targets", (await page.locator(".plan-total").innerText()) === "20 of 30 min");
 
 // Changing just today
 await cell("Twinkle").locator(".plan-remove").click(); await sleep(150);
 check("✕ skips a routine piece on the day: struck through, with Put back", (await cell("Twinkle").locator(".plan-target").innerText()) === "Skipped" && (await cell("Twinkle").locator('button:text-is("Put back")').count()) === 1);
-check("the day's tile shows it was changed, and Back to routine is offered", (await page.locator(".calendar-day.today.changed").count()) === 1 && (await toolsShown()) === "Add a piece or exercise to this day only,Back to routine", await toolsShown());
+check("the day's tile shows it was changed, and Reset is offered", (await page.locator(".calendar-day.today.changed").count()) === 1 && (await toolsShown()) === "Reset,Add a piece or exercise to this day only", await toolsShown());
 check("the routine itself is left as it was", (await saved()).routines.length === 1 && (await saved()).dayChanges[key(0)].skipped.join() === "twinkle-twinkle");
 await cell("Twinkle").locator('button:text-is("Put back")').click(); await sleep(150);
 check("Put back undoes it, and a day with no changes left isn't marked", (await cell("Twinkle").locator(".plan-remove").count()) === 1 && (await page.locator(".calendar-day.today.changed").count()) === 0 && (await saved()).dayChanges[key(0)] === undefined);
@@ -63,13 +65,19 @@ const offered = await page.locator(".day-details:not(.routine-panel) .plan-add .
 check("the add menu leaves out the pieces already planned", !offered.includes("hills-and-dales") && !offered.includes("twinkle-twinkle") && offered.includes("ode-to-joy"), offered.join());
 await page.locator(".day-details:not(.routine-panel) .plan-add .piece-menu button[value='ode-to-joy']").first().evaluate((item) => item.click()); await sleep(150);
 check("picking one adds it for this day only, at 10 minutes", (await cell("Ode to Joy").innerText()).includes("this day only") && (await target("Ode to Joy")) === "10 min");
-await cell("Ode to Joy").getByRole("button", { name: "More time for Ode to Joy" }).click(); await sleep(100);
+await cell("Ode to Joy").locator(".plan-target").click(); await sleep(100);
+check("its time opens to −, + and ✓, with ✕ out of the way", (await cell("Ode to Joy").locator(".plan-stepper button").allInnerTexts()).join("") === "−+✓" && (await cell("Ode to Joy").locator(".plan-remove").isHidden()));
+await cell("Ode to Joy").locator(".time-set").click(); await sleep(100);
+check("✓ locks it", (await page.locator(".plan-stepper").count()) === 0);
+await setTime("Ode to Joy", DAY, "more");
 check("+ steps its minutes up by five", (await target("Ode to Joy")) === "15 min" && (await saved()).lastTargets["ode-to-joy"] === 15);
-for (let tap = 0; tap < 3; tap++) { await cell("Ode to Joy").getByRole("button", { name: "Less time for Ode to Joy" }).click(); await sleep(80); }
+await setTime("Ode to Joy", DAY, "less", 3);
 check("− steps down to any time", (await target("Ode to Joy")) === "Any time");
-await page.locator('.day-details:not(.routine-panel) button:text-is("Back to routine")').click(); await page.locator("dialog[open]").waitFor();
-check("Back to routine asks first", (await page.locator("dialog[open]").innerText()).includes("Undo this day's changes"));
-await page.locator("dialog[open]").getByRole("button", { name: "Back to routine", exact: true }).click(); await sleep(150);
+await setTime("Hills and Dales", DAY, "more", 2);
+check("a routine piece's time is changed for the day alone, in its place, with its usual time under it", (await target("Hills and Dales")) === "30 min" && (await target("Hills and Dales", ROUTINE)) === "20 min" && (await page.locator(`${DAY} .plan-name`).nth(1).innerText()).includes("usually 20 min"));
+await page.locator('.day-details:not(.routine-panel) button:text-is("Reset")').click(); await page.locator("dialog[open]").waitFor();
+check("Reset asks first", (await page.locator("dialog[open]").innerText()).includes("Undo this day's changes"));
+await page.locator("dialog[open]").getByRole("button", { name: "Reset", exact: true }).click(); await sleep(150);
 check("and then the day follows the routine again", (await cell("Ode to Joy").count()) === 0 && (await page.locator(".day-details:not(.routine-panel) .plan-item").count()) === 3);
 
 // What was practised: each piece's minutes, and the chart button by the day's total opening how the day's pieces are coming along.
@@ -91,16 +99,16 @@ await page.locator('.title-tools button:text-is("Month")').click(); await sleep(
 check("Month shows the whole month, pressed", (await page.locator(".calendar-day").count()) >= 28 && (await page.locator('.title-tools button:text-is("Month")').getAttribute("aria-pressed")) === "true" && (await page.locator(".calendar-month").innerText()) !== "This week");
 
 // The routine
-check("the routine has a row a piece, with its minutes and its days", (await page.locator(".routine-item").count()) === 3 && (await page.locator(".routine-item", { hasText: "Hills" }).locator(".routine-days button[aria-pressed=true]").count()) === 7);
-await cell("Twinkle", ROUTINE).getByRole("button", { name: "More time for Twinkle Twinkle Little Star" }).click(); await sleep(100);
-check("its stepper sets minutes", (await target("Twinkle", ROUTINE)) === "5 min");
+check("the routine has a row a piece, with its minutes and its days", (await page.locator(".routine-item").count()) === 3 && (await page.locator(".routine-item", { hasText: "Hills" }).locator(".weekdays button[aria-pressed=true]").count()) === 7);
+await setTime("Twinkle", ROUTINE, "more");
+check("its time is set the same way", (await target("Twinkle", ROUTINE)) === "5 min");
 const tomorrow = (new Date(Date.now() + 864e5).getDay() + 6) % 7;
-await page.locator(".routine-item", { hasText: "Hills" }).locator(".routine-days button").nth(tomorrow).click(); await sleep(150);
+await page.locator(".routine-item", { hasText: "Hills" }).locator(".weekdays button").nth(tomorrow).click(); await sleep(150);
 check("leaving out a weekday takes the piece off that day", (await dayTile(1).locator(".plan-blocks i").count()) === 2);
 const routines = (await saved()).routines;
 check("changes count from today, the days before keep the routine they had", routines.length === 2 && routines[1].from === key(0) && routines[0].items[2].minutes === undefined, JSON.stringify(routines.map((routine) => routine.from)));
 await addPiece("ode-to-joy", ROUTINE);
-check("+ adds a piece to the routine, every day", (await page.locator(".routine-item").count()) === 4 && (await page.locator(".routine-item", { hasText: "Ode to Joy" }).locator(".routine-days button[aria-pressed=true]").count()) === 7);
+check("+ adds a piece to the routine, every day", (await page.locator(".routine-item").count()) === 4 && (await page.locator(".routine-item", { hasText: "Ode to Joy" }).locator(".weekdays button[aria-pressed=true]").count()) === 7);
 await cell("Ode to Joy", ROUTINE).locator(".plan-remove").click(); await sleep(150);
 check("✕ takes it out", (await page.locator(".routine-item").count()) === 3);
 await pickDay(1); await sleep(150);
@@ -191,9 +199,11 @@ await s.close();
   const routines = () => page.evaluate(() => JSON.parse(localStorage.getItem("settings")).routines);
   check("suggests a scale and three pieces for 25 minutes, saving nothing", (await ideas.count()) === 4 && (await routines()).length === 0);
   const main = ideas.nth(1).locator(".plan-name");
-  const before = await main.innerText();
   await ideas.nth(1).getByRole("button", { name: "Swap" }).click();
-  check("Swap brings another main piece", (await main.innerText()) !== before);
+  await ideas.nth(1).locator('.piece-menu button[value="ode-to-joy"]').first().evaluate((item) => item.click()); await sleep(100);
+  check("Swap opens the songs, and the one chosen is the main piece", (await main.innerText()) === "Ode to Joy" && (await ideas.nth(1).innerText()).includes("Your choice"));
+  await ideas.nth(1).locator(".plan-target").click(); await ideas.nth(1).locator(".time-more").click(); await ideas.nth(1).locator(".time-set").click(); await sleep(100);
+  check("its time can be changed, saving nothing yet", (await ideas.nth(1).locator(".plan-target").innerText()) === "15 min" && (await page.locator(`${ROUTINE} .plan-total`).innerText()) === "30 min" && (await routines()).length === 0);
   await page.locator(ROUTINE).getByRole("button", { name: "10", exact: true }).click();
   check("10 minutes has only the scale and the main piece", (await ideas.count()) === 2);
   const name = await main.innerText();

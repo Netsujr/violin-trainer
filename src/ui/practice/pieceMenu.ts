@@ -13,12 +13,17 @@ const MENU_GAP = 4;
 // shown is the piece picked, which the button names, or a fixed label for a button that adds one.
 export function createPieceMenu(pieces: Piece[], shown: Piece | string, onPick: (piece: Piece) => void) {
   // A group's pieces open beside it, on its left when there's no room on its right, and moved up as far as they need
-  // to stay on screen. Longer than the screen, they scroll.
+  // to stay on screen. Longer than the screen, they scroll. On a phone they open inside the menu, so it's the menu that moves.
   function fitSubmenu(event: Event) {
     const submenu = (event.target as Element).closest(".piece-group")?.querySelector<HTMLElement>(".piece-submenu");
     if (!submenu) return;
     Object.assign(submenu.style, { top: "", left: "", right: "" });
-    if (getComputedStyle(submenu).position !== "absolute") return;
+    if (getComputedStyle(submenu).position !== "absolute") {
+      const { left, top, right, bottom } = menu.getBoundingClientRect();
+      if (right > innerWidth - MENU_GAP) menu.style.left = `${Math.max(MENU_GAP, left - (right - innerWidth + MENU_GAP))}px`;
+      if (bottom > innerHeight - MENU_GAP) menu.style.top = `${Math.max(MENU_GAP, top - (bottom - innerHeight + MENU_GAP))}px`;
+      return;
+    }
     if (submenu.getBoundingClientRect().right > innerWidth - MENU_GAP) Object.assign(submenu.style, { left: "auto", right: "100%" });
     const { top, bottom } = submenu.getBoundingClientRect();
     const overflow = bottom - (innerHeight - MENU_GAP);

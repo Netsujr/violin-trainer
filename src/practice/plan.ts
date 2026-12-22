@@ -11,7 +11,7 @@ export type PlannedPiece = { pieceId: string; minutes?: number; step?: StepId };
 export type RoutinePiece = PlannedPiece & { days: boolean[]; part?: Part; keptAfter?: number };
 // The routine from a day on, until the next one starts, so a past day keeps the plan it had.
 export type Routine = { from: string; items: RoutinePiece[] };
-// One day's changes: pieces added for just that day, and routine pieces skipped on it.
+// One day's changes: pieces added for just that day, routine pieces with other minutes on it, and those skipped.
 export type DayChange = { added: PlannedPiece[]; skipped: string[] };
 export type Plans = { routines: Routine[]; dayChanges: Record<string, DayChange> };
 
@@ -26,12 +26,25 @@ export function routinePieces(routines: Routine[], day: string) {
   return routine?.items.filter((item) => item.days[weekday(day)]) ?? [];
 }
 
-// A day's plan: the routine's pieces, less those skipped, then those added for the day. A piece added for the day
-// takes the place of the routine's, with its own minutes.
+// A day's plan: the routine's pieces, less those skipped, then those added for the day. A routine piece added for the day
+// too has the minutes set for that day, in its usual place.
 export function planOn({ routines, dayChanges }: Plans, day: string): PlannedPiece[] {
   const { added, skipped } = dayChanges[day] ?? { added: [], skipped: [] };
-  const kept = routinePieces(routines, day).filter((item) => !skipped.includes(item.pieceId) && !added.some((piece) => piece.pieceId === item.pieceId));
-  return [...kept.map(({ pieceId, minutes }) => ({ pieceId, minutes })), ...added];
+  const routine = routinePieces(routines, day);
+  const setHere = (pieceId: string) => added.find((piece) => piece.pieceId === pieceId);
+  const kept = routine.filter(({ pieceId }) => setHere(pieceId) || !skipped.includes(pieceId));
+  return [...kept.map(({ pieceId, minutes }) => setHere(pieceId) ?? { pieceId, minutes }), ...added.filter(({ pieceId }) => !routine.some((item) => item.pieceId === pieceId))];
+}
+
+// Sets a piece's minutes for one day alone. Back at the routine's own minutes, the day follows the routine again.
+export function setDayMinutes({ routines, dayChanges }: Plans, day: string, pieceId: string, minutes: number | undefined) {
+  const change = dayChange(dayChanges, day);
+  const usual = routinePieces(routines, day).find((item) => item.pieceId === pieceId);
+  const here = change.added.find((piece) => piece.pieceId === pieceId);
+  if (usual && usual.minutes === minutes) change.added = change.added.filter((piece) => piece !== here);
+  else if (here) here.minutes = minutes;
+  else change.added.push({ pieceId, minutes });
+  tidyDay(dayChanges, day);
 }
 
 // The routine's pieces to change, from today on: today's own version, or a copy of the one running, starting today.
