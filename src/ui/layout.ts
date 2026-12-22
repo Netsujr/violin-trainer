@@ -2,7 +2,7 @@
 // narrow panel draws them.
 const MIN_VIEW_WIDTH = 130 + 3 * 120;
 
-// The width of the screen's content: the room beside the sidebar, inside its padding.
+// The width of the screen's content: the room beside the menu, inside its padding.
 export const contentWidth = () => {
   const main = document.querySelector("main")!;
   const style = getComputedStyle(main);

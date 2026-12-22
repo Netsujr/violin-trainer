@@ -129,6 +129,10 @@ wav(OUT + "t-clicked.wav", D.flatMap((m) => [note(m, 0.48), { hz: 2500, seconds:
   await metronome.focus();
   await s.page.keyboard.press("ArrowRight");
   check("BPM moves in single steps, shown in the metronome's name", (await badge()) === "61" && (await savedSettings(s.page)).bpm === 61);
+  await s.page.locator(".metronome-step").last().click();
+  check("+ raises it by 5", (await badge()) === "66" && (await savedSettings(s.page)).bpm === 66);
+  await s.page.locator(".metronome-step").first().click();
+  check("− lowers it by 5", (await badge()) === "61");
   await metronome.hover();
   await s.page.mouse.wheel(0, -100);
   check("and the mouse wheel steps it too", (await badge()) === "62");

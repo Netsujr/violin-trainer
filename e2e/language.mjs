@@ -17,9 +17,9 @@ await sleep(250);
 check("pt: the page says so", (await page.evaluate(() => document.documentElement.lang)) === "pt-BR");
 check("pt: the title is translated", (await page.title()) === "Treinador de Notas para Violino");
 check("pt: the choice is saved", await page.evaluate(() => JSON.parse(localStorage.getItem("settings")).language === "pt"));
-// Each screen in the menu, then Settings at the bottom of the sidebar.
+// Each screen in the menu, then Settings at its foot.
 for (const [index, name] of ["Ouvir", "Praticar", "Orquestra", "Biblioteca", "Calendário", "Aulas", "Configurações"].entries()) {
-  await (index < 6 ? page.locator("header > nav > button").nth(index) : page.locator("header .set-row nav button")).click();
+  await page.locator("header > nav > button").nth(index).click();
   await sleep(250);
   const text = await everyText(page);
   const found = text.match(ENGLISH);

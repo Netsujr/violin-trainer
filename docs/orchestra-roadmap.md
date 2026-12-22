@@ -12,7 +12,7 @@ to one clock. Nothing is saved yet; it starts afresh on each visit.
   last player).
 - Parts: **Tune**, **Thirds**, **Sixths**, **Octave**, **Drone** (`src/music/harmony.ts`). The key is found from the
   tune's notes. Harmony notes get fingers the same way songs do, so the second part can be read and learned.
-- Play plays every player at once, at the sidebar's BPM, with the metronome in time. All the staves and lanes follow
+- Play plays every player at once, at the top bar's BPM, with the metronome in time. All the staves and lanes follow
   the same beat.
 - A change while playing (a part, a player added or removed) starts again from the note it's on. Mute takes effect at
   once.

@@ -5,8 +5,6 @@ import { getSettings, loadLog, onLogged } from "../storage";
 import { h } from "./dom";
 import { planPieces, planTitle } from "./planPieces";
 
-// Where the sidebar turns into a bar across the top, as in shell.css.
-const WIDE = "(min-width: 901px)";
 // A piece with no minutes set takes this share of the bar.
 const UNTIMED_MINUTES = 5;
 
@@ -22,27 +20,23 @@ export function showInPlan(pieceId: string | null) {
 }
 onLogged(() => refresh());
 
-// Today's plan, in the sidebar on every screen, only there with a plan: the piece or exercise to play next, or the one
+// Today's plan, in the bar across the top on every screen, only there with a plan: the piece or exercise to play next, or the one
 // being played, over one bar for the day. The bar has a part for each, as wide as its minutes, brass until it's done and
-// then blue. Pressing the piece opens it, in the screen it's for, and the arrow shows the whole day, to pick another.
+// then blue. It's one button, and it opens the whole day under it, where pressing a piece opens it in the screen it's for.
 export function createTodayPlan(onPick: (planned: PlannedPiece) => void) {
-  let whole = false;
-  const top = h("div", { className: "plan-top" });
-  const bar = h("div", { className: "plan-day", role: "img" });
-  const list = h("div", { className: "plan-list" });
-  const arrow = h("button", {
-    type: "button",
-    className: "plan-arrow",
-    onclick() {
-      whole = !whole;
-      refresh();
-    },
+  const top = h("span", { className: "plan-top" });
+  const bar = h("span", { className: "plan-day", role: "img" });
+  const list = h("div", { className: "plan-list", popover: "auto" });
+  const now = h("button", { type: "button", className: "plan-now", popoverTargetElement: list }, top, bar);
+  const element = h("div", { className: "today-plan" }, now, list);
+  // The list is above the page, so it's placed under the button each time it opens.
+  list.addEventListener("beforetoggle", () => {
+    const { left, bottom } = element.getBoundingClientRect();
+    Object.assign(list.style, { left: `${left}px`, top: `${bottom + 6}px` });
   });
-  const element = h("div", { className: "today-plan" }, h("div", { className: "plan-head" }, top, arrow), bar, list);
 
-  // On a phone it folds up again, out of the way of what it opened.
   function pick(planned: PlannedPiece) {
-    if (!matchMedia(WIDE).matches) whole = false;
+    list.hidePopover();
     onPick(planned);
   }
 
@@ -62,14 +56,9 @@ export function createTodayPlan(onPick: (planned: PlannedPiece) => void) {
       });
     type Item = (typeof plan)[number];
     const finished = plan.filter((item) => item.done).length;
-    const row = ({ planned, done }: Item, before: HTMLElement, minutes: string) =>
-      h(
-        "button",
-        { type: "button", className: `plan-row${done ? " done" : ""}`, ariaPressed: String(planned.pieceId === open), onclick: () => pick(planned) },
-        before,
-        h("span", { className: "plan-name" }, planTitle(pieces, planned.pieceId)),
-        h("span", { className: "plan-minutes" }, minutes),
-      );
+    // A piece not started yet shows its minutes alone, with no 0 in front.
+    const time = ({ planned, done, percent, minutes }: Item) =>
+      done ? t.done : planned.minutes ? (percent ? t.minutesOf(minutes, planned.minutes) : t.targetMinutes(planned.minutes)) : "";
     // How far a piece has got, as a ring that fills, then a tick.
     const ring = ({ done, percent }: Item) => {
       const element = h("span", { className: "plan-ring", ariaHidden: "true", textContent: done ? "✓" : "" });
@@ -80,15 +69,10 @@ export function createTodayPlan(onPick: (planned: PlannedPiece) => void) {
     element.hidden = plan.length === 0;
     const playing = plan.find((item) => item.planned.pieceId === open && !item.done);
     const next = playing ?? plan.find((item) => !item.done);
-    top.replaceChildren(
-      whole
-        ? h("p", { className: "plan-title" }, t.todaysPlan, h("span", {}, t.planDone(finished, plan.length)))
-        : next
-          ? row(next, h("span", { className: "plan-when" }, playing ? t.planNow : t.planNext), next.planned.minutes ? `${next.minutes}/${next.planned.minutes}` : "")
-          : h("p", { className: "plan-title" }, t.planAllDone),
-    );
-    arrow.ariaExpanded = String(whole);
-    arrow.ariaLabel = whole ? t.foldPlan : t.showPlan;
+    const when = () => h("span", { className: "plan-when" }, playing ? t.planNow : t.planNext);
+    const name = ({ planned }: Item) => h("span", { className: "plan-name" }, planTitle(pieces, planned.pieceId));
+    const minutes = (item: Item) => h("span", { className: "plan-minutes" }, time(item));
+    top.replaceChildren(...(next ? [when(), name(next), minutes(next)] : [h("span", { className: "plan-name" }, t.planAllDone)]));
     bar.ariaLabel = t.planDone(finished, plan.length);
     bar.replaceChildren(
       ...plan.map(({ planned, done, percent }) => {
@@ -99,8 +83,19 @@ export function createTodayPlan(onPick: (planned: PlannedPiece) => void) {
         return part;
       }),
     );
-    list.hidden = !whole;
-    list.replaceChildren(...(whole ? plan.map((item) => row(item, ring(item), item.done ? t.done : item.planned.minutes ? t.minutesOf(item.minutes, item.planned.minutes) : "")) : []));
+    list.replaceChildren(
+      h("p", { className: "plan-title" }, t.todaysPlan, h("span", {}, t.planDone(finished, plan.length))),
+      ...plan.map((item) =>
+        h(
+          "button",
+          { type: "button", className: `plan-row${item.done ? " done" : ""}`, ariaPressed: String(item.planned.pieceId === open), onclick: () => pick(item.planned) },
+          ring(item),
+          name(item),
+          item === next ? when() : "",
+          minutes(item),
+        ),
+      ),
+    );
   };
 
   refresh();

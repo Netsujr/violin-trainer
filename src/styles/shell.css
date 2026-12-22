@@ -1,69 +1,98 @@
-/* The app: a sidebar beside the screen. On screens that scroll, the sidebar stays put, and scrolls by itself only when
-   its own list is long. */
+/* The app: one dark frame, a bar across the top joined to the screens' menu down the side, around the screen itself. Both
+   stay put as the screen scrolls. */
 #app {
+  --bar: 3.75rem;
+  --rail-width: 5.5rem;
   display: grid;
-  grid-template-columns: 15rem minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  grid-template-columns: var(--rail-width) minmax(0, 1fr);
   min-height: 100dvh;
 }
 
-main {
-  min-width: 0;
-  padding: 1.5rem 2.25rem 2.25rem;
+/* Its parts are placed one by one. */
+#app > header {
+  display: contents;
 }
 
-#app > header {
+main {
+  grid-area: 2 / 2;
+  min-width: 0;
+  padding: 1.25rem 1.75rem 1.75rem;
+}
+
+.app-bar {
   position: sticky;
   top: 0;
-  align-self: start;
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  box-sizing: border-box;
-  height: 100dvh;
-  padding: 1.25rem 0.75rem;
-  overflow-y: auto;
-  background: var(--rail);
-  border-right: 1px solid var(--line);
-}
-
-.brand-row {
+  z-index: 2;
+  grid-area: 1 / 1 / auto / -1;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding-left: 0.625rem;
+  gap: 1.5rem;
+  height: var(--bar);
+  padding: 0 1.75rem 0 1.25rem;
+  background: var(--rail);
+}
+
+/* The screen's own corner, rounded where the bar meets the menu. */
+.app-bar::after {
+  position: absolute;
+  top: 100%;
+  left: var(--rail-width);
+  width: 1rem;
+  height: 1rem;
+  background: radial-gradient(circle at 100% 100%, transparent 1rem, var(--rail) calc(1rem + 0.5px));
+  content: "";
+  pointer-events: none;
 }
 
 .brand {
+  flex: none;
   font-family: var(--title-font);
   font-size: 1.375rem;
   font-weight: 600;
   line-height: 1.1;
 }
 
-header nav {
+#app > header > nav {
+  position: sticky;
+  top: var(--bar);
+  grid-area: 2 / 1;
+  align-self: start;
   display: flex;
   flex-direction: column;
-  gap: 0.125rem;
+  justify-content: flex-start;
+  gap: 0.25rem;
+  box-sizing: border-box;
+  height: calc(100dvh - var(--bar));
+  padding: 0.5rem 0.25rem 4.5rem;
+  overflow-y: auto;
+  background: var(--rail);
 }
 
-/* A screen, Record, the metronome and Settings: an icon and a word, lit when it's the screen shown. */
+#app > header > .settings-nav {
+  top: calc(100dvh - 4.5rem);
+  height: 4.5rem;
+  padding-bottom: 0.5rem;
+}
+
+/* A screen: its icon over its word, lit when it's the one shown. */
 header .nav-item {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 0.625rem;
+  justify-content: center;
+  gap: 0.25rem;
   width: 100%;
-  min-height: 2.25rem;
+  min-height: 3.5rem;
   margin: 0;
-  padding: 0 0.625rem;
+  padding: 0 0.125rem;
   color: var(--muted);
-  font-size: 0.9375rem;
+  font-size: 0.75rem;
   font-weight: 500;
-  text-align: left;
   white-space: nowrap;
   background: none;
   border: none;
-  border-radius: 0.5rem;
+  border-radius: 0.75rem;
   box-shadow: none;
 }
 
@@ -73,17 +102,15 @@ header .nav-item[aria-current="page"] {
   background: var(--raised);
 }
 
-header .nav-item:focus-visible,
-.rail-toggle:focus-visible {
+header .nav-item:focus-visible {
   outline: 3px solid var(--blue);
   outline-offset: -3px;
 }
 
-header .nav-item .icon svg,
-.rail-toggle svg {
+header .nav-item .icon svg {
   display: block;
-  width: 1.125rem;
-  height: 1.125rem;
+  width: 1.25rem;
+  height: 1.25rem;
 }
 
 /* Record: a red dot, ready. On, red and pulsing (style.css). */
@@ -92,122 +119,74 @@ header .nav-item .icon svg,
 }
 
 /* A backing track sets Practice's pace, so the metronome and BPM don't apply; they keep their room. */
-.track-tempo .metronome-button {
+.track-tempo .metronome {
   visibility: hidden;
+}
+
+header .nav-item[aria-current="page"] .icon {
+  color: var(--brass);
+}
+
+/* What goes with playing, at the bar's end: Record, then the metronome with − and + for its BPM. */
+.bar-tools {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-left: auto;
+}
+
+.no-record .record-toggle {
+  display: none;
+}
+
+header .bar-tools .nav-item {
+  flex-direction: row;
+  gap: 0.5rem;
+  width: auto;
+  min-height: 2.5rem;
+  padding: 0 0.75rem;
+  font-size: 0.9375rem;
+}
+
+.metronome {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--line-strong);
+  border-radius: 0.75rem;
+}
+
+.metronome-step {
+  width: 2.5rem;
+  height: 2.5rem;
+  margin: 0;
+  padding: 0;
+  color: var(--muted);
+  font-size: 1.125rem;
+  line-height: 1;
+  background: none;
+  border: none;
+  border-radius: 0.75rem;
+}
+
+.metronome-step:hover {
+  color: var(--text);
+  background: var(--raised);
 }
 
 /* The metronome: slid sideways for its BPM, so a touch doesn't scroll the page. */
 .metronome-button {
   touch-action: none;
   user-select: none;
+  font-variant-numeric: tabular-nums;
 }
 
 .metronome-button[aria-pressed="true"] {
   color: var(--brass-light);
 }
 
-.rail-tools {
-  display: flex;
-  flex-direction: column;
-  gap: 0.125rem;
-  margin-top: auto;
-  padding-top: 0.75rem;
-  border-top: 1px solid var(--line);
-}
-
-.set-row {
-  display: flex;
-  align-items: center;
-  gap: 0.375rem;
-}
-
-.set-row nav {
-  flex: 1;
-  min-width: 0;
-}
-
-/* A long name for Settings, as in Portuguese, is cut short rather than pushing the language off the sidebar. */
-.set-row .nav-word {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* Shrinks the sidebar to its icons, and back. */
-.rail-toggle {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 2.25rem;
-  height: 2.25rem;
-  margin: 0;
-  padding: 0;
-  color: var(--text);
-  background: none;
-  border: 1px solid var(--line-strong);
-  border-radius: 1.25rem;
-}
-
-.rail-toggle:hover {
-  background: var(--raised);
-}
-
-/* The language, beside Settings: quieter than the options, as it's rarely changed. */
-.segments.language > button {
-  min-width: 2rem;
-  min-height: 1.875rem;
-  color: var(--muted);
-  font-size: 0.8125rem;
-  font-weight: 600;
-  background: none;
-}
-
-[role="group"].segments.language > button[aria-pressed="true"] {
-  color: var(--text);
-  font-weight: 600;
-  background: var(--raised);
-}
-
-/* Icons only, beside the screen: no names and no language, which come back with the full
-   sidebar. The bar across the top on narrower screens always has its words. */
-@media (min-width: 901px) {
-  #app.sidebar-icons {
-    grid-template-columns: 4.75rem minmax(0, 1fr);
-  }
-
-  .sidebar-icons > header {
-    align-items: center;
-    padding: 1.25rem 0.875rem;
-  }
-
-  .sidebar-icons .brand-row {
-    padding-left: 0;
-  }
-
-  .sidebar-icons :is(.brand, .language) {
-    display: none;
-  }
-
-  .sidebar-icons header .nav-item {
-    justify-content: center;
-    width: 2.75rem;
-    min-height: 2.5rem;
-    padding: 0;
-  }
-
-  .sidebar-icons .nav-word {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-}
-
 /* Full screen: the screen alone. */
 .fullscreen #app {
+  --bar: 0px;
   display: block;
 }
 
@@ -220,95 +199,100 @@ header .nav-item .icon svg,
   padding: 0.5rem 1rem;
 }
 
-/* Tablets in portrait and phones: the sidebar becomes a bar across the top. */
+/* Tablets held upright: the app's name gives its room to the plan. */
 @media (max-width: 900px) {
-  /* A short screen's spare height goes under it, not between it and the bar. */
-  #app {
-    grid-template-rows: auto 1fr;
-    grid-template-columns: minmax(0, 1fr);
+  .brand {
+    display: none;
+  }
+
+  .app-bar {
+    padding: 0 1rem;
   }
 
   main {
     padding: 1rem;
   }
+}
 
-  #app > header {
-    position: static;
-    gap: 0.625rem;
-    height: auto;
-    padding: 0.75rem 1rem;
-    overflow: visible;
-    border-right: none;
-    border-bottom: 1px solid var(--line);
+/* Phones: the screens go along the bottom, where a thumb reaches, and the bar keeps the plan, Record, the metronome's
+   BPM and Settings in one row. */
+@media (max-width: 600px) {
+  #app {
+    --tabs: calc(3.75rem + env(safe-area-inset-bottom));
+    grid-template-columns: minmax(0, 1fr) auto;
   }
 
-  .rail-toggle {
+  main {
+    grid-area: 2 / 1 / auto / -1;
+    padding-bottom: calc(var(--tabs) + 1rem);
+  }
+
+  .app-bar {
+    grid-area: 1 / 1;
+    gap: 0.25rem;
+    padding: 0 0 0 0.75rem;
+  }
+
+  .app-bar::after {
     display: none;
   }
 
-  .brand-row {
-    padding-left: 0;
+  .today-plan:not([hidden]) {
+    flex: 1 1 0;
   }
 
-  header nav {
+  #app > header > nav:not(.settings-nav) {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 2;
     flex-direction: row;
-    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0;
+    height: var(--tabs);
+    padding: 0.25rem 0.25rem env(safe-area-inset-bottom);
+    border-top: 1px solid var(--line);
+  }
+
+  #app > header > .settings-nav {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    grid-area: 1 / 2;
+    justify-content: center;
+    height: var(--bar);
+    padding: 0 0.375rem 0 0;
   }
 
   header .nav-item {
-    gap: 0.375rem;
-    width: auto;
-    min-height: 2.75rem;
-    padding: 0 0.5rem;
-    font-size: 0.9375rem;
+    min-height: 3.25rem;
   }
 
-  .segments.language > button {
+  header .bar-tools .nav-item,
+  .settings-nav .nav-item {
     min-width: 2.75rem;
-    min-height: 2.5rem;
+    min-height: 2.75rem;
+    padding: 0 0.375rem;
   }
 
-  .rail-tools {
-    flex-direction: row;
-    flex-wrap: wrap;
-    margin-top: 0;
-    padding-top: 0;
-    border-top: none;
-  }
-}
-
-/* Phones: the screens share the row, each its icon over its word, like a tab bar. */
-@media (max-width: 600px) {
-  .brand {
-    font-size: 1.25rem;
+  .bar-tools {
+    gap: 0;
   }
 
-  header > nav .nav-item {
-    flex: auto;
-    flex-direction: column;
-    justify-content: center;
-    gap: 0.125rem;
-    min-width: 0;
-    padding: 0.375rem 0.125rem;
-    font-size: 0.75rem;
+  .metronome {
+    border: none;
   }
 
-  header .rail-tools .nav-item {
-    padding: 0 0.625rem;
-    font-size: 0.9375rem;
+  .metronome-step {
+    display: none;
   }
 
-  /* Record and Settings as icons, so the row fits; the metronome keeps its BPM. */
-  .rail-tools :is(.record-toggle, .set-row) .nav-word {
+  :is(.record-toggle, .settings-nav) .nav-word,
+  .metronome-word {
     position: absolute;
     width: 1px;
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
-  }
-
-  .rail-tools .set-row nav {
-    flex: none;
   }
 }

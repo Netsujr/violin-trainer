@@ -20,9 +20,9 @@ const picture = (page) => page.locator("canvas").evaluate((canvas) => canvas.toD
   // The run's choices, in the settings panel docked under the panels, each in words
   const dock = page.locator(".dock");
   const text = await dock.innerText();
-  check("the settings panel holds the run's choices, with record and the metronome in the sidebar", ["On the notes", "On screen", "Pace", "Repeat", "Top note", "Pattern", "Count-in"].every((word) => text.includes(word)) && !["Record", "Metronome"].some((word) => text.includes(word)), text.replaceAll("\n", " ").slice(0, 160));
+  check("the settings panel holds the run's choices, with record and the metronome in the top bar", ["On the notes", "On screen", "Pace", "Repeat", "Top note", "Pattern", "Count-in"].every((word) => text.includes(word)) && !["Record", "Metronome"].some((word) => text.includes(word)), text.replaceAll("\n", " ").slice(0, 160));
   const record = await page.locator('header button[aria-label="Record"]').boundingBox(), metronome = await page.locator("header .metronome-button").boundingBox();
-  check("the sidebar has record just above the metronome", record.y + record.height <= metronome.y + 1 && Math.abs(record.x - metronome.x) < 2);
+  check("the top bar has record just before the metronome", record.x + record.width <= metronome.x && Math.abs(record.y + record.height / 2 - metronome.y - metronome.height / 2) < 2);
   check("named with its BPM", /^Metronome \d+$/.test(await page.locator("header .metronome-button").innerText()));
   check("Start is in the title row, the lanes have no bar of their own", (await page.locator('.title-row button:text-is("Start")').count()) === 1 && (await page.locator(".section-bar").count()) === 0);
 
@@ -136,7 +136,7 @@ const picture = (page) => page.locator("canvas").evaluate((canvas) => canvas.toD
   check("tuning: Close enough slid down to in tune is off, its arc gone and its key saying so", (await s.page.locator(".stage-tuner .dial-yellow").evaluate((path) => path.style.visibility)) === "hidden" && (await s.page.locator(".dial-key").innerText()).includes("Close enough: off"));
   await s.page.locator('input[aria-label="Close enough"]').fill("40");
   await openSettings(s.page);
-  check("settings: a screen of its own, marked in the sidebar, with no tuning on it", (await current()) === "Settings" && (await s.page.locator(".settings .needle").count()) === 0, await current());
+  check("settings: a screen of its own, marked in the menu, with no tuning on it", (await current()) === "Settings" && (await s.page.locator(".settings .needle").count()) === 0, await current());
   await setLanguage(s.page, "PT");
   check("settings: switching language stays on Settings", (await current()) === "Configurações", await current());
   check("no page errors", s.problems.length === 0, s.problems.join(" | "));

@@ -7,15 +7,17 @@ import { METRONOME_ICON } from "../toggles";
 export const ICON_BUTTON = "secondary outline icon-button";
 const MIN_BPM = 30;
 const MAX_BPM = 120;
+// What − and + change the BPM by.
+const BPM_STEP = 5;
 // How far a slide on the metronome goes for one BPM, in pixels.
 const SLIDE_PX = 4;
 
 // Shows the metronome's BPM again, after a lesson changes it.
 export let refreshMetronome = () => {};
 
-// The metronome as one button, named with its BPM. A tap switches it on and off. Pressed and slid right the BPM goes
+// The metronome as a button, named with its BPM, with − and + after it. A tap switches it on and off. Pressed and slid right the BPM goes
 // up, slid left down, a step every SLIDE_PX, without switching it. The mouse wheel and the arrow keys step it too.
-export function createMetronomeButton(onChange: () => void) {
+export function createMetronome(onChange: () => void) {
   const settings = getSettings();
   const word = h("span", { className: "nav-word" });
   const button = h("button", {
@@ -59,6 +61,9 @@ export function createMetronomeButton(onChange: () => void) {
   let slide: { x: number; bpm: number } | null = null;
   let slid = false;
 
+  // − and + beside it, five at a time, for a big change without knowing to slide.
+  const step = (label: string, sign: string, by: number) => h("button", { type: "button", className: "metronome-step", textContent: sign, ariaLabel: label, onclick: () => setBpm(settings.bpm + by) });
+
   function setBpm(bpm: number) {
     bpm = Math.min(MAX_BPM, Math.max(MIN_BPM, bpm));
     if (bpm === settings.bpm) return;
@@ -68,13 +73,13 @@ export function createMetronomeButton(onChange: () => void) {
     onChange();
   }
   function show() {
-    word.textContent = `${t.metronome} ${settings.bpm}`;
+    word.replaceChildren(h("span", { className: "metronome-word" }, `${t.metronome} `), String(settings.bpm));
     button.ariaPressed = String(settings.metronomeOn);
     button.ariaLabel = `${t.metronome}, ${settings.bpm} BPM`;
   }
   show();
   refreshMetronome = show;
-  return button;
+  return h("div", { className: "metronome" }, button, step(t.slower, "−", -BPM_STEP), step(t.faster, "+", BPM_STEP));
 }
 
 // The count-in as − and + either side of its beats: off, then 2, 4 and on to 10.

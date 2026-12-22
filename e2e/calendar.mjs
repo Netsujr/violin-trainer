@@ -131,20 +131,18 @@ check("a piece's name in today's plan opens it", (await page.locator(".practice-
 
 // Today's plan, on every screen
 await nav(page, "Practice"); await sleep(300);
-// In the sidebar: the piece to play next, over one bar for the day, and every piece once the arrow's pressed.
-const planTop = () => page.locator(".today-plan .plan-top").innerText().then((text) => text.replaceAll("\n", " "));
+// In the top bar: the piece to play next, over one bar for the day, in one button that opens the whole day.
+const planTop = () => page.locator(".plan-now .plan-top").innerText().then((text) => text.replaceAll("\n", " "));
 const parts = () => page.locator(".plan-part > span").evaluateAll((fills) => fills.map((fill) => fill.style.width).join());
 const rows = () => page.locator(".plan-list .plan-row").evaluateAll((items) => items.map((item) => `${item.querySelector(".plan-name").textContent} ${item.querySelector(".plan-minutes").textContent}${item.ariaPressed === "true" ? "*" : ""}`).join(" | "));
-check("today's plan says what's next, the first piece being done", (await planTop()) === "Next Hills and Dales 10/20", await planTop());
+check("today's plan says what's next, the first piece being done", (await planTop()) === "Next Hills and Dales 10/20 min", await planTop());
 check("its bar has a part for each piece, filled as far as it's got", (await parts()) === "100%,50%,0%", await parts());
-await page.locator(".plan-top .plan-row").click(); await sleep(300);
-check("pressing it opens that piece, and it says Now", (await page.locator(".practice-title h1").innerText()) === "Hills and Dales" && (await planTop()) === "Now Hills and Dales 10/20", await planTop());
-await page.click(".plan-arrow"); await sleep(100);
-check("the arrow shows the whole day, with how many pieces are done", (await planTop()).includes("1 of 3 done") && (await rows()) === "D (Ré) major Done | Hills and Dales 10/20 min* | Twinkle Twinkle Little Star 0/5 min", `${await planTop()} / ${await rows()}`);
+await page.click(".plan-now"); await sleep(100);
+check("pressing it shows the whole day, with what's next and how many pieces are done", (await page.locator(".plan-title").innerText()).includes("1 of 3 done") && (await page.locator(".plan-row:has(.plan-when) .plan-name").innerText()) === "Hills and Dales" && (await rows()) === "D (Ré) major Done | Hills and Dales 10/20 min | Twinkle Twinkle Little Star 5 min", await rows());
+await page.locator(".plan-list .plan-row", { hasText: "Hills and Dales" }).click(); await sleep(300);
+check("pressing a piece opens it, closes the list, and it says Now", (await page.locator(".practice-title h1").innerText()) === "Hills and Dales" && (await planTop()) === "Now Hills and Dales 10/20 min" && (await page.locator(".plan-list").isHidden()) && (await rows()).includes("Hills and Dales 10/20 min*"), await planTop());
 await nav(page, "Library"); await sleep(200);
-check("it stays open on other screens, with nothing marked", (await page.locator(".plan-list .plan-row").count()) === 3 && !(await rows()).includes("*"), await rows());
-await page.click(".plan-arrow"); await sleep(100);
-check("and folds again", (await page.locator(".plan-list .plan-row").count()) === 0 && (await planTop()).startsWith("Next"), await planTop());
+check("on other screens nothing's marked, and it says Next", !(await rows()).includes("*") && (await planTop()).startsWith("Next"), await rows());
 await nav(page, "Practice"); await sleep(300);
 await page.click('button[aria-label="Fullscreen"]'); await sleep(200);
 check("fullscreen leaves it out", await page.locator(".today-plan").isHidden());
@@ -242,13 +240,13 @@ await s.close();
   await nav(page, "Calendar"); await sleep(300);
   await addPiece("long-bows", ROUTINE, page);
   check("long bows joins the routine from Exercises", (await page.locator(`${ROUTINE} .routine-item`, { hasText: "Long bows" }).count()) === 1);
-  await page.click(".plan-arrow"); await sleep(100);
   const row = (name) => page.locator(".plan-list .plan-row", { hasText: name });
-  await row("Long bows").click(); await sleep(400);
+  const openRow = async (name) => { await page.click(".plan-now"); await row(name).click(); await sleep(400); };
+  await openRow("Long bows");
   check("long bows opens Listen, one note to a bow", (await page.locator('.listen .screen-tabs [aria-pressed="true"]').innerText()) === "Technique" && (await page.evaluate(() => JSON.parse(localStorage.getItem("settings")))).bowNotes === 1 && (await row("Long bows").getAttribute("aria-pressed")) === "true");
-  await row("Reading quiz").click(); await sleep(400);
+  await openRow("Reading quiz");
   check("the quiz opens in Lessons", await page.locator(".quiz .dock").isVisible());
-  await row("Two Strings").click(); await sleep(400);
+  await openRow("Two Strings");
   check("a lesson's piece opens as the lesson has it", (await page.locator(".lesson-title h1").innerText()) === "Two Strings" && (await page.locator(".lesson-tool .practice").count()) === 1);
   check("no page errors", s.problems.length === 0, s.problems.join(" | "));
   await s.close();

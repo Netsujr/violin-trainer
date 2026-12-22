@@ -1,7 +1,7 @@
 import "@picocss/pico/css/pico.pumpkin.min.css";
 import "./styles/base.css";
 import "./style.css";
-// The shared screen parts first, so the sidebar's own versions of them win.
+// The shared screen parts first, so the menu's own versions of them win.
 import "./styles/screen.css";
 import "./styles/shell.css";
 import "./styles/today-plan.css";
@@ -32,22 +32,22 @@ import { calendarScreen } from "./ui/calendar";
 import { orchestraScreen } from "./ui/orchestra";
 import { practiceScreen } from "./ui/practice";
 import { progressScreen, type GroupKey } from "./ui/progress";
-import { createMetronomeButton } from "./ui/practice/options";
+import { createMetronome } from "./ui/practice/options";
 import { createRecordToggle } from "./ui/runControls";
 import { settingsScreen } from "./ui/settings";
 import { createTodayPlan, showInPlan } from "./ui/todayPlan";
-import { BOOK_ICON, CALENDAR_ICON, GEAR_ICON, LESSONS_ICON, MIC_ICON, MUSIC_ICON, ORCHESTRA_ICON, PANEL_ICON } from "./ui/toggles";
+import { BOOK_ICON, CALENDAR_ICON, chipGroup, GEAR_ICON, LESSONS_ICON, MIC_ICON, MUSIC_ICON, ORCHESTRA_ICON } from "./ui/toggles";
 
 const SCREEN_NAMES = ["Listen", "Practice", "Orchestra", "Library", "Calendar", "Lessons"] as const;
-// Settings sits at the bottom of the sidebar, apart from the screens. Progress and Add piece aren't in the menu:
+// Settings sits at the bottom of the menu, apart from the screens. Progress and Add piece aren't in the menu:
 // Progress opens from a Library group, for that group, or from Listen, for its scored modes, and Add piece from
 // Library, under which both show.
 type MenuName = (typeof SCREEN_NAMES)[number] | "Settings";
 type ScreenName = MenuName | "Progress" | "AddPiece";
 const NAV_ICONS = { Listen: MIC_ICON, Practice: MUSIC_ICON, Orchestra: ORCHESTRA_ICON, Library: BOOK_ICON, Calendar: CALENDAR_ICON, Lessons: LESSONS_ICON, Settings: GEAR_ICON };
 const LANGUAGES: [Language, string][] = [
-  ["en", "EN"],
-  ["pt", "PT"],
+  ["en", "English"],
+  ["pt", "Português"],
 ];
 
 const app = document.querySelector<HTMLElement>("#app")!;
@@ -78,7 +78,7 @@ function build(name: ScreenName, id?: string, aligning = false) {
     );
   // Back from Add piece goes to the group its pieces join.
   if (name === "AddPiece") return addPieceScreen(() => show("Library", "customSongs"));
-  if (name === "Settings") return settingsScreen();
+  if (name === "Settings") return settingsScreen(languageChoice());
   if (name === "Lessons") return lessonsScreen(id as StepId | "quiz" | undefined);
   if (name === "Orchestra") return orchestraScreen();
   return calendarScreen(openPlanned);
@@ -107,6 +107,8 @@ async function show(name: ScreenName, id?: string, aligning = false) {
   showInPlan(null);
   current = build(name, id, aligning);
   main.replaceChildren(current.element);
+  // Record shows only where there's something to record.
+  header.classList.toggle("no-record", !["Listen", "Practice", "Lessons"].includes(name));
   // Progress and Add piece open from a Library card or group, which can be far down the page.
   if (name === "Progress" || name === "AddPiece") scrollTo(0, 0);
   const menuName = name === "Progress" ? (id === "listen" ? "Listen" : "Library") : name === "AddPiece" ? "Library" : name;
@@ -114,7 +116,6 @@ async function show(name: ScreenName, id?: string, aligning = false) {
 }
 
 function renderHeader() {
-  const settings = getSettings();
   document.documentElement.lang = t.locale;
   document.title = t.appName;
   const navButton = (name: MenuName) => {
@@ -122,45 +123,24 @@ function renderHeader() {
     navButtons.set(name, button);
     return button;
   };
-  // Shrinks the sidebar to its icons, and back, remembered for next time.
-  const railToggle = h("button", {
-    type: "button",
-    className: "rail-toggle",
-    innerHTML: PANEL_ICON,
-    onclick() {
-      settings.sidebarIcons = !settings.sidebarIcons;
-      saveSettings();
-      showRail();
-    },
-  });
-  const showRail = () => {
-    app.classList.toggle("sidebar-icons", settings.sidebarIcons);
-    railToggle.ariaLabel = settings.sidebarIcons ? t.expandSidebar : t.shrinkSidebar;
-  };
-  showRail();
+  // Across the top: the name, today's plan, and what goes with playing, near each screen's own Start. Down the side: the
+  // screens, with Settings apart at the bottom.
   header.replaceChildren(
-    h("div", { className: "brand-row" }, h("strong", { className: "brand" }, t.appName), railToggle),
+    h("div", { className: "app-bar" }, h("strong", { className: "brand" }, t.appName), createTodayPlan(openPlanned), h("div", { className: "bar-tools" }, createRecordToggle(), createMetronome(tempoChanged))),
     h("nav", {}, ...SCREEN_NAMES.map(navButton)),
-    createTodayPlan(openPlanned),
-    // Record, and the metronome with its BPM, on every screen, then Settings with the language beside it.
-    h(
-      "div",
-      { className: "rail-tools" },
-      createRecordToggle(),
-      createMetronomeButton(tempoChanged),
-      h(
-        "div",
-        { className: "set-row" },
-        h("nav", {}, navButton("Settings")),
-        h(
-          "div",
-          { role: "group", className: "segments language", ariaLabel: t.language },
-          ...LANGUAGES.map(([language, label]) => h("button", { type: "button", textContent: label, ariaPressed: String(language === settings.language), onclick: () => changeLanguage(language) })),
-        ),
-      ),
-    ),
+    h("nav", { className: "settings-nav" }, navButton("Settings")),
   );
 }
+
+// The language, in Settings.
+const languageChoice = () =>
+  chipGroup(
+    t.language,
+    LANGUAGES,
+    ([, name]) => name,
+    () => LANGUAGES.find(([language]) => language === getSettings().language)!,
+    ([language]) => void changeLanguage(language),
+  );
 
 const icon = (svg: string) => h("span", { className: "icon", innerHTML: svg });
 

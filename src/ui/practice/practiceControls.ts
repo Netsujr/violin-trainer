@@ -45,7 +45,7 @@ export function createPracticeControls({ run, pieces, piece, board, track, refer
     // The pitch line is drawn only when the lanes keep moving and the staff is the moving line.
     if (!((settings.followOn || track.active) && board.staff.collapsed)) board.staff.clearTrace();
     dock.show(isScale(piece()), track.active);
-    // A backing track sets the pace, so its speed shows in place of the sidebar's metronome and BPM.
+    // A backing track sets the pace, so its speed shows in place of the bar's metronome and BPM.
     document.documentElement.classList.toggle("track-tempo", track.active);
     track.speedControl.hidden = !track.active;
   }

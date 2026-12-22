@@ -87,7 +87,7 @@ const playAlong = () => page.locator('.dock button:text-is("Play along")');
 const ear = () => page.locator('.dock button:text-is("Listen to my notes")');
 const paceShown = () => page.locator('.dock button[aria-label^="Pace: "]').isVisible();
 check("Practice puts its switches in the settings panel: playing along on, the mic off", (await playAlong().isVisible()) && (await playAlong().getAttribute("aria-pressed")) === "true" && (await ear().getAttribute("aria-pressed")) === "false" && (await page.locator(".waveform").count()) === 0);
-check("and its speed, in the title row, stands in for the sidebar's BPM", (await page.locator(".title-tools .speed").isVisible()) && !(await page.locator("header .metronome-button").isVisible()) && (await page.locator(".title-tools .speed output").innerText()) === "Speed 100%");
+check("and its speed, in the title row, stands in for the top bar's BPM", (await page.locator(".title-tools .speed").isVisible()) && !(await page.locator("header .metronome-button").isVisible()) && (await page.locator(".title-tools .speed output").innerText()) === "Speed 100%");
 check("the track sets the pace, so Pace is hidden", !(await paceShown()));
 await page.click('button:text-is("Start")'); await sleep(3500);
 check("Start plays along, with the lanes moving", (await lanes()).left > 0 && !(await page.evaluate(() => window.trackAudio.paused)));

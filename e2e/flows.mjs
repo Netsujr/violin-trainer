@@ -252,7 +252,7 @@ for (const viewport of [{ width: 1024, height: 768 }, { width: 1280, height: 720
     out.push(await s.page.evaluate(() => document.documentElement.scrollWidth - innerWidth));
   }
   await nav(s.page, "Practice"); await sleep(200);
-  // Centred in the room beside the sidebar.
+  // Centred in the room beside the menu.
   const r = await s.page.evaluate(() => { const c = document.querySelector("canvas").getBoundingClientRect(), m = document.querySelector("main").getBoundingClientRect(); return { canvas: `${Math.round(c.width)}x${Math.round(c.height)}`, left: Math.round(c.left - m.left), right: Math.round(m.right - c.right), bottom: Math.round(c.bottom), fold: innerHeight }; });
   check(`${viewport.width}x${viewport.height}: no sideways scroll, centred`, out.every((value) => value <= 0) && Math.abs(r.left - r.right) <= 1, JSON.stringify(r));
   if (viewport.width === 1920) await s.page.screenshot({ path: OUT + "10-1920.png" });

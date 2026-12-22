@@ -7,7 +7,7 @@ import { PLAY_ICON, RECORD_ICON, STOP_ICON } from "./toggles";
 // A finished run ends this long after its last note counts, so a recording keeps the end of that note.
 const FINISH_TAIL_MS = 1000;
 
-// Record, in the sidebar for every screen: when it's on, the next run records. It can't be switched mid-run.
+// Record, in the bar across the top: when it's on, the next run records. It can't be switched mid-run.
 let recordOn = false;
 let recordToggle: HTMLButtonElement | null = null;
 export function createRecordToggle() {

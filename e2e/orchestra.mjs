@@ -10,16 +10,17 @@ await nav(page, "Orchestra"); await sleep(400);
 
 const players = page.locator(".orchestra-player");
 const partOf = (index) => players.nth(index).locator('[aria-label="Part"] button[aria-pressed="true"]').getAttribute("aria-label");
-check("it's in the menu, after Practice", (await page.locator("header > nav .nav-word").allInnerTexts()).join() === "Listen,Practice,Orchestra,Library,Calendar,Lessons");
+check("it's in the menu, after Practice", (await page.locator("header > nav:not(.settings-nav) .nav-word").allInnerTexts()).join() === "Listen,Practice,Orchestra,Library,Calendar,Lessons");
 check("it starts with two violins, the tune and thirds", (await players.count()) === 2 && (await partOf(0)) === "Tune" && (await partOf(1)) === "Thirds");
 check("each shows its staff", (await page.locator(".orchestra-player .staff-panel:not([hidden]) .vf-stavenote").count()) > 0);
 check("each part and view is an icon alone, named for screen readers", (await players.nth(0).locator('.player-head [role="group"]:not(.player-switches) > button:has(svg)').count()) === 7 && (await players.nth(0).locator('[aria-label="Part"] button').first().innerText()) === "");
+check("Record is left out, with nothing here to record", await page.locator('header button[aria-label="Record"]').isHidden());
 const across = await page.locator(".orchestra-player .staff-panel").first().evaluate((panel) => panel.querySelector(".staff").clientWidth / (Number(panel.style.getPropertyValue("--timeline-scale")) * 72 * 4));
 check("about four bars fit across a staff", across >= 3.5 && across <= 4.5, across.toFixed(2));
 
 await page.click('button[aria-label="Fullscreen"]'); await sleep(400);
 const full = await page.evaluate(() => { const cards = [...document.querySelectorAll(".orchestra-player")].map((card) => card.getBoundingClientRect()); return { down: document.documentElement.scrollHeight - innerHeight, bottom: Math.round(cards[1].bottom), inner: innerHeight, header: !!document.querySelector("header").checkVisibility() }; });
-check("full screen: the two players fill the window, with no sidebar", full.down <= 0 && full.bottom <= full.inner && full.bottom >= full.inner - 40 && !full.header, JSON.stringify(full));
+check("full screen: the two players fill the window, with no bar or menu", full.down <= 0 && full.bottom <= full.inner && full.bottom >= full.inner - 40 && !full.header, JSON.stringify(full));
 await page.click('button[aria-label="Exit fullscreen"]'); await sleep(400);
 const tools = await page.locator(".orchestra .title-tools button").evaluateAll((buttons) => buttons.map((button) => button.ariaLabel ?? button.textContent));
 check("what's on the notes is three icons before Change piece, and stays there after full screen", tools.slice(0, 4).join() === "Fingers,Do Ré Mi,A B C,Change piece", tools.join());

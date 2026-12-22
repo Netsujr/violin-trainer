@@ -44,8 +44,8 @@
 main:has(> .fills-window) {
   display: flex;
   flex-direction: column;
-  height: 100dvh;
-  min-height: 40rem;
+  height: calc(100dvh - var(--bar));
+  min-height: 36rem;
   padding-bottom: 1.75rem;
 }
 

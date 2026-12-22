@@ -9,8 +9,6 @@ import { plansFromDays, type Plans } from "./practice/plan";
 
 export type Settings = {
   language: Language;
-  // The sidebar shrunk to its icons.
-  sidebarIcons: boolean;
   // How far off, in cents, is in tune (green), and still counts (yellow). Yellow no wider than green is off.
   greenCents: number;
   toleranceCents: number;
@@ -98,7 +96,6 @@ export type Recording = {
 export const COUNT_IN_CHOICES = [2, 4, 6, 8, 10];
 
 const DEFAULT_SETTINGS: Omit<Settings, "language"> = {
-  sidebarIcons: false,
   greenCents: 10,
   toleranceCents: 40,
   holdMs: 200,

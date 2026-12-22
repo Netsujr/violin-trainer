@@ -1,7 +1,7 @@
 // Every screen and the main flows on phone and tablet sizes, by touch, plus small computer windows.
 // This is Chrome emulating those sizes: it checks layout and touch handling, not Safari or a real device's mic.
 import { wav, rest } from "./wav.mjs";
-import { laneScore, open, nav, sleep, check, followNotes, progress, audit, auditCheck, D_MAJOR as D, OUT, staffNotes, cardOf } from "./lib.mjs";
+import { laneScore, open, nav, sleep, check, followNotes, progress, audit, auditCheck, D_MAJOR as D, OUT, staffNotes, cardOf, setLanguage, openSettings } from "./lib.mjs";
 
 const SIZES = [
   ["small phone", 320, 568, true],
@@ -19,7 +19,7 @@ const SIZES = [
   ["narrow window", 500, 700, false],
   ["short window", 900, 450, false],
 ];
-// The room beside the sidebar, or under it on a narrow screen, inside the screen's padding.
+// The room beside the menu, or above it on a phone, inside the screen's padding.
 const room = (page) => page.evaluate(() => { const main = document.querySelector("main"), style = getComputedStyle(main); return main.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight); });
 const fillsWidth = (canvas, width) => Math.abs(canvas - width) <= 2;
 const LONG_TITLE = "Concerto for Violin and Orchestra in D major, first movement";
@@ -58,7 +58,7 @@ for (const [label, width, height, touch] of SIZES.filter(([, w, h]) => !process.
 
   // Every screen, in English and in the longer Portuguese
   for (const language of ["EN", "PT"]) {
-    await go(`.language button:text-is("${language}")`); await sleep(200);
+    await setLanguage(page, language);
     const tabs = await page.locator("header > nav > button").allInnerTexts();
     for (let index = 0; index < 5; index++) {
       await page.locator("header > nav > button").nth(index).click(); await sleep(250);
@@ -69,10 +69,10 @@ for (const [label, width, height, touch] of SIZES.filter(([, w, h]) => !process.
         await go(".staff-toggle"); await sleep(200);
       }
     }
-    await go("header .set-row nav button"); await sleep(250);
+    await openSettings(page); await sleep(250);
     await auditCheck(page, `${tag} ${language} Settings`);
   }
-  await go('.language button:text-is("EN")'); await sleep(200);
+  await setLanguage(page, "EN");
   await goNav("Practice"); await sleep(250);
 
   // The timeline and the run buttons can be seen together

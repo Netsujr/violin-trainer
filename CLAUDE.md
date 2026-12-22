@@ -31,7 +31,8 @@ Read this file before making any change, and follow it.
   the week are small round chips (`weekdayToggles`). The On screen buttons show or hide panels,
   and each panel's corner button, top right, makes it big or small. Panels keep their order whatever their size.
 - Listen and Practice fill the window: a title row, the panels taking the height that's left, and the settings panel
-  docked at the bottom. A screen's own items, like Listen's modes, go by its title (`screenTabs`). The sidebar's list never opens or moves.
+  docked at the bottom. A screen's own items, like Listen's modes, go by its title (`screenTabs`). Around them is one dark frame: a bar across the top,
+  with today's plan, Record and the metronome, joined to a narrow menu of screens down the side, which never opens or moves. On a phone the menu goes along the bottom.
 - Ask before anything that can't be undone, with `confirmAction`.
 - Every string goes in `src/i18n.ts` in **both English and Portuguese**.
 - The layout must work at phone width (about 400px).

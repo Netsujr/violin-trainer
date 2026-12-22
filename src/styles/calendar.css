@@ -221,7 +221,7 @@
   border-top: 1px solid var(--line);
 }
 
-/* Long names wrap here, where the sidebar's today's plan cuts them short. */
+/* Long names wrap here, where the plan across the top cuts them short. */
 .plan-item .plan-name {
   flex: 1 1 0;
   min-width: 0;

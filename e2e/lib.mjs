@@ -187,14 +187,17 @@ export const pickMode = (page, name) => page.click(`.screen-tabs button:text-is(
 export const sizeOf = (page, panel) => page.locator(`${panel} .panel-size`);
 // A panel's button in the settings panel's On screen group, which shows or hides it, or switches the tuner.
 export const panelButton = (page, name) => page.locator(`.dock [role="group"]:has(button:text-is("Tuner")) button:text-is("${name}")`);
-// Switches the language with the sidebar's EN | PT, beside Settings.
+// Switches the language in Settings, then goes back to the screen it was on.
 export const setLanguage = async (page, language) => {
-  await page.click(`.language button:text-is("${language}")`);
+  const screen = await page.locator("header > nav > button").evaluateAll((buttons) => buttons.findIndex((button) => button.ariaCurrent === "page"));
+  await openSettings(page);
+  await page.click(`.settings button:text-is("${{ EN: "English", PT: "Português" }[language]}")`);
+  await page.locator("header > nav > button").nth(screen).click();
   await sleep(250);
 };
-// The Settings screen, from the bottom of the sidebar, in either language.
+// The Settings screen, from the foot of the menu, in either language.
 export const openSettings = async (page) => {
-  await page.click("header .set-row nav button");
+  await page.click("header .settings-nav button");
   await page.waitForSelector(".settings");
 };
 // The tuner's own settings, on the screen shown, if they aren't open already.
@@ -247,9 +250,9 @@ export const freshPractice = async (page, bpm) => {
   await sleep(250);
   if (bpm) await setBpm(page, bpm);
 };
-// The sidebar metronome's BPM, from its name, as in "Metronome 60".
+// The top bar metronome's BPM, from its name, as in "Metronome 60".
 export const bpmShown = async (page) => Number((await page.locator("header .metronome-button").innerText()).match(/\d+/)[0]);
-// Sets the sidebar's BPM, a step at a time with the arrow keys on the metronome, as a keyboard can.
+// Sets the top bar's BPM, a step at a time with the arrow keys on the metronome, as a keyboard can.
 export async function setBpm(page, bpm) {
   const button = page.locator("header .metronome-button");
   const now = await bpmShown(page);

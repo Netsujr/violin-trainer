@@ -1,117 +1,90 @@
-/* Today's plan, in the sidebar under the screens: what to play next, over one bar for the day with a part for each piece,
-   brass until it's done and then blue. The arrow shows every piece under it, a long plan scrolling inside the sidebar. */
-.plan-head {
-  display: flex;
-  align-items: center;
-}
-
-.plan-top {
-  flex: 1;
+/* Today's plan, in the middle of the bar across the top: what to play next, over one bar for the day with a part for each
+   piece, brass until it's done and then blue. It's one button, and every piece opens under it. */
+.today-plan:not([hidden]) {
+  flex: 0 1 24rem;
   min-width: 0;
 }
 
-.plan-title {
+.plan-now {
+  position: relative;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  min-height: 2rem;
+  flex-direction: column;
+  gap: 0.375rem;
+  justify-content: center;
+  width: 100%;
+  min-height: 2.875rem;
   margin: 0;
-  padding-left: 0.625rem;
-  color: var(--muted);
-  font-size: 0.875rem;
-  font-weight: 600;
-  line-height: 1.3;
-}
-
-.plan-title > span {
-  font-weight: 500;
-}
-
-.plan-arrow {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 2rem;
-  height: 2rem;
-  margin: 0;
-  padding: 0;
-  background: none;
+  padding: 0.25rem 2.375rem 0.25rem 0.75rem;
+  text-align: left;
+  background: var(--panel);
   border: none;
-  border-radius: 0.5rem;
+  border-radius: 0.75rem;
 }
 
-.plan-arrow::before {
+.plan-now::after {
+  position: absolute;
+  top: calc(50% - 0.5rem);
+  right: 0.75rem;
   width: 1rem;
   height: 1rem;
   background: var(--pico-icon-chevron) center / contain no-repeat;
   content: "";
 }
 
-.plan-arrow[aria-expanded="true"]::before {
+.today-plan:has(.plan-list:popover-open) .plan-now::after {
   rotate: 180deg;
 }
 
-.plan-arrow:hover {
+.plan-now:hover,
+.today-plan:has(.plan-list:popover-open) .plan-now {
   background: var(--raised);
 }
 
-.plan-row {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  width: 100%;
-  min-height: 2rem;
-  margin: 0;
-  padding: 0 0.625rem;
-  text-align: left;
-  background: none;
-  border: none;
-  border-radius: 0.5rem;
+.today-plan button:focus {
+  box-shadow: none;
 }
 
-.plan-row:hover,
-.plan-row[aria-pressed="true"] {
-  background: var(--raised);
-}
-
-.plan-head .plan-row {
-  padding-right: 0.25rem;
-}
-
-.plan-row:focus-visible,
-.plan-arrow:focus-visible {
+.today-plan button:focus-visible {
   outline: 3px solid var(--blue);
   outline-offset: -3px;
 }
 
+.plan-top {
+  container-type: inline-size;
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  line-height: 1.3;
+}
+
 .plan-when {
+  flex: none;
   color: var(--brass-light);
   font-size: 0.875rem;
   font-weight: 600;
 }
 
+.plan-row .plan-when {
+  font-size: 0.75rem;
+}
+
 .plan-name {
-  overflow: hidden;
+  flex: 1;
+  min-width: 0;
   color: #c3cad5;
   font-size: 0.875rem;
   font-weight: 600;
+  line-height: 1.3;
+}
+
+.plan-now .plan-name {
+  overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
-.plan-row[aria-pressed="true"] .plan-name {
-  color: var(--text);
-}
-
-.plan-row.done .plan-name {
-  color: var(--muted);
-  font-weight: 500;
-}
-
 .plan-minutes {
   flex: none;
-  margin-left: auto;
   color: var(--muted);
   font-size: 0.75rem;
 }
@@ -119,12 +92,11 @@
 .plan-day {
   display: flex;
   gap: 3px;
-  padding: 0.125rem 0.625rem 0.375rem;
 }
 
 .plan-part {
   flex: 1 1 0;
-  height: 0.375rem;
+  height: 0.3125rem;
   overflow: hidden;
   background: #283141;
   border-radius: 3px;
@@ -140,9 +112,73 @@
   background: var(--blue);
 }
 
+/* The whole day, as tall as the screen allows. Its heading stays as a long day scrolls. */
 .plan-list {
-  max-height: 16rem;
+  position: fixed;
+  inset: auto;
+  box-sizing: border-box;
+  width: min(24rem, 100vw - 1.5rem);
+  max-height: calc(100dvh - var(--bar) - 1.5rem);
+  margin: 0;
+  padding: 0 0.375rem 0.375rem;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  border-radius: 0.75rem;
+  box-shadow: 0 0.75rem 2rem rgb(0 0 0 / 0.5);
+}
+
+.plan-title {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.75rem 0.625rem 0.375rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.3;
+  background: var(--panel);
+}
+
+.plan-title > span {
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+/* A long name goes onto a second line. */
+.plan-row {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  width: 100%;
+  min-height: 2.25rem;
+  margin: 0;
+  padding: 0.3125rem 0.625rem;
+  text-align: left;
+  background: none;
+  border: none;
+  border-radius: 0.5rem;
+}
+
+.plan-row:hover,
+.plan-row[aria-pressed="true"] {
+  background: var(--raised);
+}
+
+.plan-row[aria-pressed="true"] .plan-name {
+  color: var(--text);
+}
+
+.plan-row.done .plan-name {
+  color: var(--muted);
+  font-weight: 500;
 }
 
 /* A ring that fills with brass as the piece is played, and then a blue tick. */
@@ -166,27 +202,16 @@
   mask: none;
 }
 
-/* With the sidebar shrunk to its icons, the plan comes back with the full one. */
-@media (min-width: 901px) {
-  .sidebar-icons .today-plan {
-    display: none;
+/* Rows tall enough for a finger. */
+@media (pointer: coarse) {
+  .plan-row {
+    min-height: 2.75rem;
   }
 }
 
-/* Across the top, its rows are tall enough for a finger. */
-@media (max-width: 900px) {
-  .today-plan {
-    background: var(--panel);
-    border-radius: 0.625rem;
-  }
-
-  .plan-title,
-  .today-plan .plan-row {
-    min-height: 2.75rem;
-  }
-
-  .plan-arrow {
-    width: 2.75rem;
-    height: 2.75rem;
+/* Short of room, as on a phone, the name takes it all, and the minutes are in the list. */
+@container (width < 15rem) {
+  .plan-minutes {
+    display: none;
   }
 }

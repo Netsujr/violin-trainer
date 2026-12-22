@@ -392,7 +392,7 @@ await shot("13-day-progress");
 await page.keyboard.press("Escape"); await sleep(300);
 
 flow("14. Settings");
-await press(page.locator("header .set-row nav button")); await sleep(250);
+await press(page.locator("header .settings-nav button")); await sleep(250);
 await auditCheck(page, "Settings");
 await shot("14-settings");
 await nav(page, "Listen"); await press(page.locator(".tuner-toggle")); await sleep(150);

@@ -33,8 +33,8 @@ export function slider(label: string, settingKey: SliderKey, min: number, max: n
   return h("label", { className: "slide" }, input, value);
 }
 
-// Listening and your data, on a screen of their own. Tuning is set on the tuner itself.
-export function settingsScreen(): Screen {
+// Listening, the language and your data, on a screen of their own. Tuning is set on the tuner itself.
+export function settingsScreen(language: HTMLElement): Screen {
   const storage = h("p", { className: "storage-used" });
   void navigator.storage.estimate().then(({ usage = 0 }) => {
     storage.textContent = `${localNumber(usage / 1024 / 1024, 1)} MB`;
@@ -56,6 +56,7 @@ export function settingsScreen(): Screen {
       setting(t.holdTime, t.holdCaption, slider(t.holdTime, "holdMs", 100, 500, 10, "ms")),
       setting(t.micSensitivity, t.micCaption, slider(t.micSensitivity, "minRms", 0.002, 0.05, 0.001)),
     ),
+    h("section", { className: "settings-section" }, h("h2", {}, t.language), setting(t.language, "", language)),
     h(
       "section",
       { className: "settings-section" },

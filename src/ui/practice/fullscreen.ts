@@ -16,11 +16,11 @@ export function createFullscreen(onChange: (on: boolean) => void) {
     button.ariaLabel = text;
   }
 
-  // Record and the metronome stay to hand: in the title row while the sidebar's hidden, and back in it after.
-  function moveRailTools() {
-    const tools = document.querySelectorAll(".record-toggle, .metronome-button");
+  // Record and the metronome stay to hand: in the title row while the bar's hidden, and back in it after.
+  function moveBarTools() {
+    const tools = document.querySelectorAll(".record-toggle, .metronome");
     if (on) button.parentElement?.prepend(...tools);
-    else document.querySelector(".rail-tools")?.prepend(...tools);
+    else document.querySelector(".bar-tools")?.prepend(...tools);
   }
 
   // What's written on the notes comes too, first in the title row, from the settings panel that's hidden, and goes back.
@@ -37,7 +37,7 @@ export function createFullscreen(onChange: (on: boolean) => void) {
   function set(value: boolean) {
     on = value;
     document.documentElement.classList.toggle("fullscreen", value);
-    moveRailTools();
+    moveBarTools();
     moveLabels();
     label();
     onChange(value);

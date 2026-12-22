@@ -24,7 +24,7 @@ await page.click('.title-tools .note-labels button:text-is("Fingers")'); await s
 check("and switches them there", (await savedSettings(page)).toggles.fingers === false);
 await page.click('.title-tools .note-labels button:text-is("Fingers")'); await sleep(100);
 check("Record and the metronome stay, in the title row", (await page.locator('.title-tools button[aria-label="Record"]').isVisible()) && (await page.locator(".title-tools .metronome-button").isVisible()));
-check("the lanes grow into the sidebar's room", (await canvasWidth()) > before, `${before} > ${await canvasWidth()}`);
+check("the lanes grow into the menu's room", (await canvasWidth()) > before, `${before} > ${await canvasWidth()}`);
 check("the staff keeps the whole sheet, as chosen", (await page.locator(".staff.collapsed").count()) === 0 && (await savedSettings(page)).staffOpen === true);
 // The whole sheet is drawn as large as fits, across the panel, larger than the usual size it had before.
 const sheet = () => page.locator(".staff-panel .staff svg").evaluate((svg) => ({ width: Math.round(svg.getBoundingClientRect().width), room: svg.parentElement.clientWidth, height: Math.round(svg.getBoundingClientRect().height) }));
@@ -55,7 +55,7 @@ await page.click('button:text-is("Stop")'); await sleep(200);
 // Getting out
 await page.keyboard.press("Escape"); await sleep(300);
 check("Esc leaves fullscreen", !(await isFullscreen()) && !(await page.evaluate(() => document.fullscreenElement)));
-check("the sidebar and the lanes' width are back", (await page.locator("header").isVisible()) && (await canvasWidth()) === before);
+check("the menu and the lanes' width are back", (await page.locator("header").isVisible()) && (await canvasWidth()) === before);
 check("the settings panel is back", await page.locator(".dock").isVisible());
 check("what's on the notes is back in it", await page.locator(".dock .note-labels").isVisible());
 check("the full sheet is back", (await page.locator(".staff.collapsed").count()) === 0);
@@ -72,7 +72,7 @@ check("and Esc still leaves it", !(await isFullscreen()) && (await page.locator(
 
 await page.reload(); await page.waitForSelector("nav button");
 await nav(page, "Practice"); await sleep(250);
-check("leaving full screen puts Record and the metronome back in the sidebar", (await page.locator('header button[aria-label="Record"]').isVisible()) && (await page.locator("header .metronome-button").isVisible()));
+check("leaving full screen puts Record and the metronome back in the top bar", (await page.locator('header button[aria-label="Record"]').isVisible()) && (await page.locator("header .metronome-button").isVisible()));
 check("a reload starts in the normal layout", !(await isFullscreen()) && (await canvasWidth()) === before);
 await setLanguage(page, "PT");
 check("pt: the button is translated", (await page.locator('button[aria-label="Tela cheia"]').count()) === 1);

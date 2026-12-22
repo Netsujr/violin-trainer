@@ -1,5 +1,5 @@
-// tempoChanged is told when the sidebar's metronome or BPM changes. ownsMetronome says the screen plays the clicks itself, in time with what
-// it's doing; otherwise the sidebar's metronome plays them.
+// tempoChanged is told when the bar's metronome or BPM changes. ownsMetronome says the screen plays the clicks itself, in time with what
+// it's doing; otherwise the bar's metronome plays them.
 export type Screen = { element: HTMLElement; leave(): void | Promise<void>; tempoChanged?(): void; ownsMetronome?(): boolean };
 
 export function h<Tag extends keyof HTMLElementTagNameMap>(

@@ -128,13 +128,13 @@ wav(OUT + "silence.wav", [rest(4)]);
   await s.close();
 }
 
-// Fullscreen in Listen: no sidebar or settings panel, a bigger staff, and back again.
+// Fullscreen in Listen: no menu or settings panel, a bigger staff, and back again.
 {
   const s = await open(OUT + "a440.wav");
   const staffWidth = async () => (await s.page.locator(".listen .staff").boundingBox()).width;
   const before = await staffWidth();
   await s.page.click('.listen button[aria-label="Fullscreen"]');
-  check("Listen's fullscreen hides the sidebar and the settings panel, and enlarges the staff", (await s.page.locator("header").isHidden()) && (await s.page.locator(".dock").isHidden()) && (await staffWidth()) > before, `${before} → ${await staffWidth()}`);
+  check("Listen's fullscreen hides the menu and the settings panel, and enlarges the staff", (await s.page.locator("header").isHidden()) && (await s.page.locator(".dock").isHidden()) && (await staffWidth()) > before, `${before} → ${await staffWidth()}`);
   const fits = await s.page.evaluate(() => document.documentElement.scrollHeight <= innerHeight);
   check("and all of Listen fits on the screen, with nothing to scroll", fits, `${await s.page.evaluate(() => document.documentElement.scrollHeight)} > ${await s.page.evaluate(() => innerHeight)}`);
   await s.page.click('.listen button[aria-label="Exit fullscreen"]');
