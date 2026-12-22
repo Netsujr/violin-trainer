@@ -67,6 +67,19 @@ export function levelFrom(pieces: Piece[], log: LogEntry[]) {
   return { top: top?.piece, scores: scored.slice(Math.max(0, at - 2), at + 3).map(({ piece, best }) => ({ piece, score: best!, well: best! >= WELL })) };
 }
 
+// Songs the player can already play, up to count of them: at their level or a little under, favorites first. None before
+// they have a level.
+export function songsAtLevel(pieces: Piece[], log: LogEntry[], favorites: string[], count: number) {
+  const rated = rate(pieces, log);
+  const { level } = levelOf(rated);
+  const liked = ({ piece }: Rated) => Number(favorites.includes(piece.id));
+  return rated
+    .filter((candidate) => candidate.level <= level)
+    .sort((a, b) => liked(b) - liked(a) || b.level - a.level)
+    .slice(0, count)
+    .map(({ piece }) => piece);
+}
+
 // The pieces that could be the main one, from a step above the level on up, and the ones below only after those. At each
 // step any already started come first, then favorites. Pieces played well on enough days are behind the player.
 function mainPieces(rated: Rated[], level: number, favorites: string[], taken: string[] = []) {

@@ -60,6 +60,8 @@ export type Settings = {
   fingerboardTapes: boolean;
   // The day each step of the lessons was last done, by the step's id, as "2026-11-10".
   lessonDone: Record<string, string>;
+  // The day each of a lesson's days was gone through, by lesson and day, as "1.2".
+  lessonDays: Record<string, string>;
   // Only while a lesson has a tool open: the notes it asks for, in place of the level's or the exercise's. Never saved.
   lessonNotes?: string[];
 };
@@ -127,6 +129,7 @@ const DEFAULT_SETTINGS: Omit<Settings, "language"> = {
   listenPanels: { staff: "big", board: "small", tuner: true },
   fingerboardTapes: true,
   lessonDone: {},
+  lessonDays: {},
 };
 
 const read = <T>(key: string, fallback: T): T => {

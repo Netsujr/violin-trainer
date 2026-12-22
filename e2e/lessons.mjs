@@ -11,19 +11,27 @@ const next = async () => { await page.locator(".lesson-moves button").last().cli
 const ticked = () => page.waitForFunction(() => document.querySelector(".lesson-tick")?.textContent, null, { timeout: 45000 }).then(() => true, () => false);
 const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem("settings")));
 
-// The week: its steps, none done yet, and how far it is from moving on
+// The lesson: six days, open on the first, and how far it is from passing
 await nav(page, "Lessons"); await sleep(200);
-check("the week shows its steps and its goal", (await page.locator(".week-step").count()) === 7 && (await page.locator(".week-days").innerText()) === "0 of 2 days");
+const day = () => page.locator('.lesson-day[aria-pressed="true"] strong').innerText();
+check("the lesson shows its six days, the first one's steps and its goal", (await page.locator(".lesson-day").count()) === 6 && (await day()) === "Day 1" && (await page.locator(".week-step").count()) === 6 && (await page.locator(".week-days").innerText()) === "0 of 2 days");
 
 // Next goes through the steps in the same tab
-await page.click(".week-card .start-button"); await sleep(400);
+await page.click(".day-head .start-button"); await sleep(400);
 check("Start opens the first step, a how-to card, done once it's open", (await title()) === "Hold the violin" && (await page.locator(".how-points li").count()) === 3 && (await ticked()));
 await next();
 check("Next brings in the tuner, which ticks each string in tune", (await title()) === "Tune D and A" && (await ticked()) && (await page.locator(".tune-string.tuned").count()) === 2);
 await page.click(".lesson-week"); await sleep(400);
-check("the week's link goes back to the steps, from any of them, with the ticks", (await page.locator(".week-step.done").count()) === 2);
+check("the lesson's link goes back to the steps, from any of them, with the ticks", (await page.locator(".week-step.done").count()) === 2);
+
+// The last step's Finish ends the day, and the next one is tomorrow's
+await page.locator(".week-step", { hasText: "See D and A" }).click(); await sleep(400);
+check("the reading step shows both notes, each to hear", (await page.locator(".see-note").count()) === 2 && (await page.locator(".see-card .vf-stavenote").count()) === 2 && (await ticked()));
+await next();
+check("Finish ends the day, and day 2 is next", (await day()) === "Day 2" && (await page.locator(".day-head .week-hint").innerText()).includes("Day 2 is for tomorrow"));
 
 // A piece, with only what the step needs, at the lesson's tempo and not the player's
+await page.locator(".lesson-day").nth(3).click();
 await page.locator(".week-step", { hasText: "Two Strings" }).click(); await sleep(400);
 check("Practice comes without its menu or settings", !(await page.locator(".lesson-tool .dock").isVisible()) && !(await page.locator(".lesson-tool .piece-select").isVisible()));
 check("the lesson's BPM shows, and the player's is what's saved", (await page.locator(".metronome-button").innerText()).includes("60") && (await saved()).bpm === 84);
@@ -32,18 +40,20 @@ await page.click(".lesson-tool .start-button");
 check("played to the end, it's ticked", await ticked());
 await next();
 
-// Quiz, with only the lesson's notes
+// The mini test: only the lesson's notes, and ticked only when it's passed. D sits lower on the staff than A.
+const answer = () => page.evaluate(() => { const note = document.querySelector(".quiz .vf-notehead").getBoundingClientRect(); return note.y + note.height / 2 > document.querySelector(".quiz .vf-stave").getBoundingClientRect().bottom - 4 ? "D" : "A"; });
 for (let index = 0; index < 10; index++) {
   const names = await page.locator(".quiz-answer span").allInnerTexts();
-  if (index === 0) check("Quiz asks only for D and A", names.toSorted().join() === "A,D", names.join());
-  await page.locator(".quiz-answer").first().click(); await sleep(2600);
+  if (index === 0) check("the test asks only for D and A", names.toSorted().join() === "A,D", names.join());
+  await page.locator(`.quiz-answer[value="${await answer()}"]`).click(); await sleep(1300);
 }
 await page.locator("dialog button", { hasText: "Close" }).click();
-check("a game played ticks it", await ticked());
+check("ten right passes it", await ticked());
 await next();
-check("Finish goes back to the week, one day nearer", (await page.locator(".week-days").innerText()) === "1 of 2 days", await page.locator(".week-days").innerText());
+check("Finish goes back to the lesson, one day nearer", (await page.locator(".week-days").innerText()) === "1 of 2 days", await page.locator(".week-days").innerText());
 
 // The bow hold's video: it plays by itself, and a point pressed plays its part and waits there.
+await page.locator(".lesson-day").first().click();
 await page.locator(".week-step", { hasText: "Hold the bow" }).click(); await sleep(600);
 const film = () => page.locator(".film video").evaluate((video) => ({ at: video.currentTime, paused: video.paused }));
 check("the bow hold plays by itself, with five points", !(await film()).paused && (await page.locator(".film .how-points button").count()) === 5, JSON.stringify(await film()));
@@ -53,8 +63,11 @@ await page.locator(".lesson-week").click(); await sleep(400);
 
 // Leaving partway comes back to the same step, with the player's own settings everywhere else
 await page.locator(".week-step", { hasText: "Long bows" }).click(); await sleep(400);
-await nav(page, "Quiz"); await sleep(300);
-check("Quiz on its own has the player's settings", (await page.locator(".quiz-answer").count()) === 4 && (await page.locator(".metronome-button").innerText()).includes("84"));
+await page.locator(".sub-item", { hasText: "Free quiz" }).click(); await sleep(400);
+check("Free quiz has the player's settings", (await page.locator(".quiz-answer").count()) === 4 && (await page.locator(".metronome-button").innerText()).includes("84"));
+await page.locator(".sub-item", { hasText: "Lesson 1" }).click(); await sleep(400);
+await page.locator(".week-step", { hasText: "Long bows" }).click(); await sleep(400);
+await nav(page, "Library"); await sleep(300);
 await nav(page, "Lessons"); await sleep(400);
 check("Lessons comes back to the step left", (await title()) === "Long bows");
 const settings = await saved();
@@ -64,5 +77,15 @@ await page.setViewportSize({ width: 400, height: 860 }); await sleep(300);
 check("fits a phone", await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 await setLanguage(page, "PT"); await sleep(400);
 check("pt: translated", (await title()) === "Arcadas longas", await title());
+
+// Finished: what it taught is planned for the next 7 days alone
+const date = (offset) => { const at = new Date(); at.setDate(at.getDate() + offset); return `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, "0")}-${String(at.getDate()).padStart(2, "0")}`; };
+const good = (offset) => ({ id: `g${offset}`, startedAt: new Date(Date.now() + offset * 864e5).toISOString(), pieceId: "lesson-two-strings", pieceTitle: "Two Strings", minutes: 3, passes: 1, notesHit: 22, notesSkipped: 0, averageCents: 5, averagePassSeconds: 30, slowest: [], score: 95, bpm: 60 });
+await seed(page, { settings: { ...own, lessonDays: { 1.1: date(-5), 1.2: date(-4), 1.3: date(-3), 1.6: date(-1) } }, log: [good(-3), good(-2)] });
+await nav(page, "Lessons"); await sleep(300);
+await page.locator(".keep-going .segments").nth(1).locator("button").first().click();
+await page.locator(".keep-going .start-button").click(); await sleep(200);
+const { dayChanges, routines } = await saved();
+check("a finished lesson plans its week, on the days picked, leaving the routine alone", Object.keys(dayChanges).toSorted().join() === [2, 3, 4, 5, 6, 7].map(date).join() && dayChanges[date(2)].added.map((piece) => piece.step).join() === "longBowsDA,twoStrings,readDA" && !routines?.length, JSON.stringify(dayChanges));
 check("no errors", s.problems.length === 0, s.problems.join(" | "));
 await s.close();

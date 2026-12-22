@@ -26,6 +26,5 @@ note), with Level (which notes) and Choices (3, 4 or 6 names). Phone first, stil
 ## Tracking
 
 - Notes often missed come back more often (spaced repetition).
-- Log each game as an exercise, so it shows in the Calendar and in Progress with a score over time, like Listen's
-  note guesser.
+- Its scores over time in Progress. Each game is in the log, and shows in the Calendar.
 - Which notes are slowest or most missed, shown after a game.

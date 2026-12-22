@@ -1,7 +1,10 @@
 import { playNotes } from "../audio/reference";
 import { localNumber, t } from "../i18n";
 import { noteLabels } from "../music/notes";
-import { getSettings, saveSettings } from "../storage";
+import { QUIZ } from "../practice/exercises";
+import { buildEntry, scorePercent } from "../practice/log";
+import { Session } from "../practice/session";
+import { appendLog, getSettings, saveSettings } from "../storage";
 import { h, type Screen } from "./dom";
 import { askedNotes, GAME_NOTES, LEVELS, nextTargets } from "./guesser";
 import { openGuessResults } from "./guessResults";
@@ -31,9 +34,8 @@ export function quizChoices(answer: string, pool: string[], count: number, rando
 // Reading notes away from the violin: a note shows on the staff, Hear the note or a tap on the staff sounds it, and the
 // player taps one of three or more names. Once answered it sounds, so its sound, name and place on the staff go
 // together. It fills the window, as Listen does, with the settings docked at the bottom. A game is ten notes, then a
-// dialog says how it went, with Play again. The level is the note guesser's. onDone, when given, is told a game's been
-// played to the end.
-export function quizScreen(onDone?: () => void): Screen {
+// dialog says how it went, with Play again, and it goes in the log with its score. The level is the note guesser's.
+export function quizScreen(): Screen {
   const settings = getSettings();
   const staff = createStaff();
   staff.centre(true);
@@ -41,6 +43,8 @@ export function quizScreen(onDone?: () => void): Screen {
   let asked = 0;
   let right = 0;
   let answered = false;
+  // The game being played, for the log.
+  let game = new Session(QUIZ, performance.now());
   // When the note came up, and how long each answer took, this game.
   let upSince = 0;
   let msPerNote: number[] = [];
@@ -96,13 +100,15 @@ export function quizScreen(onDone?: () => void): Screen {
     again.hidden = false;
     const seconds = msPerNote.reduce((sum, ms) => sum + ms, 0) / 1000;
     const words = [t.guessTime(localNumber(seconds, 1), localNumber(seconds / GAME_NOTES, 1)), ...(settings.lessonNotes ? [] : [t.levels[settings.guesserLevel]])];
-    onDone?.();
+    game.exerciseScore = scorePercent(right, GAME_NOTES);
+    appendLog(buildEntry(game, performance.now()));
     openGuessResults(t.guessed(right, GAME_NOTES), words, restart);
   }
 
   function restart() {
     clearTimeout(timer);
     [asked, right, msPerNote] = [0, 0, []];
+    game = new Session(QUIZ, performance.now());
     again.hidden = true;
     next();
   }
@@ -129,7 +135,7 @@ export function quizScreen(onDone?: () => void): Screen {
     element: h(
       "section",
       { className: "quiz fills-window" },
-      h("div", { className: "title-row" }, h("h1", {}, t.screens.Quiz), score, h("div", { className: "title-tools" }, again)),
+      h("div", { className: "title-row" }, h("h1", {}, t.freeQuiz), score, h("div", { className: "title-tools" }, again)),
       h("div", { className: "quiz-card" }, ask, staff.element, hear),
       answers,
       h("div", { className: "dock" }, dockOption(t.level, levels, levelHint), dockOption(t.choices, choices)),

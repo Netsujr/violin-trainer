@@ -252,81 +252,6 @@
   cursor: grabbing;
 }
 
-/* Today's plan, in the sidebar under Practice: a row a piece, with its minutes and a thin bar, brass until it's done
-   and then blue. A long plan scrolls inside the sidebar. */
-.plan-head {
-  display: flex;
-  justify-content: space-between;
-  gap: 0.5rem;
-  margin: 0.125rem 0.625rem 0.25rem;
-  color: var(--faint);
-  font-size: 0.8125rem;
-}
-
-.plan-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.125rem;
-  max-height: 18.75rem;
-  overflow-y: auto;
-}
-
-.plan-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0.25rem 0.5rem;
-  align-items: center;
-  width: 100%;
-  margin: 0;
-  padding: 0.5rem 0.75rem;
-  text-align: left;
-  background: none;
-  border: none;
-  border-radius: 0.625rem;
-}
-
-.plan-row:hover,
-.plan-row[aria-pressed="true"] {
-  background: var(--raised);
-}
-
-.plan-name {
-  overflow: hidden;
-  color: #c3cad5;
-  font-size: 0.875rem;
-  font-weight: 600;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.plan-row[aria-pressed="true"] .plan-name {
-  color: var(--text);
-}
-
-.plan-minutes {
-  color: var(--faint);
-  font-size: 0.75rem;
-}
-
-.plan-bar {
-  grid-column: 1 / -1;
-  height: 4px;
-  overflow: hidden;
-  background: #283141;
-  border-radius: 2px;
-}
-
-.plan-bar > span {
-  display: block;
-  height: 100%;
-  background: var(--brass);
-  border-radius: 2px;
-}
-
-.plan-row.done .plan-bar > span {
-  background: var(--blue);
-}
-
 /* The results card shows only in full screen, over the lanes; otherwise the score is in the title row. */
 html:not(.fullscreen) .stats {
   display: none;
@@ -352,20 +277,6 @@ html:not(.fullscreen) .stats {
   .staff-panel,
   .practice .stage-board {
     height: 10rem;
-  }
-
-  .plan-head {
-    display: none;
-  }
-
-  .plan-list {
-    flex-direction: row;
-    max-height: none;
-    overflow-x: auto;
-  }
-
-  .plan-row {
-    min-width: 10.5rem;
   }
 }
 

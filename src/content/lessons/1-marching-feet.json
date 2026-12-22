@@ -1,0 +1,16 @@
+{
+  "id": "lesson-marching-feet",
+  "title": "Marching Feet",
+  "subtitle": "Open D and A strings",
+  "source": "song",
+  "notes": [
+    {"pitch": "D4", "beats": 1}, {"pitch": "D4", "beats": 1}, {"pitch": "A4", "beats": 1}, {"pitch": "A4", "beats": 1},
+    {"pitch": "D4", "beats": 1}, {"pitch": "D4", "beats": 1}, {"pitch": "A4", "beats": 2},
+    {"pitch": "A4", "beats": 1}, {"pitch": "A4", "beats": 1}, {"pitch": "D4", "beats": 1}, {"pitch": "D4", "beats": 1},
+    {"pitch": "A4", "beats": 1}, {"pitch": "A4", "beats": 1}, {"pitch": "D4", "beats": 2},
+    {"pitch": "D4", "beats": 1}, {"pitch": "A4", "beats": 1}, {"pitch": "D4", "beats": 1}, {"pitch": "A4", "beats": 1},
+    {"pitch": "D4", "beats": 1}, {"pitch": "A4", "beats": 1}, {"pitch": "D4", "beats": 2},
+    {"pitch": "A4", "beats": 1}, {"pitch": "A4", "beats": 1}, {"pitch": "D4", "beats": 1}, {"pitch": "D4", "beats": 1},
+    {"pitch": "D4", "beats": 4}
+  ]
+}

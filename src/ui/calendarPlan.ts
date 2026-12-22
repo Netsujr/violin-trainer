@@ -1,10 +1,11 @@
-import { localNumber, localTitle, t } from "../i18n";
+import { localNumber, t } from "../i18n";
 import type { Piece } from "../music/notes";
 import { planProgress } from "../practice/calendar";
 import { dayChange, planOn, routinePieces, stepMinutes, tidyDay } from "../practice/plan";
 import { getSettings, saveSettings } from "../storage";
 import { confirmAction } from "./confirm";
 import { h } from "./dom";
+import { addablePieces, planTitle } from "./planPieces";
 import { createPieceMenu } from "./practice/pieceMenu";
 
 // A piece planned again starts with the minutes it last had, or 10.
@@ -44,7 +45,7 @@ export function planSection({ day, editable, pieces, practised, onChange }: Opti
   const plan = planOn(settings, day);
   const change = settings.dayChanges[day];
   const routine = routinePieces(settings.routines, day);
-  const title = (pieceId: string) => localTitle(pieceId, pieces.find((piece) => piece.id === pieceId)?.title ?? pieceId);
+  const title = (pieceId: string) => planTitle(pieces, pieceId);
 
   const timed = plan.filter((piece) => piece.minutes !== undefined);
   const target = timed.reduce((sum, piece) => sum + piece.minutes!, 0);
@@ -93,7 +94,7 @@ export function planSection({ day, editable, pieces, practised, onChange }: Opti
   const skipped = editable ? routine.filter((item) => change?.skipped.includes(item.pieceId)).map((item) => skippedItem(item.pieceId)) : [];
 
   // The same menu as Practice's, opened from a +, leaving out the pieces already on the day, a skipped one too, as it has Put back.
-  const add = createPieceMenu(pieces.filter((piece) => !plan.some((planned) => planned.pieceId === piece.id) && !routine.some((item) => item.pieceId === piece.id)), "+", (picked) =>
+  const add = createPieceMenu(addablePieces().filter((piece) => !plan.some((planned) => planned.pieceId === piece.id) && !routine.some((item) => item.pieceId === piece.id)), "+", (picked) =>
     edit((day) => day.added.push({ pieceId: picked.id, minutes: startMinutes(picked.id) })),
   );
   Object.assign(add.button, { ariaLabel: t.addToDay });

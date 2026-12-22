@@ -4,6 +4,7 @@ import "./style.css";
 // The shared screen parts first, so the sidebar's own versions of them win.
 import "./styles/screen.css";
 import "./styles/shell.css";
+import "./styles/today-plan.css";
 import "./styles/staff.css";
 import "./styles/listen.css";
 import "./styles/practice.css";
@@ -14,9 +15,13 @@ import "./styles/progress.css";
 import "./styles/quiz.css";
 import "./styles/settings.css";
 import "./styles/lessons.css";
+import "./styles/lesson-days.css";
 import { sharedMetronome } from "./audio/metronome";
 import { sharedAudioContext } from "./audio/reference";
 import { setLanguage, t, type Language } from "./i18n";
+import { LONG_BOWS, NOTE_GUESSER, QUIZ, SLURS } from "./practice/exercises";
+import type { StepId } from "./practice/lessons";
+import type { PlannedPiece } from "./practice/plan";
 import { getSettings, saveSettings } from "./storage";
 import { h, type Screen } from "./ui/dom";
 import { addPieceScreen } from "./ui/addPiece";
@@ -27,19 +32,19 @@ import { calendarScreen } from "./ui/calendar";
 import { orchestraScreen } from "./ui/orchestra";
 import { practiceScreen } from "./ui/practice";
 import { progressScreen, type GroupKey } from "./ui/progress";
-import { quizScreen } from "./ui/quiz";
 import { createMetronomeButton } from "./ui/practice/options";
 import { createRecordToggle } from "./ui/runControls";
 import { settingsScreen } from "./ui/settings";
-import { BOOK_ICON, CALENDAR_ICON, GEAR_ICON, LESSONS_ICON, MIC_ICON, MUSIC_ICON, ORCHESTRA_ICON, PANEL_ICON, QUIZ_ICON } from "./ui/toggles";
+import { createTodayPlan, showInPlan } from "./ui/todayPlan";
+import { BOOK_ICON, CALENDAR_ICON, GEAR_ICON, LESSONS_ICON, MIC_ICON, MUSIC_ICON, ORCHESTRA_ICON, PANEL_ICON } from "./ui/toggles";
 
-const SCREEN_NAMES = ["Listen", "Practice", "Orchestra", "Library", "Calendar", "Quiz", "Lessons"] as const;
+const SCREEN_NAMES = ["Listen", "Practice", "Orchestra", "Library", "Calendar", "Lessons"] as const;
 // Settings sits at the bottom of the sidebar, apart from the screens. Progress and Add piece aren't in the menu:
 // Progress opens from a Library group, for that group, or from Listen, for its scored modes, and Add piece from
 // Library, under which both show.
 type MenuName = (typeof SCREEN_NAMES)[number] | "Settings";
 type ScreenName = MenuName | "Progress" | "AddPiece";
-const NAV_ICONS = { Listen: MIC_ICON, Practice: MUSIC_ICON, Orchestra: ORCHESTRA_ICON, Library: BOOK_ICON, Calendar: CALENDAR_ICON, Quiz: QUIZ_ICON, Lessons: LESSONS_ICON, Settings: GEAR_ICON };
+const NAV_ICONS = { Listen: MIC_ICON, Practice: MUSIC_ICON, Orchestra: ORCHESTRA_ICON, Library: BOOK_ICON, Calendar: CALENDAR_ICON, Lessons: LESSONS_ICON, Settings: GEAR_ICON };
 const LANGUAGES: [Language, string][] = [
   ["en", "EN"],
   ["pt", "PT"],
@@ -54,9 +59,13 @@ const navButtons = new Map<MenuName, HTMLButtonElement>();
 let currentName: ScreenName = "Listen";
 let current: Screen | undefined;
 
-// id is the piece for Practice, and the group for Progress and Library.
+// id is the piece for Practice, the exercise for Listen, the step or quiz for Lessons, and the group for Progress and
+// Library.
 function build(name: ScreenName, id?: string, aligning = false) {
-  if (name === "Listen") return listenScreen(() => show("Progress", "listen"));
+  if (name === "Listen") {
+    if (id) setExercise(id);
+    return listenScreen(() => show("Progress", "listen"));
+  }
   if (name === "Progress")
     return progressScreen(
       id as GroupKey | "listen",
@@ -72,16 +81,32 @@ function build(name: ScreenName, id?: string, aligning = false) {
   // Back from Add piece goes to the group its pieces join.
   if (name === "AddPiece") return addPieceScreen(() => show("Library", "customSongs"));
   if (name === "Settings") return settingsScreen();
-  if (name === "Quiz") return quizScreen();
-  if (name === "Lessons") return lessonsScreen();
+  if (name === "Lessons") return lessonsScreen(id as StepId | "quiz" | undefined);
   if (name === "Orchestra") return orchestraScreen();
   return calendarScreen();
+}
+
+// Listen's own choices, set for an exercise picked from the plan. Slurs keep how many notes they had.
+function setExercise(id: string) {
+  const settings = getSettings();
+  settings.listenMode = id === NOTE_GUESSER.id ? "guesser" : "technique";
+  if (id === LONG_BOWS.id) settings.bowNotes = 1;
+  if (id === SLURS.id) settings.bowNotes = Math.max(2, settings.bowNotes);
+  saveSettings();
+}
+
+// Opens what's planned where it's played: a lesson's step in Lessons, an exercise in Listen, and a piece in Practice.
+function openPlanned({ pieceId, step }: PlannedPiece) {
+  if (step) return show("Lessons", step);
+  if (pieceId === QUIZ.id) return show("Lessons", "quiz");
+  return show([LONG_BOWS.id, SLURS.id, NOTE_GUESSER.id].includes(pieceId) ? "Listen" : "Practice", pieceId);
 }
 
 // aligning opens Practice to line up the piece's backing track.
 async function show(name: ScreenName, id?: string, aligning = false) {
   await current?.leave();
   currentName = name;
+  showInPlan(null);
   current = build(name, id, aligning);
   main.replaceChildren(current.element);
   // Progress and Add piece open from a Library card or group, which can be far down the page.
@@ -121,6 +146,7 @@ function renderHeader() {
   header.replaceChildren(
     h("div", { className: "brand-row" }, h("strong", { className: "brand" }, t.appName), railToggle),
     h("nav", {}, ...SCREEN_NAMES.map(navButton)),
+    createTodayPlan(openPlanned),
     // Record, and the metronome with its BPM, on every screen, then Settings with the language beside it.
     h(
       "div",

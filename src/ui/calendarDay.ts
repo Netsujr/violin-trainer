@@ -2,11 +2,12 @@ import { localNumber, localTitle, t } from "../i18n";
 import type { Piece } from "../music/notes";
 import { piecesOn, planDone, summarise } from "../practice/calendar";
 import { planOn } from "../practice/plan";
+import { OLD_TECHNIQUE } from "../practice/exercises";
 import type { LogEntry } from "../practice/log";
 import { getRecording, getSettings } from "../storage";
 import { planSection } from "./calendarPlan";
 import { h } from "./dom";
-import { SCORED_MODES } from "./listen";
+import { planTitle } from "./planPieces";
 import { notPractised, pieceProgress, shortDay } from "./progress";
 import { chip, openRecording, timeOf } from "./recordingDialog";
 import { CHART_ICON, NOTE_ICON } from "./toggles";
@@ -34,7 +35,7 @@ const describeRuns = (runs: ReturnType<typeof summarise>[number]) =>
 function openDayProgress(day: string, entries: LogEntry[], pieces: Piece[]) {
   const practised = piecesOn(entries, day);
   const ids = new Set([...practised.map((piece) => piece.pieceId), ...planOn(getSettings(), day).map((piece) => piece.pieceId)]);
-  const known = [...ids].flatMap((id) => [...pieces, ...SCORED_MODES].find((piece) => piece.id === id) ?? []);
+  const known = [...ids].flatMap((id) => [...pieces, OLD_TECHNIQUE].find((piece) => piece.id === id) ?? []);
   const played = (piece: Piece) => entries.some((entry) => entry.pieceId === piece.id);
   const runsOn = (piece: Piece) => {
     const sessions = practised.find((candidate) => candidate.pieceId === piece.id)?.sessions;
@@ -76,7 +77,6 @@ type Options = {
 export function createDayPanel({ entries, pieces, onChange }: Options) {
   const settings = getSettings();
   const element = h("section", { className: "day-details" });
-  const title = (pieceId: string, fallback = pieceId) => localTitle(pieceId, pieces.find((candidate) => candidate.id === pieceId)?.title ?? fallback);
 
   function render(selected: string, today: string) {
     const practised = piecesOn(entries, selected);
@@ -98,7 +98,7 @@ export function createDayPanel({ entries, pieces, onChange }: Options) {
       h(
         "div",
         { className: "day-piece" },
-        h("div", { className: "day-piece-title" }, h("strong", {}, title(piece.pieceId, piece.title), ...piece.sessions.filter((session) => session.recordingId).map(recordingButton)), chip(`${localNumber(piece.minutes, 1)} min`)),
+        h("div", { className: "day-piece-title" }, h("strong", {}, planTitle(pieces, piece.pieceId, piece.title), ...piece.sessions.filter((session) => session.recordingId).map(recordingButton)), chip(`${localNumber(piece.minutes, 1)} min`)),
       ),
     );
     element.replaceChildren(

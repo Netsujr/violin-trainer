@@ -1,11 +1,12 @@
-import { localTitle, t } from "../i18n";
+import { t } from "../i18n";
 import type { Piece } from "../music/notes";
 import { EVERY_DAY, routineFrom, type RoutinePiece } from "../practice/plan";
 import { moveOn, nextMain } from "../practice/suggest";
-import { getSettings, loadLog, saveSettings } from "../storage";
+import { allPieces, getSettings, loadLog, saveSettings } from "../storage";
 import { minutesStepper, startMinutes } from "./calendarPlan";
 import { h } from "./dom";
 import { gauge } from "./gauge";
+import { addablePieces, planTitle } from "./planPieces";
 import { createPieceMenu } from "./practice/pieceMenu";
 import { wordToggle } from "./toggles";
 
@@ -26,7 +27,7 @@ export function routineSection(pieces: Piece[], today: string, onChange: () => v
   const settings = getSettings();
   // Today's routine, whatever its weekday: every piece, with its days.
   const items = settings.routines.filter((routine) => routine.from <= today).at(-1)?.items ?? [];
-  const title = (pieceId: string) => localTitle(pieceId, pieces.find((piece) => piece.id === pieceId)?.title ?? pieceId);
+  const title = (pieceId: string) => planTitle(pieces, pieceId);
 
   function edit(apply: (items: RoutinePiece[]) => void) {
     apply(routineFrom(settings.routines, today));
@@ -48,13 +49,13 @@ export function routineSection(pieces: Piece[], today: string, onChange: () => v
     );
   }
 
-  const add = createPieceMenu(pieces.filter((piece) => !items.some((item) => item.pieceId === piece.id)), "+", (picked) =>
+  const add = createPieceMenu(addablePieces().filter((piece) => !items.some((item) => item.pieceId === piece.id)), "+", (picked) =>
     edit((list) => list.push({ pieceId: picked.id, minutes: startMinutes(picked.id), days: EVERY_DAY() })),
   );
   Object.assign(add.button, { ariaLabel: t.addToRoutine });
 
   // The main piece played well on enough days: the next one is offered, over the routine.
-  const step = nextMain(items, pieces, loadLog(), settings.favorites);
+  const step = nextMain(items, allPieces(), loadLog(), settings.favorites);
   const offer = step && [
     h(
       "div",

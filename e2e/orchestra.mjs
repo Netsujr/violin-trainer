@@ -10,7 +10,7 @@ await nav(page, "Orchestra"); await sleep(400);
 
 const players = page.locator(".orchestra-player");
 const partOf = (index) => players.nth(index).locator('[aria-label="Part"] button[aria-pressed="true"]').getAttribute("aria-label");
-check("it's in the menu, after Practice", (await page.locator("header > nav .nav-word").allInnerTexts()).join() === "Listen,Practice,Orchestra,Library,Calendar,Quiz,Lessons");
+check("it's in the menu, after Practice", (await page.locator("header > nav .nav-word").allInnerTexts()).join() === "Listen,Practice,Orchestra,Library,Calendar,Lessons");
 check("it starts with two violins, the tune and thirds", (await players.count()) === 2 && (await partOf(0)) === "Tune" && (await partOf(1)) === "Thirds");
 check("each shows its staff", (await page.locator(".orchestra-player .staff-panel:not([hidden]) .vf-stavenote").count()) > 0);
 check("each part and view is an icon alone, named for screen readers", (await players.nth(0).locator('.player-head [role="group"]:not(.player-switches) > button:has(svg)').count()) === 7 && (await players.nth(0).locator('[aria-label="Part"] button').first().innerText()) === "");

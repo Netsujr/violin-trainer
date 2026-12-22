@@ -1,11 +1,11 @@
 import { localNumber, localTitle, t } from "../i18n";
 import { noteLabels, type Piece } from "../music/notes";
+import { LONG_BOWS, NOTE_GUESSER, OLD_TECHNIQUE, SLURS } from "../practice/exercises";
 import type { LogEntry } from "../practice/log";
 import { progressOf, tuningOf } from "../practice/progress";
 import { allPieces, libraryShelves, loadLog } from "../storage";
 import { h, type Screen } from "./dom";
 import { libraryGroups } from "./library";
-import { SCORED_MODES } from "./listen";
 import { lineChart } from "./progressChart";
 
 export type GroupKey = ReturnType<typeof libraryShelves>[number][0];
@@ -74,12 +74,15 @@ export function pieceProgress(piece: Piece, entries: LogEntry[], day: Node[] = [
 export const notPractised = (titles: string[]) =>
   titles.length ? [h("div", { className: "progress-not-yet" }, h("p", { className: "dock-label" }, t.notPractisedLabel), h("div", { className: "chip-row" }, ...titles.map(chip)))] : [];
 
+// Listen's scored exercises, with the two in Technique as one only when the log has some from when they were.
+const listenExercises = (entries: LogEntry[]) => [NOTE_GUESSER, LONG_BOWS, SLURS, ...(entries.some((entry) => entry.pieceId === OLD_TECHNIQUE.id) ? [OLD_TECHNIQUE] : [])];
+
 // How each piece in a Library group is coming along, the most recently practised first, with those not yet practised
-// named at the end. "listen" is Listen's note guesser and Technique, opened from Listen. A group keeps Library's groups
+// named at the end. "listen" is Listen's note guesser, long bows and slurs, opened from Listen. A group keeps Library's groups
 // in the sidebar, its own marked, and pickGroup opens another in Library.
 export function progressScreen(group: GroupKey | "listen", back: () => void, pickGroup: (key: GroupKey) => void): Screen {
   const entries = loadLog();
-  const pieces = group === "listen" ? SCORED_MODES : (libraryShelves(allPieces()).find(([key]) => key === group)?.[1] ?? []);
+  const pieces = group === "listen" ? listenExercises(entries) : (libraryShelves(allPieces()).find(([key]) => key === group)?.[1] ?? []);
   const from = group === "listen" ? t.screens.Listen : t[group];
   const lastDays = new Map(pieces.map((piece) => [piece.id, progressOf(entries, piece.id).lastDay]));
   const practised = pieces.filter((piece) => lastDays.get(piece.id)).sort((a, b) => lastDays.get(b.id)!.localeCompare(lastDays.get(a.id)!));

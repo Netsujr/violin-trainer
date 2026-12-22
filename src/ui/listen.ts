@@ -1,7 +1,8 @@
 import { t } from "../i18n";
 import { fillFingering } from "../music/fingering";
 import { centsFrom, nearestMidi, pitchOf } from "../music/notes";
-import { getSettings, passCents, saveSettings, type ListenMode } from "../storage";
+import { FREE_PLAY, LONG_BOWS, NOTE_GUESSER, SLURS } from "../practice/exercises";
+import { getSettings, passCents, saveSettings, type ListenMode, type Settings } from "../storage";
 import { h, type Screen } from "./dom";
 import { createGuesser, toggleLabels } from "./guesser";
 import { createFingerboard } from "./fingerboard";
@@ -13,6 +14,7 @@ import { createFullscreen } from "./practice/fullscreen";
 import { createRunControls } from "./runControls";
 import { createStaff } from "./staff";
 import { createTechnique } from "./technique";
+import { showInPlan } from "./todayPlan";
 import { CHART_ICON, EXPAND_ICON } from "./toggles";
 import { createVolumeCurve } from "./volumeCurve";
 
@@ -23,15 +25,9 @@ const MODES: ListenMode[] = ["free", "guesser", "technique"];
 const SHEET_WIDTH = 300;
 const LINE_START = 80;
 const NOTE_ROOM = 70;
-// Each mode's time goes in the log under its own name, in English like the pieces', and translated where it's shown.
+// Each mode's time goes in the log under its own name, Technique's as long bows or slurs.
 // ponytail: a run whose mode is switched partway is logged under the mode it started in; split it on a switch if that matters.
-const LOGGED_AS = {
-  free: { id: "free-play", title: "Free play", source: "listen", notes: [] },
-  guesser: { id: "note-guesser", title: "Note guesser", source: "listen", notes: [] },
-  technique: { id: "technique", title: "Technique", source: "listen", notes: [] },
-};
-// The modes with a score, shown on Listen's Progress.
-export const SCORED_MODES = [LOGGED_AS.guesser, LOGGED_AS.technique];
+const loggedAs = ({ listenMode, bowNotes }: Settings) => (listenMode === "free" ? FREE_PLAY : listenMode === "guesser" ? NOTE_GUESSER : bowNotes === 1 ? LONG_BOWS : SLURS);
 
 // goProgress opens the note guesser's and Technique's scores over time.
 export function listenScreen(goProgress: () => void): Screen {
@@ -42,7 +38,7 @@ export function listenScreen(goProgress: () => void): Screen {
   let lastHeard = 0;
   const board = createFingerboard();
   const guesser = createGuesser(staff, () => controls.session, board, () => controls.finish(() => true), () => controls.stop().then(controls.start));
-  const technique = createTechnique(staff, () => controls.session, () => controls.finish(() => true));
+  const technique = createTechnique(staff, () => controls.session, () => controls.finish(() => true), () => showInPlan(loggedAs(settings).id));
   const target = createFreeTarget(staff, () => {
     renderNote();
     showBoard(null);
@@ -77,6 +73,7 @@ export function listenScreen(goProgress: () => void): Screen {
   function setMode(mode: ListenMode) {
     element.dataset.mode = mode;
     settings.listenMode = mode;
+    showInPlan(loggedAs(settings).id);
     saveSettings();
     modeButtons.forEach((button, index) => (button.ariaPressed = String(MODES[index] === mode)));
     title.textContent = modeNames[mode];
@@ -190,9 +187,9 @@ export function listenScreen(goProgress: () => void): Screen {
     showBoard(frequency);
   }
 
-  const freeMic = createFreeMic(() => LOGGED_AS.free, onReading, (error) => (controls.message.textContent = t.micUnavailable(error)));
+  const freeMic = createFreeMic(() => FREE_PLAY, onReading, (error) => (controls.message.textContent = t.micUnavailable(error)));
   const controls = createRunControls({
-    piece: () => LOGGED_AS[settings.listenMode],
+    piece: () => loggedAs(settings),
     onReading,
     onStart() {
       if (settings.listenMode === "guesser") guesser.start();

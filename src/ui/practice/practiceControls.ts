@@ -7,7 +7,6 @@ import type { createBackingTrack } from "./backingTrack";
 import { createFullscreen } from "./fullscreen";
 import { createPieceMenu } from "./pieceMenu";
 import { createPracticeDock } from "./practiceDock";
-import { createTodayPlan } from "./todayPlan";
 import type { createStaffSection } from "./staffSection";
 
 type Deps = {
@@ -25,13 +24,10 @@ type Deps = {
   arrange: () => void;
 };
 
-// Everything that sets how a run goes: the title row's buttons, the settings panel, today's plan in the sidebar, and
-// full screen.
+// Everything that sets how a run goes: the title row's buttons, the settings panel, and full screen.
 export function createPracticeControls({ run, pieces, piece, board, track, referenceButton, onPick, loadPiece, render, clearStats, arrange }: Deps) {
   const settings = getSettings();
   const pieceMenu = createPieceMenu(pieces, t.changePiece, onPick);
-  // Picking from today's plan is picking from the menu.
-  const todayPlan = createTodayPlan(pieces, piece, onPick);
   const dock = createPracticeDock({
     stopRun: () => run.stop(),
     render,
@@ -46,7 +42,6 @@ export function createPracticeControls({ run, pieces, piece, board, track, refer
   });
 
   function showModes() {
-    todayPlan.refresh();
     // The pitch line is drawn only when the lanes keep moving and the staff is the moving line.
     if (!((settings.followOn || track.active) && board.staff.collapsed)) board.staff.clearTrace();
     dock.show(isScale(piece()), track.active);
@@ -61,7 +56,6 @@ export function createPracticeControls({ run, pieces, piece, board, track, refer
   return {
     tools: h("div", { className: "title-tools" }, track.speedControl, pieceMenu.button, pieceMenu.menu, referenceButton, fullscreen.button, run.startButton),
     dock: dock.element,
-    todayPlan: todayPlan.element,
     showModes,
     leave() {
       fullscreen.leave();

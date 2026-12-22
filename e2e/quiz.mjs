@@ -1,4 +1,4 @@
-// Quiz: name a note read on the staff, which can also be heard, from three or more choices, away from the violin, at phone width.
+// Free quiz, under Lessons: name a note read on the staff, which can also be heard, from three or more choices, away from the violin, at phone width.
 import { wav, rest } from "./wav.mjs";
 import { open, nav, sleep, check, seed, OUT, setLanguage, savedSettings } from "./lib.mjs";
 
@@ -7,10 +7,10 @@ const s = await open(OUT + "quiz-silent.wav");
 const { page } = s;
 await page.setViewportSize({ width: 390, height: 844 });
 await seed(page, {});
-await nav(page, "Quiz"); await sleep(300);
+await nav(page, "Lessons"); await page.locator(".sub-item", { hasText: "Free quiz" }).click(); await sleep(300);
 
 const answers = page.locator(".quiz-answer");
-check("it's in the menu, after Calendar", (await page.locator("header > nav .nav-word").allInnerTexts()).join() === "Listen,Practice,Orchestra,Library,Calendar,Quiz,Lessons");
+check("it's under Lessons, and not in the menu", (await page.locator("header > nav .nav-word").allInnerTexts()).join() === "Listen,Practice,Orchestra,Library,Calendar,Lessons");
 check("a note on the staff, and three names to pick from", (await page.locator(".quiz .staff .vf-stavenote").count()) === 1 && (await answers.count()) === 3);
 check("each name in Do Ré Mi with its letter", /^(Do|Ré|Mi|Fa|Sol|Lá|Si)♯?\n[A-G]♯?$/.test(await answers.first().innerText()), await answers.first().innerText());
 check("it asks which note it is, with Hear the note, and no Eye or Ear to pick", (await page.locator(".quiz-ask").innerText()) === "Which note is this?" && (await page.locator('button:text-is("Hear the note")').isVisible()) && (await page.locator('.dock [aria-label="Guess by"]').count()) === 0);
@@ -29,6 +29,7 @@ for (let note = 1; note < 10; note++) { await answers.first().click(); await sle
 const dialog = page.locator("dialog[open]");
 check("after ten notes, a dialog with the score", /^\d+ of 10 right$/.test(await dialog.locator("header strong").innerText()), await dialog.locator("header strong").innerText().catch(() => ""));
 await dialog.locator('button:text-is("Close")').click(); await sleep(200);
+check("the game goes in the log, with its score", await page.evaluate(() => { const entry = JSON.parse(localStorage.getItem("log")).at(-1); return entry.pieceId === "quiz" && entry.exercise && entry.minutes > 0; }));
 check("Close leaves Play again in the title row", await page.locator('.quiz .title-tools button:text-is("Play again")').isVisible());
 await page.locator('.quiz .title-tools button:text-is("Play again")').click(); await sleep(200);
 check("which starts a new game", (await page.locator(".guess-score").innerText()) === "0 of 0 right" && (await page.locator('.quiz .title-tools button:text-is("Play again")').isHidden()));
@@ -41,6 +42,7 @@ const columns = await page.locator(".quiz-answers").evaluate((grid) => getComput
 check("four sit two by two", (await answers.count()) === 4 && columns === 2, String(columns));
 
 await setLanguage(page, "PT"); await sleep(300);
-check("pt: translated", (await page.locator(".quiz h1").innerText()) === "Quiz" && (await page.locator(".quiz-ask").innerText()) === "Que nota é esta?" && (await page.locator('button:text-is("Ouvir a nota")').count()) === 1);
+await page.locator(".sub-item").nth(1).click(); await sleep(300);
+check("pt: translated", (await page.locator(".quiz h1").innerText()) === "Quiz livre" && (await page.locator(".quiz-ask").innerText()) === "Que nota é esta?" && (await page.locator('button:text-is("Ouvir a nota")').count()) === 1);
 check("no page errors", s.problems.length === 0, s.problems.join(" | "));
 await s.close();

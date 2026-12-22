@@ -94,7 +94,7 @@ wav(OUT + "silence.wav", [rest(4)]);
   await s.close();
 }
 
-// The note guesser and Technique log their time under their own names.
+// The note guesser and long bows log their time under their own names.
 {
   const s = await open(OUT + "a440.wav");
   for (const [mode, title] of [["Note guesser", "Note guesser"], ["Technique", "Technique"]]) {
@@ -105,7 +105,7 @@ wav(OUT + "silence.wav", [rest(4)]);
     await sleep(100);
   }
   const log = await savedLog(s.page);
-  check("the note guesser and Technique are logged by name", log.map((entry) => entry.pieceTitle).join(",") === "Note guesser,Technique", JSON.stringify(log.map((entry) => entry.pieceId)));
+  check("the note guesser and long bows are logged by name", log.map((entry) => entry.pieceTitle).join(",") === "Note guesser,Long bows", JSON.stringify(log.map((entry) => entry.pieceId)));
   await s.close();
 }
 

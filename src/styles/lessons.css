@@ -1,10 +1,10 @@
-/* Lessons: the week's card, then a step at a time, a slim bar over the tool it needs. */
+/* Lessons: the lesson's days (lesson-days.css), then a step at a time, a slim bar over the tool it needs. */
 .week-card {
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
   width: 100%;
-  max-width: 44rem;
+  max-width: 60rem;
 }
 
 .week-card h1,
@@ -77,7 +77,7 @@
   font-size: 0.9375rem;
 }
 
-/* What moves on to the next week, and how far it's got. */
+/* What passes the lesson, and how far it's got. */
 .week-goal {
   display: grid;
   gap: 0.25rem;
@@ -128,7 +128,7 @@
   gap: 0 0.875rem;
 }
 
-/* Back to the week and all its steps, on a line of its own over the step's name. */
+/* Back to the lesson and all its steps, on a line of its own over the step's name. */
 .lesson-week {
   flex-basis: 100%;
   margin: 0;

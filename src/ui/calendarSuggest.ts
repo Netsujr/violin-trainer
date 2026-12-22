@@ -2,7 +2,7 @@ import { localTitle, t } from "../i18n";
 import type { Piece } from "../music/notes";
 import { routineFrom } from "../practice/plan";
 import { DAY_MINUTES, levelFrom, suggestRoutine, type DayMinutes, type Part, type Reason, type Suggestion } from "../practice/suggest";
-import { getSettings, loadLog, saveSettings } from "../storage";
+import { allPieces, getSettings, loadLog, saveSettings } from "../storage";
 import { weekdayToggles } from "./calendarRoutine";
 import { confirmAction } from "./confirm";
 import { h } from "./dom";
@@ -20,7 +20,8 @@ function reasonText(reason: Reason) {
 
 // A routine for the player's level, in the routine's place: the time there is, what the level comes from, and a piece
 // for each part of the day, with why it's there and Swap for another. Nothing is saved until it's used.
-export function suggestPanel(pieces: Piece[], today: string, close: () => void) {
+export function suggestPanel(today: string, close: () => void) {
+  const pieces = allPieces();
   const settings = getSettings();
   const log = loadLog();
   let minutes: DayMinutes = 25;

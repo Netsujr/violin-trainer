@@ -3,7 +3,7 @@ import { difficulty } from "../src/music/difficulty";
 import type { Piece } from "../src/music/notes";
 import type { LogEntry } from "../src/practice/log";
 import type { RoutinePiece } from "../src/practice/plan";
-import { levelFrom, moveOn, nextMain, suggestRoutine } from "../src/practice/suggest";
+import { levelFrom, moveOn, nextMain, songsAtLevel, suggestRoutine } from "../src/practice/suggest";
 import { allPieces } from "../src/storage";
 
 const pieces = allPieces();
@@ -26,6 +26,14 @@ describe("the player's level", () => {
     expect(levelFrom(pieces, history).top).toBe(at(3));
     expect(levelFrom(pieces, [...history, run(at(6), 100, 13, 4)]).top).toBe(at(3));
     expect(levelFrom(pieces, []).top).toBeUndefined();
+  });
+});
+
+describe("songs at the player's level", () => {
+  it("are no harder than it, favorites first, and none before there's a level", () => {
+    const picked = songsAtLevel(pieces, history, [at(1).id, at(6).id], 4);
+    expect(picked.map((piece) => difficulty(piece))).toEqual([1, 3, 3, 3]);
+    expect(songsAtLevel(pieces, [], [at(1).id], 4)).toEqual([]);
   });
 });
 

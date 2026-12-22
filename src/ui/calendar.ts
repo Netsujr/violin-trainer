@@ -1,11 +1,13 @@
 import { t } from "../i18n";
 import { dayKey, minutesByDay, monthGrid, piecesOn, planDone } from "../practice/calendar";
 import { planOn } from "../practice/plan";
-import { allPieces, getSettings, loadLog } from "../storage";
+import { getSettings, loadLog } from "../storage";
 import { createDayPanel } from "./calendarDay";
 import { routineSection } from "./calendarRoutine";
 import { suggestPanel } from "./calendarSuggest";
 import { h, type Screen } from "./dom";
+import { planPieces } from "./planPieces";
+import { refreshTodayPlan } from "./todayPlan";
 
 const chevron = (path: string) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`;
 
@@ -15,7 +17,7 @@ const chevron = (path: string) => `<svg viewBox="0 0 24 24" fill="none" stroke="
 export function calendarScreen(): Screen {
   const settings = getSettings();
   const entries = loadLog();
-  const pieces = allPieces();
+  const pieces = planPieces();
   const minutes = minutesByDay(entries);
   const today = dayKey(new Date());
   // A day in the week or month shown, which moves with the arrows and with the day picked.
@@ -34,7 +36,7 @@ export function calendarScreen(): Screen {
   function suggest() {
     suggesting = true;
     routine.replaceChildren(
-      ...suggestPanel(pieces, today, () => {
+      ...suggestPanel(today, () => {
         suggesting = false;
         rerender();
       }),
@@ -136,6 +138,7 @@ export function calendarScreen(): Screen {
     renderMonth();
     if (!suggesting) renderRoutine();
     renderDay();
+    refreshTodayPlan();
   }
 
   rerender();

@@ -110,15 +110,18 @@ check("tomorrow's plan leaves out the piece taken off its weekday", (await page.
 await pickDay(-1); await sleep(150);
 check("a past day can't be changed", (await page.locator(".day-details:not(.routine-panel) .plan-add .piece-select").count()) === 0 && (await page.locator(".day-details:not(.routine-panel) .plan-remove").count()) === 0 && (await page.locator(".day-details:not(.routine-panel) .plan-item").count()) === 3);
 
-// Today's plan in Practice
+// Today's plan, on every screen
 await nav(page, "Practice"); await sleep(300);
-// In the sidebar under Practice: a row a piece, its minutes against its target and a thin bar, the open piece marked.
+// In the sidebar: a row a piece, its minutes against its target and a thin bar, the open piece marked.
 const rows = () => page.locator(".today-plan .plan-row").evaluateAll((items) => items.map((item) => `${item.querySelector(".plan-name").textContent} ${item.querySelector(".plan-minutes").textContent}${item.ariaPressed === "true" ? "*" : ""}`).join(" | "));
 check("Practice shows today's plan in the sidebar, with how many pieces are done", (await page.locator(".today-plan").isVisible()) && (await page.locator(".today-plan .plan-head").innerText()).includes("1 of 3 done") && (await rows()) === "D (Ré) major Done* | Hills and Dales 10/20 min | Twinkle Twinkle Little Star 0/5 min", await rows());
 await page.locator(".plan-row", { hasText: "Hills and Dales" }).click(); await sleep(300);
 check("picking a row opens that piece", (await page.locator(".practice-title h1").innerText()) === "Hills and Dales" && (await rows()).includes("Hills and Dales 10/20 min*"), await rows());
 const bar = await page.locator(".plan-row", { hasText: "Hills and Dales" }).locator(".plan-bar > span").evaluate((fill) => fill.style.width);
 check("its bar is half filled", bar === "50%", bar);
+await nav(page, "Library"); await sleep(200);
+check("it stays on other screens, with nothing marked", (await page.locator(".today-plan .plan-row").count()) === 3 && !(await rows()).includes("*"), await rows());
+await nav(page, "Practice"); await sleep(300);
 await page.click('button[aria-label="Fullscreen"]'); await sleep(200);
 check("fullscreen leaves it out", await page.locator(".today-plan").isHidden());
 await page.click('button[aria-label="Exit fullscreen"]'); await sleep(200);
@@ -200,6 +203,25 @@ await s.close();
   check("after 90% on 2 days the next piece is offered", (await offer.innerText()).includes(`${name} is ready.`));
   await offer.getByRole("button", { name: "Move on" }).click(); await sleep(200);
   check("moving on changes the main piece", (await routines()).at(-1).items.find((item) => item.part === "main").pieceId !== pieceId && (await offer.count()) === 0);
+  check("no page errors", s.problems.length === 0, s.problems.join(" | "));
+  await s.close();
+}
+
+// Exercises are planned as pieces are, and open from today's plan in Listen or Lessons, set up
+{
+  const s = await open(OUT + "calendar-silent.wav");
+  const { page } = s;
+  await seed(page, { settings: { bowNotes: 3, routines: [], dayChanges: { [key(0)]: { skipped: [], added: [{ pieceId: "quiz", minutes: 5 }, { pieceId: "lesson-two-strings", minutes: 5, step: "twoStrings" }] } } }, log: [] });
+  await nav(page, "Calendar"); await sleep(300);
+  await addPiece("long-bows", ROUTINE);
+  check("long bows joins the routine from Exercises", (await cell("Long bows", ROUTINE).count()) === 1);
+  const row = (name) => page.locator(".today-plan .plan-row", { hasText: name });
+  await row("Long bows").click(); await sleep(400);
+  check("long bows opens Listen, one note to a bow", (await page.locator(".listen h1").innerText()) === "Technique" && (await page.evaluate(() => JSON.parse(localStorage.getItem("settings")))).bowNotes === 1 && (await row("Long bows").getAttribute("aria-pressed")) === "true");
+  await row("Reading quiz").click(); await sleep(400);
+  check("the quiz opens in Lessons", await page.locator(".quiz .dock").isVisible());
+  await row("Two Strings").click(); await sleep(400);
+  check("a lesson's piece opens as the lesson has it", (await page.locator(".lesson-title h1").innerText()) === "Two Strings" && (await page.locator(".lesson-tool .practice").count()) === 1);
   check("no page errors", s.problems.length === 0, s.problems.join(" | "));
   await s.close();
 }

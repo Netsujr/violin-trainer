@@ -12,6 +12,7 @@ import { createFingerboard } from "../fingerboard";
 import type { Section } from "../highway";
 import { arrangePanels, sizeButton } from "../panels";
 import { createRunControls } from "../runControls";
+import { showInPlan } from "../todayPlan";
 import { createTuner } from "../tuner";
 import { createBackingTrack } from "./backingTrack";
 import { createCountIn } from "./countIn";
@@ -129,6 +130,7 @@ export function practiceScreen(pieceId?: string, aligning?: () => void): Screen 
     subtitle.textContent = t.pieces[basePiece.id]?.subtitle ?? basePiece.subtitle ?? "";
     board.setMeter((metronome.meter = meterOf(piece)));
     rememberPiece(basePiece.id);
+    showInPlan(basePiece.id);
     track.load(basePiece.id);
     highway.jumpTo(0);
     pickNote(0, false);
@@ -287,7 +289,6 @@ export function practiceScreen(pieceId?: string, aligning?: () => void): Screen 
       staff.hidePlayed();
       tuner.hear(null);
       renderNotes();
-      toolbar.showModes(); // Today's plan, with the run just logged.
     },
   });
   const toolbar = createPracticeControls({
@@ -333,7 +334,6 @@ export function practiceScreen(pieceId?: string, aligning?: () => void): Screen 
       results.element,
       countIn.overlay,
     ),
-    sidebar: track.panel ? undefined : toolbar.todayPlan,
     // The metronome switched or the BPM changed: the beat starts again from here.
     tempoChanged: () => glide.resetBeat(),
     ownsMetronome: () => true,

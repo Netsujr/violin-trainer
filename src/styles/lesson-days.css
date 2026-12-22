@@ -1,0 +1,186 @@
+/* A lesson's days: a tile each, the one picked outlined in brass, then its name with Start, and its steps, playing beside
+   reading. */
+.lesson-days {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.lesson-day {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-height: 4rem;
+  margin: 0;
+  padding: 0.625rem 0.875rem;
+  color: var(--text);
+  text-align: start;
+  background: var(--panel);
+  border: 2px solid var(--panel);
+  border-radius: 0.875rem;
+}
+
+.lesson-day:hover {
+  background: var(--raised);
+}
+
+.lesson-day[aria-pressed="true"] {
+  border-color: var(--brass);
+}
+
+.lesson-day.done strong {
+  color: var(--blue);
+}
+
+.lesson-day span {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.day-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.day-head h2 {
+  margin: 0;
+}
+
+.day-head > button {
+  flex: none;
+}
+
+.day-halves {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+}
+
+.day-halves > :only-child {
+  grid-column: 1 / -1;
+}
+
+.half-name {
+  margin: 0 0 0.5rem;
+  color: var(--brass-light);
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+/* A finished lesson's week: the minutes and days, then what goes in each. */
+.keep-going {
+  gap: 0.5rem;
+  justify-items: start;
+  margin: 0;
+}
+
+.keep-going .dock-label {
+  margin: 0.5rem 0 -0.25rem;
+}
+
+.keep-list {
+  width: 100%;
+  margin: 0.5rem 0;
+  padding: 0;
+}
+
+.keep-going .keep-list > li {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  padding: 0.5rem 0;
+  list-style: none;
+  background: none;
+  border: none;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+}
+
+/* New notes to see: the staff, and a line for each to press and hear. */
+.see-card .how-picture {
+  align-items: center;
+}
+
+.see-card .staff {
+  width: 100%;
+}
+
+.see-card .staff svg {
+  height: 10rem;
+}
+
+.see-notes {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.see-note {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0 0.875rem;
+  margin: 0;
+  padding: 0.875rem 1rem;
+  color: var(--text);
+  text-align: start;
+  background: var(--raised);
+  border: 1px solid var(--line-strong);
+  border-radius: 0.875rem;
+}
+
+.see-note .icon {
+  grid-row: 1 / 3;
+}
+
+.see-note svg {
+  display: block;
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.see-note strong {
+  font-size: 1.25rem;
+}
+
+.see-note span:last-child {
+  color: var(--muted);
+}
+
+/* The songs to pick from, then the one picked, named over its tool. */
+.choose-step {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1rem;
+  min-height: 0;
+}
+
+.choose-step > .week-steps {
+  width: 100%;
+  max-width: 44rem;
+}
+
+.week-step.choice {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.choose-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 1.125rem;
+}
+
+@media (max-width: 600px) {
+  .lesson-days {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .day-halves {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

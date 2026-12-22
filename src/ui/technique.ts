@@ -30,8 +30,9 @@ const chip = (text: string) => h("span", { className: "info-chip" }, text);
 // on its own: each note is held in tune for the beats picked, at Practice's BPM, and then the next one comes, while the
 // pitch line shows what's played. The round starts at the first note heard in tune. A long bow ends with how steady
 // the pitch and the loudness were, slurs with the bows played without a break, and both with how long the round took
-// against its beats. The round's score goes on the run's session, for the log. onDone ends the run once a round is played.
-export function createTechnique(staff: ReturnType<typeof createStaff>, session: () => Session | null, onDone: () => void) {
+// against its beats. The round's score goes on the run's session, for the log. onDone ends the run once a round is played,
+// and onExercise is told when it changes between long bows and slurs.
+export function createTechnique(staff: ReturnType<typeof createStaff>, session: () => Session | null, onDone: () => void, onExercise: () => void) {
   const settings = getSettings();
   const status = h("p", { className: "technique-status" });
   const results = h("div", { className: "chip-row" });
@@ -130,6 +131,7 @@ export function createTechnique(staff: ReturnType<typeof createStaff>, session: 
   const perBow = chipGroup(t.notesPerBow, NOTES_PER_BOW, String, () => settings.bowNotes, (count) => {
     settings.bowNotes = count;
     changed();
+    onExercise();
   });
   const strings = chipGroup(t.bowString, BOW_STRINGS, (string) => t.strings[string], () => settings.bowString, (string) => {
     settings.bowString = string;
