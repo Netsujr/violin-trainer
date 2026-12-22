@@ -78,6 +78,7 @@ check("fits a phone", await page.evaluate(() => document.documentElement.scrollW
 await setLanguage(page, "PT"); await sleep(400);
 check("pt: translated", (await title()) === "Arcadas longas", await title());
 
+await setLanguage(page, "EN"); await sleep(300);
 // Finished: what it taught is planned for the next 7 days alone
 const date = (offset) => { const at = new Date(); at.setDate(at.getDate() + offset); return `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, "0")}-${String(at.getDate()).padStart(2, "0")}`; };
 const good = (offset) => ({ id: `g${offset}`, startedAt: new Date(Date.now() + offset * 864e5).toISOString(), pieceId: "lesson-two-strings", pieceTitle: "Two Strings", minutes: 3, passes: 1, notesHit: 22, notesSkipped: 0, averageCents: 5, averagePassSeconds: 30, slowest: [], score: 95, bpm: 60 });
@@ -87,5 +88,17 @@ await page.locator(".keep-going .segments").nth(1).locator("button").first().cli
 await page.locator(".keep-going .start-button").click(); await sleep(200);
 const { dayChanges, routines } = await saved();
 check("a finished lesson plans its week, on the days picked, leaving the routine alone", Object.keys(dayChanges).toSorted().join() === [2, 3, 4, 5, 6, 7].map(date).join() && dayChanges[date(2)].added.map((piece) => piece.step).join() === "longBowsDA,twoStrings,readDA" && !routines?.length, JSON.stringify(dayChanges));
+
+// Free play: a song to pick from what's been taught, no harder, with something of the player's own last
+await page.locator(".lesson-day").nth(5).click();
+await page.locator(".week-step", { hasText: /song|música/ }).last().click(); await sleep(400);
+const songs = await page.locator(".choice .week-name").allInnerTexts();
+check("free play has songs on D and A to pick from, then making something up", ["Two Strings", "Echo", "Rocking Boat"].every((song) => songs.includes(song)) && songs.at(-1) === "Make something up", songs.join());
+await page.locator(".choice", { hasText: "Echo" }).click(); await sleep(500);
+check("the song picked opens ready to play, named over it", (await page.locator(".choose-bar strong").innerText()) === "Echo" && (await page.locator(".lesson-tool .practice .start-button").isVisible()));
+await page.locator(".choose-bar button").click(); await sleep(400);
+check("Pick another goes back to the songs", (await page.locator(".choice").count()) === songs.length);
+await page.locator(".choice").last().click(); await sleep(400);
+check("making something up opens free play", await page.locator('.listen[data-mode="free"]').isVisible());
 check("no errors", s.problems.length === 0, s.problems.join(" | "));
 await s.close();

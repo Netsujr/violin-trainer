@@ -200,6 +200,12 @@ a[download] {
   font-size: 0.875rem;
 }
 
+/* The cross that closes a dialog, big enough for a finger. */
+dialog > article > header .close {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
 .recording-dialog audio {
   width: 100%;
 }

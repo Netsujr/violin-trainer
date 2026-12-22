@@ -31,7 +31,7 @@ check("each dot names its day and value", (await buns.locator(".chart-hit title"
 check("the out-of-tune notes, furthest first, with where they're played", (await buns.locator(".progress-about > .chip-row .info-chip").allInnerTexts()).join(" | ") === "F♯ (Fa♯) · D string, finger 2 · 16 cents sharp | E (Mi) · D string, finger 1 · 11 cents flat", (await buns.locator(".chip-row .info-chip").allInnerTexts()).join(" | "));
 check("a piece with no Keep moving runs says how to get a score", (await pieces.nth(1).innerText()).includes("Play it with Keep moving"));
 check("the group stays marked in the sidebar", (await page.locator('.nav-sub .sub-item[aria-pressed="true"] .sub-name').innerText()) === "Classic tunes");
-check("the rest are named as not practised yet, a chip each", (await page.locator(".progress-not-yet .info-chip").first().innerText()) === "Mary Had a Little Lamb");
+check("the rest are named as not practised yet, a chip each", await page.locator(".progress-not-yet .info-chip").allInnerTexts().then((names) => names.includes("Mary Had a Little Lamb") && !names.includes("Hot Cross Buns")));
 await page.setViewportSize({ width: 360, height: 740 }); await sleep(300);
 check("the charts fit a phone", await page.evaluate(() => [...document.querySelectorAll(".progress-chart svg")].every((svg) => svg.getBoundingClientRect().right <= innerWidth)));
 const back = page.locator(".progress-back");

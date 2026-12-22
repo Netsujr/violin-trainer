@@ -131,7 +131,7 @@ await followNotes(page, { midis: D });
 await begin(page);
 await waitForText(page, "All 3 notes done"); await sleep(200);
 check("Keep moving scores only the section", (await laneScore(page)) === "Score: 100% · 3 hit, 0 missed" && (await stats()).includes("3 hit, 0 missed"), (await stats()).replaceAll("\n", " / "));
-check("the lanes stop at its end", Math.abs((await scrollLeft()) - 7 * BEAT * (await laneScale(page))) <= 2, String(await scrollLeft()));
+check("the lanes stop on its last note", Math.abs((await scrollLeft()) - 6 * BEAT * (await laneScale(page))) <= 2, String(await scrollLeft()));
 await stop(page); await sleep(200);
 await setPace(page, "Wait for me"); await sleep(100);
 

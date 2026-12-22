@@ -78,6 +78,7 @@ await page.locator('.setting:has-text("Hold time") input').fill("200");
 
 // An octave off is accepted, so it reads as right
 await playing(74);
+await page.waitForFunction(() => document.querySelector(".practice-progress").textContent !== "Note 1 of 15", null, { timeout: 3000 }).catch(() => {});
 const octave = await progress(page);
 check("an octave up counts, as it does for clearing", octave !== "Note 1 of 15", octave);
 await stop(page); await sleep(200);

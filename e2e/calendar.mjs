@@ -34,7 +34,7 @@ const toolsShown = () => page.locator(".day-details:not(.routine-panel) .plan-ad
 const dayTile = (offset) => page.locator(".calendar-day:not(.other-month)").filter({ has: page.locator(".calendar-date", { hasText: new RegExp(`^${new Date(Date.now() + offset * 864e5).getDate()}$`) }) }).first();
 const pickDay = (offset) => dayTile(offset).click();
 const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem("settings")));
-const addPiece = async (id, where) => { await page.locator(`${where} .plan-add .piece-select`).click(); await page.locator(`${where} .plan-add .piece-menu button[value='${id}']`).first().evaluate((item) => item.click()); await sleep(150); };
+const addPiece = async (id, where, on = page) => { await on.locator(`${where} .plan-add .piece-select`).click(); await on.locator(`${where} .plan-add .piece-menu button[value='${id}']`).first().evaluate((item) => item.click()); await sleep(150); };
 
 // This week, and today
 check("opens on this week, with today's minutes on its tile", (await page.locator(".calendar-month").innerText()) === "This week" && (await page.locator(".calendar-day").count()) === 7 && (await page.locator(".calendar-day.today .calendar-minutes").innerText()) === "20 min");
@@ -44,7 +44,7 @@ check("and its plan from the routine as a block a piece: one done, one halfway, 
 const order = await page.evaluate(() => { const day = document.querySelector(".day-details:not(.routine-panel)"), [date, plan, total] = [".day-title", ".day-plan", ".day-total"].map((selector) => day.querySelector(selector)); return Boolean(date.compareDocumentPosition(plan) & 4 && plan.compareDocumentPosition(total) & 4); });
 check("the day reads: its date, the plan, then what was practised", order);
 check("with how much of its plan is done", (await page.locator(`${DAY} .day-summary`).innerText()) === "1 of 3 planned done");
-check("the plan has only + over it until the day's changed", (await toolsShown()) === "Add a piece to this day only", await toolsShown());
+check("the plan has only + over it until the day's changed", (await toolsShown()) === "Add a piece or exercise to this day only", await toolsShown());
 
 // Targets and progress
 check("each planned piece shows its target, done or not", (await target("D (Ré) major")) === "10 min" && (await target("Hills and Dales")) === "20 min" && (await target("Twinkle")) === "", `${await target("D (Ré) major")} | ${await target("Hills and Dales")}`);
@@ -54,7 +54,7 @@ check("the plan adds up its targets", (await page.locator(".plan-total").innerTe
 // Changing just today
 await cell("Twinkle").locator(".plan-remove").click(); await sleep(150);
 check("✕ skips a routine piece on the day: struck through, with Put back", (await cell("Twinkle").locator(".plan-target").innerText()) === "Skipped" && (await cell("Twinkle").locator('button:text-is("Put back")').count()) === 1);
-check("the day's tile shows it was changed, and Back to routine is offered", (await page.locator(".calendar-day.today.changed").count()) === 1 && (await toolsShown()) === "Add a piece to this day only,Back to routine", await toolsShown());
+check("the day's tile shows it was changed, and Back to routine is offered", (await page.locator(".calendar-day.today.changed").count()) === 1 && (await toolsShown()) === "Add a piece or exercise to this day only,Back to routine", await toolsShown());
 check("the routine itself is left as it was", (await saved()).routines.length === 1 && (await saved()).dayChanges[key(0)].skipped.join() === "twinkle-twinkle");
 await cell("Twinkle").locator('button:text-is("Put back")').click(); await sleep(150);
 check("Put back undoes it, and a day with no changes left isn't marked", (await cell("Twinkle").locator(".plan-remove").count()) === 1 && (await page.locator(".calendar-day.today.changed").count()) === 0 && (await saved()).dayChanges[key(0)] === undefined);
@@ -213,8 +213,8 @@ await s.close();
   const { page } = s;
   await seed(page, { settings: { bowNotes: 3, routines: [], dayChanges: { [key(0)]: { skipped: [], added: [{ pieceId: "quiz", minutes: 5 }, { pieceId: "lesson-two-strings", minutes: 5, step: "twoStrings" }] } } }, log: [] });
   await nav(page, "Calendar"); await sleep(300);
-  await addPiece("long-bows", ROUTINE);
-  check("long bows joins the routine from Exercises", (await cell("Long bows", ROUTINE).count()) === 1);
+  await addPiece("long-bows", ROUTINE, page);
+  check("long bows joins the routine from Exercises", (await page.locator(`${ROUTINE} .routine-item`, { hasText: "Long bows" }).count()) === 1);
   const row = (name) => page.locator(".today-plan .plan-row", { hasText: name });
   await row("Long bows").click(); await sleep(400);
   check("long bows opens Listen, one note to a bow", (await page.locator(".listen h1").innerText()) === "Technique" && (await page.evaluate(() => JSON.parse(localStorage.getItem("settings")))).bowNotes === 1 && (await row("Long bows").getAttribute("aria-pressed")) === "true");

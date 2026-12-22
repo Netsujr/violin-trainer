@@ -5,12 +5,17 @@ const LANES = ["E", "A", "D", "G"];
 const HIT_X = 130, SPACING = 120, LANE_HEIGHT = 84;
 const scrollLeft = (page) => page.locator(".highway-scroll").evaluate((e) => e.scrollLeft);
 
-// Clicks a spot on the canvas, given the note slot and string lane, at the current scroll position. The lanes draw as
-// large as their panel allows.
+// Clicks a spot on the canvas, given the note slot and string lane, scrolling to it first if it's out of view. The lanes
+// draw as large as their panel allows.
 async function clickTile(page, noteIndex, string) {
   const box = await page.locator("canvas").boundingBox();
   const scale = box.height / (LANES.length * LANE_HEIGHT);
-  const x = (HIT_X + (noteIndex + 0.5) * SPACING) * scale - (await scrollLeft(page));
+  const across = async () => (HIT_X + (noteIndex + 0.5) * SPACING) * scale - (await scrollLeft(page));
+  if ((await across()) > box.width - 10) {
+    await page.locator(".highway-scroll").evaluate((e, left) => (e.scrollLeft = left), (noteIndex - 2) * SPACING * scale);
+    await sleep(150);
+  }
+  const x = await across();
   await page.mouse.click(box.x + x, box.y + (LANES.indexOf(string) + 0.5) * LANE_HEIGHT * scale);
 }
 const currentOnStaff = (page) =>

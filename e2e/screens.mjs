@@ -181,9 +181,10 @@ for (const [label, width, height, touch] of SIZES.filter(([, w, h]) => !process.
   await page.waitForFunction(() => /^Note [4-9] of/.test(document.querySelector(".practice-progress").textContent), null, { timeout: 15000 });
   await go('button:text-is("Stop")'); await page.waitForSelector('button:text-is("Start"):not([disabled])');
   await goNav("Calendar"); await page.waitForSelector(".recording-note"); await go(".recording-note"); await sleep(500);
-  await auditCheck(page, `${tag} Calendar with a recording`);
+  await auditCheck(page, `${tag} a recording open from the Calendar`, ".recording-dialog");
   const audio = await page.locator(".waveform-player").boundingBox();
   check(`${tag}: the player fits`, audio.x >= 0 && audio.x + audio.width <= width + 1, JSON.stringify(audio));
+  await page.keyboard.press("Escape"); await sleep(250); // It opens over everything, so it closes before the menu can be used.
   await goNav("Practice"); await sleep(250);
   await goNav("Listen"); await sleep(250);
 

@@ -22,7 +22,8 @@ rmSync(profileDir, { recursive: true, force: true });
 const context = await profile.engine.launchPersistentContext(profileDir, { ...profile.launch, ...profile.device, acceptDownloads: true, locale: "en-US" });
 const page = context.pages()[0] ?? (await context.newPage());
 const problems = [];
-page.on("pageerror", (error) => problems.push(error.message));
+// Safari calls it an error when a resize takes one more frame to finish, as turning the device does. It does no harm.
+page.on("pageerror", (error) => { if (!error.message.startsWith("ResizeObserver loop completed")) problems.push(error.message); });
 // "Button failed to load" is WebKit's own audio controls missing their icons in this test build, not the app.
 page.on("console", (message) => { if (message.type() === "error" && !message.text().startsWith("Button failed to load")) problems.push(message.text()); });
 
@@ -344,7 +345,7 @@ check("Clear asks first", (await modal.innerText()).includes("Remove all the not
 await say("Clear");
 check("and then empties the staff", (await notesOnStaff()) === 0);
 await press(page.locator('.add-piece button[aria-label="Back to My songs"]')); await sleep(250);
-await press(rewritten.getByRole("button", { name: "Delete", exact: true })); await sleep(200);
+await press((await openMore(rewritten, press)).getByRole("button", { name: "Delete", exact: true })); await sleep(200);
 await say("Delete");
 await press((await cardOf(page, "Hot Cross Buns")).getByRole("button", { name: "Practice", exact: true })); await sleep(400);
 await options();
@@ -426,8 +427,8 @@ if (touch) {
   await waitForText(page, "Note 3 of 15");
   const size = page.viewportSize();
   await page.setViewportSize({ width: size.height, height: size.width }); await sleep(500);
-  const turned = await page.evaluate(() => ({ sideways: document.documentElement.scrollWidth - innerWidth, canvas: Math.round(document.querySelector("canvas").getBoundingClientRect().width), width: innerWidth }));
-  check("the layout refits", turned.sideways <= 0 && Math.abs(turned.canvas - Math.min(960, turned.width - 32)) <= 2, JSON.stringify(turned));
+  const turned = await page.evaluate(() => ({ sideways: document.documentElement.scrollWidth - innerWidth, canvas: Math.round(document.querySelector("canvas").getBoundingClientRect().width), width: innerWidth, room: (() => { const main = document.querySelector("main"), style = getComputedStyle(main); return main.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight); })() }));
+  check("the layout refits", turned.sideways <= 0 && Math.abs(turned.canvas - turned.room) <= 2, JSON.stringify(turned));
   await shot("17-turned");
   await waitForText(page, "All 15 notes done", 60000);
   check("and the run carries on to the end", true);

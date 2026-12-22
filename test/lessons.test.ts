@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { Piece } from "../src/music/notes";
 import { dayId, daysDone, daySteps, finishesStep, goalTries, isDone, keepPieces, LESSONS, lessonStep as step, songsWith, weekAfter } from "../src/practice/lessons";
 import type { LogEntry } from "../src/practice/log";
@@ -78,6 +78,9 @@ describe("lessons", () => {
 });
 
 describe("a lesson's settings", () => {
+  vi.stubGlobal("localStorage", { getItem: () => null, setItem() {} });
+  vi.stubGlobal("navigator", { language: "en" });
+
   it("go over the player's, and the player's come back", () => {
     const { bpm } = getSettings();
     lendSettings({ bpm: bpm + 20, lessonNotes: ["D4"] });

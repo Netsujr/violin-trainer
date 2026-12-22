@@ -54,6 +54,7 @@ await page.mouse.move(strip.x + 400, strip.y + 30); await page.mouse.down(); awa
 check("dragging the waveform a beat to the left moves the first note a beat later", (await field("First note at (s)").inputValue()) === "2.6", await field("First note at (s)").inputValue());
 await page.mouse.move(strip.x + 300, strip.y + 30); await page.mouse.down(); await page.mouse.move(strip.x + 300 + BEAT_PX, strip.y + 30, { steps: 5 }); await page.mouse.up();
 check("and to the right, back", (await field("First note at (s)").inputValue()) === "2", await field("First note at (s)").inputValue());
+await page.evaluate(() => (window.micAsks = 0)); // Listen, which the app opens on, asks for it.
 await page.click('button:text-is("Start")');
 await sleep(4500);
 const first = await lanes();

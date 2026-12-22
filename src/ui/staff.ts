@@ -37,6 +37,7 @@ const BOW_ROOM = 14;
 // The furthest those rows go from a stave's y, which keeps them inside its line and off the next line's labels.
 const HIGHEST_FINGER_ROW = 10;
 const LOWEST_NAME_ROW = 126;
+const MAX_BEAM_SLOPE = 0.06;
 const NOTEHEAD_CENTER = 6;
 const NOTEHEAD_RADIUS = 5;
 // With labels on, their rows use the space that high notes otherwise get above the staff.
@@ -74,13 +75,23 @@ function beamEighths(bar: StaffNote[], staveNotes: StaveNote[]) {
   const beams: Beam[] = [];
   let run: StaveNote[] = [];
   const closeRun = () => {
-    if (run.length > 1) beams.push(new Beam(run, true));
+    if (run.length > 1) {
+      const beam = new Beam(run, true);
+      // A steep beam's high end would run into the finger numbers.
+      beam.renderOptions.maxSlope = MAX_BEAM_SLOPE;
+      beam.renderOptions.minSlope = -MAX_BEAM_SLOPE;
+      beams.push(beam);
+    }
     run = [];
   };
+  const fourBeats = beatsIn(bar) === 4;
+  let beat = 0;
   bar.forEach((note, index) => {
-    // A rest breaks the beam.
+    // A rest breaks the beam, and so does the middle of a four-beat bar, as in printed music.
+    if (fourBeats && beat === 2) closeRun();
     if (note.beats === 0.5 && note.pitch) run.push(staveNotes[index]);
     else closeRun();
+    beat += beatsOf(note);
   });
   closeRun();
   return beams;

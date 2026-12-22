@@ -115,7 +115,7 @@ console.log("  ", jump.rows.map((r) => `${r.want}@${r.seekTo}:${r.heard ? "ok" :
 check("15 markers, each landing on its note", jump.rows.length === 15 && jump.rows.every((r) => r.heard));
 
 // The Calendar: today's minutes on its tile, and what was practised
-const dayText = await page.locator(".day-details").innerText();
+const dayText = await page.locator(".day-details:not(.routine-panel)").innerText();
 check("today's tile shows the minutes, and the day lists the piece", /^\d+ min$/.test(await page.locator(".calendar-day.today .calendar-minutes").innerText()) && dayText.includes("D (Ré) major") && dayText.includes("Practiced for"), dayText.replaceAll("\n", " | ").slice(0, 160));
 
 // Download link and delete
@@ -189,6 +189,8 @@ await s.close();
     check(`${title}: opens with all its notes on the staff`, (await progress(page)) === `Note 1 of ${count}` && closed === count && sheet.notes === count && sheet.outside === 0, `${await progress(page)} ${closed} ${JSON.stringify(sheet)}`);
   }
   // Note 28 is a dotted E and note 25 a plain D, neither with a sharp, so the dot is the only extra glyph.
+  await nav(page, "Library"); await sleep(150);
+  await (await cardOf(page, "Ode to Joy")).locator('button:text-is("Practice")').click(); await sleep(300);
   const glyphs = await page.locator(".staff .vf-stavenote").evaluateAll((notes) => [notes[27], notes[24]].map((note) => note.querySelectorAll("text").length));
   check("Ode to Joy draws its dotted notes", glyphs.join() === "2,1", glyphs.join());
 

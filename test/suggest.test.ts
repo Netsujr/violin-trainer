@@ -4,9 +4,9 @@ import type { Piece } from "../src/music/notes";
 import type { LogEntry } from "../src/practice/log";
 import type { RoutinePiece } from "../src/practice/plan";
 import { levelFrom, moveOn, nextMain, songsAtLevel, suggestRoutine } from "../src/practice/suggest";
-import { allPieces } from "../src/storage";
+import { builtInPieces, committedPieces } from "../src/storage";
 
-const pieces = allPieces();
+const pieces = [...builtInPieces(), ...committedPieces()];
 const songs = pieces.filter((piece) => piece.source !== "built-in");
 const at = (level: number, nth = 0) => songs.filter((piece) => difficulty(piece) === level)[nth];
 const find = (id: string) => pieces.find((piece) => piece.id === id)!;

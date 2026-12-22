@@ -325,7 +325,7 @@ flow("The question before anything is lost");
 
   await nav(page, "Library"); await showGroup(page, "My songs"); await sleep(200);
   await setLanguage(page, "PT");
-  await t.row("Other tune").getByRole("button", { name: "Excluir", exact: true }).click(); await t.modal.waitFor();
+  await (await openMore(t.row("Other tune"))).getByRole("button", { name: "Excluir", exact: true }).click(); await t.modal.waitFor();
   const question = await t.modal.innerText();
   check("the question comes in Portuguese too", question.includes('Excluir "Other tune"?') && question.includes("Cancelar"), question.replaceAll("\n", " | "));
   await answer(page, "Cancelar");
@@ -492,7 +492,12 @@ flow("The sheet in Practice: bars, and labels that stay with their line");
   // Three between the four bars of D major, and one at each end of the staff.
   const barLines = await page.locator(".staff .vf-stavebarline").count();
   check("a scale is written in bars, on the staff", barLines === 5, `${barLines}`);
-  check("and with heavier lines on the lanes", await canvasHasColor(page, 0x3a, 0x44, 0x56));
+  // The lanes are scaled to their panel, so a line's color blends with what's beside it. A beat's line is never lighter than #222a37.
+  const lighter = await page.locator("canvas").evaluate((canvas) => {
+    const { data } = canvas.getContext("2d").getImageData(0, 1, canvas.width, 1);
+    return Array.from({ length: canvas.width }, (_, x) => data.slice(x * 4, x * 4 + 3)).filter(([r, , b]) => r > 0x23 && r < 0x3c && b > r).length;
+  });
+  check("and with heavier lines on the lanes", lighter > 0 && lighter < 8, `${lighter}`);
 
   // Reads the open sheet in its own units. Noteheads are font text, whose boxes are far taller than what shows, so they're sized by hand.
   const collisions = () => page.evaluate(() => {
