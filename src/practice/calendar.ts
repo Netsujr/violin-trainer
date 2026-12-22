@@ -67,6 +67,9 @@ export function summarise(sessions: LogEntry[]) {
     });
 }
 
+// Minutes practised, whole, and never none for a short go.
+export const wholeMinutes = (minutes: number) => Math.max(1, Math.round(minutes));
+
 // How far a planned piece has got: ✓ once its target is met (or, with none, once it's practised at all), ◐ partway,
 // ○ not started; and the share of its target done, as a percentage.
 export function planProgress(done: number, target?: number) {

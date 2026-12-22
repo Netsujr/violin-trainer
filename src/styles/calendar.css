@@ -98,6 +98,18 @@
   margin-top: auto;
 }
 
+/* A coming day's planned minutes, and whether the day was changed on its own. */
+.calendar-target,
+.calendar-changed {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.calendar-changed {
+  color: var(--brass-light);
+}
+
 .calendar-minutes {
   padding: 0.125rem 0.4375rem;
   color: var(--blue-light);
@@ -187,6 +199,10 @@
   border-top: 1px solid var(--line);
 }
 
+.plan-empty + .start-button {
+  margin: 0.25rem 0 0;
+}
+
 .plan {
   margin: 0;
   padding: 0;
@@ -220,6 +236,39 @@
   color: var(--brass-light);
   font-size: 0.75rem;
   font-weight: 500;
+}
+
+.plan-played {
+  display: block;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+/* Today's names open their piece. */
+.plan-open {
+  display: inline-flex;
+  gap: 0.25rem;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  background: none;
+  border: none;
+}
+
+.plan-open svg {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  color: var(--muted);
+}
+
+.plan-open:hover,
+.plan-open:hover svg {
+  color: var(--brass-light);
 }
 
 .plan-target {
@@ -629,8 +678,19 @@
     padding: 0.25rem;
   }
 
-  .calendar-minutes {
+  .calendar-minutes,
+  .calendar-changed {
     display: none;
+  }
+
+  .calendar-target {
+    font-size: 0.6875rem;
+    white-space: nowrap;
+  }
+
+  /* The day picked goes right under the days, where it's seen to change, and the routine after it. */
+  .calendar-body > .routine-panel {
+    order: 1;
   }
 
   .plan-blocks {
@@ -645,9 +705,41 @@
   }
 }
 
-/* Month, pressed while the month shows in the week's place. */
-.calendar .title-tools .ghost-button[aria-pressed="true"] {
-  color: var(--on-brass);
-  background: var(--brass);
-  border-color: var(--brass);
+/* On a touch screen what's pressed is bigger than it looks, about 40px, without the buttons touching each other. */
+@media (pointer: coarse) {
+  .plan-stepper button {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+
+  .plan-time {
+    min-height: 2.375rem;
+  }
+
+  [role="group"].weekdays {
+    gap: 0.625rem;
+  }
+
+  .routine-item {
+    row-gap: 0.5rem;
+  }
+
+  :is(.plan-time > .plan-target, .plan-remove, .plan-open, .weekdays > button, .plan-add > button, .plan-item > .ghost-button) {
+    position: relative;
+  }
+
+  :is(.plan-time > .plan-target, .plan-remove, .plan-open, .weekdays > button, .plan-add > button, .plan-item > .ghost-button)::after {
+    position: absolute;
+    inset: -0.5rem var(--reach, 0);
+    content: "";
+  }
+
+  .plan-remove {
+    --reach: -0.5rem;
+  }
+
+  .weekdays > button,
+  .plan-add > .piece-select {
+    --reach: -0.3125rem;
+  }
 }

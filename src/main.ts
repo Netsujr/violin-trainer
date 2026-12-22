@@ -81,7 +81,7 @@ function build(name: ScreenName, id?: string, aligning = false) {
   if (name === "Settings") return settingsScreen();
   if (name === "Lessons") return lessonsScreen(id as StepId | "quiz" | undefined);
   if (name === "Orchestra") return orchestraScreen();
-  return calendarScreen();
+  return calendarScreen(openPlanned);
 }
 
 // Listen's own choices, set for an exercise picked from the plan. Slurs keep how many notes they had.

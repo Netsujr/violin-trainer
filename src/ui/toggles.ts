@@ -13,6 +13,8 @@ export const SHRINK_ICON = svgIcon('<path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21
 export const STAFF_ICON = svgIcon('<path d="M3 6h18M3 10h18M3 14h18M3 18h18"/><ellipse cx="10" cy="16" rx="2.5" ry="2"/><path d="M12.5 16V6"/>');
 export const TRASH_ICON = svgIcon('<path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1L5 6M10 11v6M14 11v6"/>');
 export const PLAY_ICON = svgIcon('<path d="M7 4v16l13-8z"/>');
+// After the name of something that opens.
+export const OPEN_ICON = svgIcon('<path d="m9 18 6-6-6-6"/>');
 export const STOP_ICON = svgIcon('<rect x="6" y="6" width="12" height="12" rx="1"/>');
 export const CHART_ICON = svgIcon('<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 6-6"/>');
 export const PAUSE_ICON = svgIcon('<path d="M8 5v14M16 5v14"/>');

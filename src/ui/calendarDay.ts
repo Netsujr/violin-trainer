@@ -1,7 +1,7 @@
 import { localNumber, localTitle, t } from "../i18n";
 import type { Piece } from "../music/notes";
-import { piecesOn, planDone, summarise } from "../practice/calendar";
-import { planOn } from "../practice/plan";
+import { piecesOn, planDone, summarise, wholeMinutes } from "../practice/calendar";
+import { planOn, type PlannedPiece } from "../practice/plan";
 import { OLD_TECHNIQUE } from "../practice/exercises";
 import type { LogEntry } from "../practice/log";
 import { getRecording, getSettings } from "../storage";
@@ -67,14 +67,16 @@ function openDayProgress(day: string, entries: LogEntry[], pieces: Piece[]) {
 type Options = {
   entries: LogEntry[];
   pieces: Piece[];
+  // Opens a planned piece where it's played.
+  open: (planned: PlannedPiece) => void;
   // The plan changed, so the month redraws too.
   onChange: () => void;
 };
 
-// The day picked, beside the month: its date and how much of its plan is done, the plan, with its tools, then what was
-// practised, each piece with its minutes and recordings, and the chart button by the day's total opening how the day's
-// pieces are coming along. Today and later days can be planned.
-export function createDayPanel({ entries, pieces, onChange }: Options) {
+// The day picked, beside the month: its date and how much of its plan is done, the plan, with its tools and each
+// piece's minutes and recordings, then the day's total, with the chart button opening how its pieces are coming along, and
+// what was practised that wasn't planned. Today and later days can be planned, and a day still to come has only its plan.
+export function createDayPanel({ entries, pieces, open, onChange }: Options) {
   const settings = getSettings();
   const element = h("section", { className: "day-details" });
 
@@ -84,7 +86,9 @@ export function createDayPanel({ entries, pieces, onChange }: Options) {
     const total = practised.reduce((sum, piece) => sum + piece.minutes, 0);
     const plan = planOn(settings, selected);
     const done = plan.length ? planDone(plan, minutesOf) : null;
-    const planned = planSection({ day: selected, editable: selected >= today, pieces, practised: minutesOf, onChange });
+    const ahead = selected > today;
+    const recordings = (pieceId: string) => practised.find((piece) => piece.pieceId === pieceId)?.sessions.filter((session) => session.recordingId).map(recordingButton) ?? [];
+    const planned = planSection({ day: selected, today, pieces, practised: minutesOf, recordings, open, onChange });
     const progressButton = h("button", {
       type: "button",
       className: "day-progress-button",
@@ -94,17 +98,18 @@ export function createDayPanel({ entries, pieces, onChange }: Options) {
       onclick: () => openDayProgress(selected, entries, pieces),
     });
 
-    const pieceBlocks = practised.map((piece) =>
+    const unplanned = practised.filter((piece) => !plan.some((planned) => planned.pieceId === piece.pieceId));
+    const pieceBlocks = unplanned.map((piece) =>
       h(
         "div",
         { className: "day-piece" },
-        h("div", { className: "day-piece-title" }, h("strong", {}, planTitle(pieces, piece.pieceId, piece.title), ...piece.sessions.filter((session) => session.recordingId).map(recordingButton)), chip(`${localNumber(piece.minutes, 1)} min`)),
+        h("div", { className: "day-piece-title" }, h("strong", {}, planTitle(pieces, piece.pieceId, piece.title), ...recordings(piece.pieceId)), chip(`${wholeMinutes(piece.minutes)} min`)),
       ),
     );
     element.replaceChildren(
-      h("div", {}, h("h2", { className: "day-title" }, longDay(selected)), ...(done ? [h("p", { className: "day-summary" }, t.planDoneOf(done.met, plan.length))] : [])),
-      h("div", { className: "day-plan" }, h("div", { className: "panel-top" }, h("p", { className: "panel-heading" }, t.plan, " ", planned.total), h("div", { className: "plan-add" }, ...planned.tools)), ...planned.list),
-      h("div", {}, h("p", { className: "panel-heading day-total" }, total > 0 ? t.practisedFor(localNumber(total, 1)) : selected > today ? t.notYet : t.nothingPractised, ...(total > 0 ? [progressButton] : [])), ...pieceBlocks),
+      h("div", {}, h("h2", { className: "day-title" }, longDay(selected)), ...(done && !ahead ? [h("p", { className: "day-summary" }, t.planDoneOf(done.met, plan.length))] : [])),
+      h("div", { className: "day-plan" }, h("div", { className: "panel-top" }, h("p", { className: "panel-heading" }, selected >= today ? t.justThisDay : t.plan, " ", planned.total), h("div", { className: "plan-add" }, ...planned.tools)), ...planned.list),
+      ...(ahead ? [] : [h("div", {}, h("p", { className: "panel-heading day-total" }, total > 0 ? t.practisedFor(String(wholeMinutes(total))) : t.nothingPractised, ...(total > 0 ? [progressButton] : [])), ...pieceBlocks)]),
     );
   }
 

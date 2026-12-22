@@ -22,9 +22,10 @@ function reasonText(reason: Reason) {
   return t.suggest.reasons[reason.why];
 }
 
-// A routine for the player's level, in the routine's place: the time there is, what the level comes from, and a piece
-// for each part of the day, with why it's there, its minutes to change and Swap to choose another. Nothing is saved until it's used. redraw draws
-// the whole calendar again, this list too, as only one piece's minutes are open at a time.
+// A routine for the player's level, in the routine's place: the time there is, a piece for each part of
+// the day, with why it's there, its minutes to change and Swap to choose another, then what the level comes from. Nothing
+// is saved until it's used. redraw draws the whole calendar again, this list too, as only one piece's minutes are open at
+// a time.
 export function suggestPanel(today: string, redraw: () => void, close: () => void) {
   const pieces = allPieces();
   const settings = getSettings();
@@ -139,10 +140,10 @@ export function suggestPanel(today: string, redraw: () => void, close: () => voi
         }),
       ),
     ),
-    h("p", { className: "dock-label" }, t.suggest.level),
-    level,
     h("div", { className: "day-plan" }, list),
     h("div", { className: "suggest-buttons" }, h("button", { type: "button", className: "ghost-button", textContent: t.cancel, onclick: close }), use),
+    h("p", { className: "dock-label" }, t.suggest.level),
+    level,
   ];
   return { elements, render };
 }

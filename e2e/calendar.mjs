@@ -28,6 +28,7 @@ await nav(page, "Calendar"); await sleep(300);
 const DAY = ".day-details:not(.routine-panel)", ROUTINE = ".routine-panel";
 const cell = (name, where = DAY) => page.locator(`${where} .plan-item`, { hasText: name });
 // A planned piece's minutes against its target, and how far its bar has filled.
+const minutesDone = (name) => cell(name).locator(".plan-played").innerText();
 const target = (name, where) => cell(name, where).locator(".plan-target, .plan-stepper span").innerText();
 const progress = (name) => cell(name).locator(".plan-bar > span").evaluate((fill) => fill.style.width);
 const toolsShown = () => page.locator(".day-details:not(.routine-panel) .plan-add").evaluate((row) => [...row.children].filter((child) => child.offsetParent).map((child) => child.ariaLabel || child.textContent).join());
@@ -46,6 +47,7 @@ check("and its plan from the routine as a block a piece: one done, one halfway, 
 const order = await page.evaluate(() => { const day = document.querySelector(".day-details:not(.routine-panel)"), [date, plan, total] = [".day-title", ".day-plan", ".day-total"].map((selector) => day.querySelector(selector)); return Boolean(date.compareDocumentPosition(plan) & 4 && plan.compareDocumentPosition(total) & 4); });
 check("the day reads: its date, the plan, then what was practised", order);
 check("with how much of its plan is done", (await page.locator(`${DAY} .day-summary`).innerText()) === "1 of 3 planned done");
+check("and its minutes done are under its name", (await minutesDone("Hills and Dales")) === "10 min done" && (await cell("Twinkle").locator(".plan-played").count()) === 0);
 check("the plan has only + over it until the day's changed", (await toolsShown()) === "Add a piece or exercise to this day only", await toolsShown());
 
 // Targets and progress
@@ -81,7 +83,7 @@ await page.locator("dialog[open]").getByRole("button", { name: "Reset", exact: t
 check("and then the day follows the routine again", (await cell("Ode to Joy").count()) === 0 && (await page.locator(".day-details:not(.routine-panel) .plan-item").count()) === 3);
 
 // What was practised: each piece's minutes, and the chart button by the day's total opening how the day's pieces are coming along.
-check("each piece shows just its minutes", (await page.locator(".day-piece", { hasText: "Hills and Dales" }).locator(".day-piece-title .info-chip").innerText()) === "10.0 min");
+check("planned pieces aren't listed again under the plan", (await page.locator(".day-piece").count()) === 0 && (await page.locator(".day-total").innerText()).includes("20 min"));
 await page.click('.day-total button[aria-label="Progress"]'); await page.locator("dialog.day-progress[open]").waitFor();
 const dialog = page.locator("dialog.day-progress[open]");
 const cards = await dialog.locator(".progress-piece header strong").allInnerTexts();
@@ -104,19 +106,28 @@ await setTime("Twinkle", ROUTINE, "more");
 check("its time is set the same way", (await target("Twinkle", ROUTINE)) === "5 min");
 const tomorrow = (new Date(Date.now() + 864e5).getDay() + 6) % 7;
 await page.locator(".routine-item", { hasText: "Hills" }).locator(".weekdays button").nth(tomorrow).click(); await sleep(150);
-check("leaving out a weekday takes the piece off that day", (await dayTile(1).locator(".plan-blocks i").count()) === 2);
+check("leaving out a weekday takes the piece off that day", (await dayTile(1).locator(".calendar-target").innerText()) === "15 min");
 const routines = (await saved()).routines;
 check("changes count from today, the days before keep the routine they had", routines.length === 2 && routines[1].from === key(0) && routines[0].items[2].minutes === undefined, JSON.stringify(routines.map((routine) => routine.from)));
 await addPiece("ode-to-joy", ROUTINE);
 check("+ adds a piece to the routine, every day", (await page.locator(".routine-item").count()) === 4 && (await page.locator(".routine-item", { hasText: "Ode to Joy" }).locator(".weekdays button[aria-pressed=true]").count()) === 7);
+await cell("D (Ré) major", ROUTINE).locator(".plan-remove").click(); await sleep(150);
+check("✕ takes a piece out, struck through with Put back", (await page.locator(".routine-item").count()) === 3 && (await cell("D (Ré) major", ROUTINE).locator(".plan-target").innerText()) === "Taken out");
+await cell("D (Ré) major", ROUTINE).getByRole("button", { name: "Put back" }).click(); await sleep(150);
+check("Put back brings it back where it was, with its minutes", (await page.locator(".routine-item").first().innerText()).startsWith("D (Ré) major") && (await target("D (Ré) major", ROUTINE)) === "10 min");
 await cell("Ode to Joy", ROUTINE).locator(".plan-remove").click(); await sleep(150);
-check("✕ takes it out", (await page.locator(".routine-item").count()) === 3);
 await pickDay(1); await sleep(150);
+check("a coming day has only its plan, with no bars or total done", (await page.locator(`${DAY} .plan-bar, ${DAY} .day-total, ${DAY} .day-summary`).count()) === 0 && (await dayTile(1).locator(".calendar-target").innerText()).endsWith("min"));
 check("tomorrow's plan leaves out the piece taken off its weekday", (await page.locator(`${DAY} .plan-item`).count()) === 2);
 
 // Past days
 await pickDay(-1); await sleep(150);
 check("a past day can't be changed", (await page.locator(".day-details:not(.routine-panel) .plan-add .piece-select").count()) === 0 && (await page.locator(".day-details:not(.routine-panel) .plan-remove").count()) === 0 && (await page.locator(".day-details:not(.routine-panel) .plan-item").count()) === 3);
+
+// Today's names open their piece
+await page.locator('.title-tools button:text-is("Today")').click(); await sleep(150);
+await cell("Hills and Dales").getByRole("button", { name: "Practice Hills and Dales" }).click(); await sleep(300);
+check("a piece's name in today's plan opens it", (await page.locator(".practice-title h1").innerText()) === "Hills and Dales");
 
 // Today's plan, on every screen
 await nav(page, "Practice"); await sleep(300);
@@ -156,7 +167,7 @@ await s.close();
   await page.locator('.title-tools button:text-is("Month")').click(); await sleep(150);
   const day = (offset) => page.locator(".calendar-day:not(.other-month)").filter({ has: page.locator(".calendar-date", { hasText: new RegExp(`^${new Date(Date.now() + offset * 864e5).getDate()}$`) }) }).first();
   const planned = () => page.locator(".day-details:not(.routine-panel) .plan-item:not(.skipped) .plan-name").allInnerTexts();
-  check("today's plan becomes the routine", (await planned()).join().startsWith("D (Ré) major") && (await day(1).locator(".plan-blocks i").count()) === 2);
+  check("today's plan becomes the routine", (await planned()).join().startsWith("D (Ré) major") && (await day(1).locator(".calendar-target").innerText()) === "10 min");
   await day(2).click(); await sleep(150);
   check("a later day planned differently keeps its plan, marked as changed", (await planned()).join().includes("Ode to Joy") && (await day(2).getAttribute("class")).includes("changed"));
   await day(-1).click(); await sleep(150);
@@ -194,6 +205,7 @@ await s.close();
   const { page } = s;
   await seed(page, { settings: { routines: [], dayChanges: {} }, log: [] });
   await nav(page, "Calendar"); await sleep(300);
+  check("an empty routine has Suggest a routine as its main button", await page.locator(`${ROUTINE} .start-button`).isVisible());
   await page.locator(ROUTINE).getByRole("button", { name: "Suggest a routine" }).click();
   const ideas = page.locator(`${ROUTINE} .routine-idea`);
   const routines = () => page.evaluate(() => JSON.parse(localStorage.getItem("settings")).routines);
