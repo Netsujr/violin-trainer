@@ -136,15 +136,15 @@ wav(OUT + "b4.wav", [note(71, 3)]);
       staves: el.querySelectorAll(".vf-stave").length,
       inside: notes.every((n) => n.left >= box.left && n.right <= box.right) && baselines.every((y) => y > 0 && y < height),
       width: box.width,
-      // The panel's width inside its padding.
-      section: (({ paddingLeft, paddingRight }) => el.parentElement.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight))(getComputedStyle(el.parentElement)),
+      // The panel's width inside its padding, less the room left for its corner buttons.
+      section: (({ paddingLeft, paddingRight }, { marginLeft, marginRight }) => el.parentElement.clientWidth - [paddingLeft, paddingRight, marginLeft, marginRight].reduce((sum, side) => sum + parseFloat(side), 0))(getComputedStyle(el.parentElement), getComputedStyle(el)),
       svg: el.querySelector("svg").getBoundingClientRect().width,
     };
   });
   check("the staff shows every note in the piece", staff.notes === count, `${staff.notes} of ${count}`);
   check("a long piece breaks onto more lines", staff.staves >= 2, JSON.stringify(staff));
   check("every note is inside the staff box", staff.inside);
-  check("the staff fills its panel's width", staff.width === staff.section && staff.svg >= staff.width - 17, JSON.stringify(staff));
+  check("the staff fills its panel's width", Math.abs(staff.width - staff.section) <= 1 && staff.svg >= staff.width - 17, JSON.stringify(staff));
   await page.screenshot({ path: OUT + "practice-gmajor.png", fullPage: true });
   const red = await page.locator(".staff .vf-stavenote.current .vf-notehead text").evaluate((t) => getComputedStyle(t).fill);
   check("the current note is brass on the staff", red === "rgb(230, 174, 72)", red);

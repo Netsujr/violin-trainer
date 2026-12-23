@@ -376,7 +376,7 @@ check("Delete, once confirmed, removes only the recording, leaving the day's pie
 
 flow("13. Calendar");
 const logText = await page.locator("main > section").innerText();
-check("reads sensibly", ["Practiced for", "D (Ré) major", "Plan"].every((word) => logText.includes(word)) && !/NaN|undefined|null/.test(logText), logText.replaceAll("\n", " | ").slice(0, 200));
+check("reads sensibly", ["Practiced for", "D (Ré) major", "Just this day"].every((word) => logText.includes(word)) && !/NaN|undefined|null/.test(logText), logText.replaceAll("\n", " | "));
 await shot("13-calendar");
 // The chart button by the day's total opens how the day's pieces are coming along, with their runs.
 await press(page.locator(".day-progress-button")); await page.locator("dialog.day-progress[open]").waitFor();

@@ -59,7 +59,8 @@ const before = (await moved(page))[0];
 await on(page, 1, "Sixths").click(); await sleep(700);
 check("a part changed while playing carries on from there", (await moved(page))[0] >= before - 80 && (await play.innerText()).trim() === "Stop", `${before} > ${await moved(page)}`);
 await play.click(); await sleep(200);
-check("Stop goes back to Play, and to the start", (await play.innerText()).trim() === "Play" && (await moved(page)).join() === "0,0");
+// A staff starts with its first note at the line, a little further along when that note has a sharp, as here in sixths.
+check("Stop goes back to Play, and to the start", (await play.innerText()).trim() === "Play" && (await moved(page)).every((left) => left <= 16), (await moved(page)).join());
 await on(page, 1, "Thirds").click(); await sleep(200);
 
 // Adding, sizing and muting

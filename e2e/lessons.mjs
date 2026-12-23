@@ -29,7 +29,7 @@ check("then they're held slowly, with only those notes", (await title()) === "Sl
 await page.click(".lesson-week"); await sleep(400);
 await page.locator(".lesson-day").nth(2).click();
 await page.locator(".week-step", { hasText: "Find it by ear" }).click(); await sleep(400);
-check("by ear, nothing on the staff names the note", (await title()) === "Find it by ear" && !(await page.locator(".lesson-tool .staff").innerText()).trim());
+check("by ear, nothing on the staff names the note", (await title()) === "Find it by ear" && (await page.locator(".lesson-tool .staff .vf-stavenote").count()) === 1 && (await page.locator(".lesson-tool .staff").locator(".vf-stavenote:visible, svg > text:visible").filter({ hasNotText: /^\W$/ }).count()) === 0);
 await page.click(".lesson-week"); await sleep(400);
 await number(1).click(); await sleep(400);
 
@@ -80,6 +80,7 @@ await page.locator(".lesson-week").click(); await sleep(400);
 
 // Leaving partway comes back to the same step, with the player's own settings everywhere else
 await page.locator(".week-step", { hasText: "Long bows" }).click(); await sleep(400);
+await page.locator(".lesson-week").click(); await sleep(400);
 await page.locator(".screen-tabs button", { hasText: "Free quiz" }).click(); await sleep(400);
 check("Free quiz has the player's settings", (await page.locator(".quiz-answer").count()) === 4 && (await page.locator(".metronome-button").innerText()).includes("84"));
 await page.locator(".screen-tabs button", { hasText: "Lesson 1" }).click(); await sleep(400);

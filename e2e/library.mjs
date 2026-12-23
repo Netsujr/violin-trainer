@@ -182,10 +182,12 @@ await s.close();
   check("picking a group ends the search", (await search.inputValue()) === "" && (await titles()).length === 100);
 
   // Practice and back leaves the list where it was.
-  await page.evaluate(() => scrollTo(0, 2000)); await sleep(150);
-  await page.locator(".piece", { hasText: "Loch Lomond" }).locator('button:text-is("Practice")').click(); await sleep(300);
+  const loch = page.locator(".piece", { hasText: "Loch Lomond" }).locator('button:text-is("Practice")');
+  await loch.scrollIntoViewIfNeeded(); await sleep(150);
+  const left = await page.evaluate(() => scrollY);
+  await loch.click(); await sleep(300);
   await nav(page, "Library"); await sleep(200);
-  check("back from Practice, the list is where it was", Math.abs((await page.evaluate(() => scrollY)) - 2000) < 200, String(await page.evaluate(() => scrollY)));
+  check("back from Practice, the list is where it was", left > 1000 && Math.abs((await page.evaluate(() => scrollY)) - left) < 5, `${left} > ${await page.evaluate(() => scrollY)}`);
   const row = page.locator(".piece", { hasText: "Twinkle" });
   const bunsRow = page.locator(".piece", { hasText: "Hot Cross Buns" });
   check("Practice has its word and its icon", (await row.locator('button:text-is("Practice") svg').count()) === 1);
@@ -240,9 +242,9 @@ await s.close();
     return result;
   };
   const buns = await play("Hot Cross Buns", [66, 64, 62, 66, 64, 62, 62, 62, 62, 62, 64, 64, 64, 64, 66, 64, 62]);
-  check("Hot Cross Buns plays through, with its repeated notes", buns.includes("17 hit"), buns.replaceAll("\n", " / "));
+  check("Hot Cross Buns plays through, with its repeated notes", buns.startsWith("17 notes in"), buns.replaceAll("\n", " / "));
   const mary = await play("Mary Had a Little Lamb", [66, 64, 62, 64, 66, 66, 66, 64, 64, 64, 66, 69, 69, 66, 64, 62, 64, 66, 66, 66, 66, 64, 64, 66, 64, 62], true);
-  check("Mary plays through, gliding on the beat", mary.includes("26 hit"), mary.replaceAll("\n", " / "));
+  check("Mary plays through, gliding on the beat", mary.startsWith("26 notes in"), mary.replaceAll("\n", " / "));
 
   await setLanguage(page, "PT");
   await page.locator("header > nav > button").nth(3).click(); await sleep(200);

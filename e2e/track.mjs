@@ -49,11 +49,14 @@ check("with the track's controls above the panels, the waveform under the lanes,
 check("at full speed to start", (await page.locator(".track-align-panel .speed input").inputValue()) === "100" && (await page.locator(".track-align-panel .speed output").innerText()) === "Speed 100%");
 
 // Lining it up
+await sleep(300); // The lanes give the track's controls their room first, which makes them a little smaller.
+BEAT_PX = 120 * (await laneScale(page));
 const strip = await page.locator(".waveform").boundingBox();
+const firstNoteIs = async (seconds) => Math.abs(Number(await field("First note at (s)").inputValue()) - seconds) < 0.02;
 await page.mouse.move(strip.x + 400, strip.y + 30); await page.mouse.down(); await page.mouse.move(strip.x + 400 - BEAT_PX, strip.y + 30, { steps: 5 }); await page.mouse.up();
-check("dragging the waveform a beat to the left moves the first note a beat later", (await field("First note at (s)").inputValue()) === "2.6", await field("First note at (s)").inputValue());
+check("dragging the waveform a beat to the left moves the first note a beat later", await firstNoteIs(2.6), await field("First note at (s)").inputValue());
 await page.mouse.move(strip.x + 300, strip.y + 30); await page.mouse.down(); await page.mouse.move(strip.x + 300 + BEAT_PX, strip.y + 30, { steps: 5 }); await page.mouse.up();
-check("and to the right, back", (await field("First note at (s)").inputValue()) === "2", await field("First note at (s)").inputValue());
+check("and to the right, back", await firstNoteIs(2), await field("First note at (s)").inputValue());
 await page.evaluate(() => (window.micAsks = 0)); // Listen, which the app opens on, asks for it.
 await page.click('button:text-is("Start")');
 await sleep(4500);

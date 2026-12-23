@@ -133,7 +133,7 @@ await cell("Hills and Dales").getByRole("button", { name: "Practice Hills and Da
 check("a piece's name in today's plan opens it", (await page.locator(".practice-title h1").innerText()) === "Hills and Dales");
 
 // Today's plan, on every screen
-await nav(page, "Practice"); await sleep(300);
+await nav(page, "Library"); await sleep(300);
 // In the top bar: the piece to play next, over one bar for the day, in one button that opens the whole day.
 const planTop = () => page.locator(".plan-now .plan-top").innerText().then((text) => text.replaceAll("\n", " "));
 const parts = () => page.locator(".plan-part > span").evaluateAll((fills) => fills.map((fill) => fill.style.width).join());

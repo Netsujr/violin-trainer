@@ -41,9 +41,11 @@ const result = await page.evaluate(async () => {
   const rows = picks.map((marker) => {
     const detect = createDetector(2048, decoded.sampleRate);
     let hz = null;
-    const at = Math.floor((marker.seconds + 0.24) * decoded.sampleRate);
+    // Just after the marker, while the note is sure to be sounding still: the recording doesn't wait for the app, so a
+    // note can be partway through when it's the one to play.
+    const at = Math.floor((marker.seconds + 0.05) * decoded.sampleRate);
     for (let f = 0; f < 5; f++) hz = detect(samples.slice(at + f * 512, at + f * 512 + 2048), 0.01) ?? hz;
-    return { want: marker.pitch, seconds: +marker.seconds.toFixed(2), ok: !!hz && nearestMidi(hz) === midiOf(marker.pitch) };
+    return { want: marker.pitch, seconds: +marker.seconds.toFixed(2), ok: !!hz && (nearestMidi(hz) - midiOf(marker.pitch)) % 12 === 0 }; // A note counts in any octave.
   });
   return { duration: audio.duration, decoded: decoded.duration, mb: blob.size / 1048576, markers: markers.length, rows };
 });

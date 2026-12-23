@@ -182,9 +182,11 @@ const buttons = (page) => page.locator('.panel-head [aria-label="Pattern"] butto
   check("the pattern survives a reload", (await s.page.locator('.panel-head [aria-label="Pattern"] button[aria-pressed="true"]').innerText()) === "5");
   await start(s.page);
   await s.page.waitForSelector('button:text-is("Stop")');
-  await buttons(s.page).nth(0).click();
+  check("the patterns are put away during a run", (await s.page.locator('.panel-head [aria-label="Pattern"]:visible').count()) === 0);
+  await stop(s.page);
   await s.page.waitForSelector('button:text-is("Start"):not([disabled])');
-  check("changing pattern ends a running session", (await progress(s.page)) === "Note 1 of 15");
+  await buttons(s.page).nth(0).click(); await sleep(150);
+  check("and pattern 1 is back to a note at a time after it", (await progress(s.page)) === "Note 1 of 15");
   check("no page errors", s.problems.length === 0, s.problems.join(" | "));
   await s.close();
 }
