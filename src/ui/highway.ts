@@ -23,10 +23,15 @@ const MISS_TILE_COLOR = "#e8a3a3";
 const LIGHT_INK = { finger: "#e8ecf2", lowFinger: "#f08a8d", name: "#e8ecf2", letter: "#98a2b3" };
 const DARK_INK = { finger: "#1a1405", lowFinger: "#9b2226", name: "#1a1405", letter: "#4a3a12" };
 const HOLD_COLOR = "#6cc4ff";
+// The arrow beside the note to play, saying which way to move the finger: its circle, and how far before the hit line.
+const ARROW_RADIUS = 19;
+const ARROW_GAP = 28;
 // Pale enough to keep a tile's labels readable.
 const SECTION_COLOR = "rgba(230, 174, 72, 0.12)";
 const SECTION_EDGE_COLOR = "rgba(230, 174, 72, 0.6)";
 const LANE_COLORS = ["#131821", "#171d27"];
+// The strings' names keep to this much of the left edge, with the notes passing under them.
+const LANE_LABEL_WIDTH = 36;
 const LANE_LABEL_COLOR = "#98a2b3";
 const HIT_LINE_COLOR = "#e6ae48";
 const BEAT_LINE_COLOR = "#222a37";
@@ -86,6 +91,8 @@ export function createHighway(onPick: (noteIndex: number, extend: boolean) => vo
   let currentIndex = 0;
   let holdProgress = 0;
   let glideFrame = 0;
+  // How far off the note to play the sound is, in cents, or null when it's right or there's none.
+  let offBy: number | null = null;
   // While the lanes keep moving: each finished note's result, and the lanes are moved by moveToBeat alone.
   let results: Map<number, boolean> | null = null;
   let section: Section | null = null;
@@ -135,14 +142,32 @@ export function createHighway(onPick: (noteIndex: number, extend: boolean) => vo
       context.fillRect(0, index * LANE_HEIGHT, viewWidth, LANE_HEIGHT);
     });
     drawGrid();
+    context.fillStyle = HIT_LINE_COLOR;
+    context.fillRect(HIT_X - 1, 0, 2, HEIGHT);
+  }
+
+  function drawLaneNames() {
     LANES.forEach((lane, index) => {
+      context.fillStyle = LANE_COLORS[index % 2];
+      context.fillRect(0, index * LANE_HEIGHT, LANE_LABEL_WIDTH, LANE_HEIGHT);
       context.fillStyle = LANE_LABEL_COLOR;
       context.font = `600 18px ${FONT}`;
       context.textAlign = "left";
       context.fillText(t.strings[lane], 12, index * LANE_HEIGHT + LANE_HEIGHT / 2 + 6);
     });
-    context.fillStyle = HIT_LINE_COLOR;
-    context.fillRect(HIT_X - 1, 0, 2, HEIGHT);
+  }
+
+  // Up is higher, as on the staff.
+  function drawArrow(note: PieceNote, cents: number) {
+    const [x, y] = [HIT_X - ARROW_GAP, laneCenter(note)];
+    context.fillStyle = MISS_TILE_COLOR;
+    context.beginPath();
+    context.arc(x, y, ARROW_RADIUS, 0, 2 * Math.PI);
+    context.fill();
+    context.fillStyle = DARK_INK.finger;
+    context.font = `700 26px ${FONT}`;
+    context.textAlign = "center";
+    context.fillText(cents < 0 ? "↑" : "↓", x, y + 9);
   }
 
   function drawTile(note: PieceNote, x: number, current: boolean, result?: boolean) {
@@ -215,6 +240,9 @@ export function createHighway(onPick: (noteIndex: number, extend: boolean) => vo
       // How long the note's been held, as an outline going round it.
       if (noteIndex === currentIndex && holdProgress > 0) outlineTile(note, x, HOLD_COLOR, holdProgress);
     });
+    drawLaneNames();
+    const note = notes[currentIndex];
+    if (offBy !== null && note?.pitch) drawArrow(note, offBy);
   }
 
   function jumpTo(index: number) {
@@ -251,6 +279,10 @@ export function createHighway(onPick: (noteIndex: number, extend: boolean) => vo
         if (!results) scroller.scrollTo({ left: scrollLeftOf(index), behavior: "smooth" });
       }
       paint();
+    },
+    // What's heard against the note to play, in cents, for the next draw. Null takes the arrow away.
+    hear(cents: number | null) {
+      offBy = cents;
     },
     glideTo(index: number, ms: number) {
       const from = scroller.scrollLeft;

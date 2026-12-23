@@ -73,6 +73,7 @@ wav(OUT + "b4.wav", [note(71, 3)]);
   await start(finishing.page);
   await finishing.page.waitForFunction(() => document.querySelector(".practice-progress").textContent.startsWith("All"), null, { timeout: 8000 });
   await finishing.page.waitForSelector('button:text-is("Start"):not([disabled])');
+  await laneScore(finishing.page); // Closes the results, which cover the lanes.
   await finishing.page.locator(".highway-scroll").evaluate((e) => (e.scrollLeft = 0));
   await sleep(150);
   await clickTile(finishing.page, 3, "D");
@@ -91,7 +92,7 @@ wav(OUT + "b4.wav", [note(71, 3)]);
   await page.waitForFunction(() => document.querySelector(".practice-progress").textContent.startsWith("All"), null, { timeout: 8000 });
   check("a partial run finishes", (await progress(page)) === "All 15 notes done", await progress(page));
   const stats = await laneScore(page);
-  check("the lanes' bar calls it a partial run", stats.includes("Note 15 to the end done in") && stats.includes("1 hit"), stats);
+  check("its results count only the note played", stats.startsWith("1 note in"), stats);
   await page.waitForSelector('button:text-is("Start"):not([disabled])');
   const log = await page.evaluate(() => JSON.parse(localStorage.getItem("log")));
   const partial = log.at(-1);

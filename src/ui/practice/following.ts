@@ -126,6 +126,7 @@ export function createFollowing({ metronome, highway, staff, isMuted, endIndex, 
       // On the moving line, the pitch line, drawn where the sound was played, a moment before the hit line.
       if (staff.collapsed) staff.tracePlayed(micBeat, played === null ? null : heard, played, inTune);
       else staff.showPlayed(session.index, played, inTune);
+      highway.hear(inTune ? null : played);
       session.heard(played);
       return current.tracker.progress;
     },

@@ -32,7 +32,7 @@ await freshPractice(page);
 check("it stays on after a reload", (await pressed(top())) && (await progress(page)) === "Note 1 of 16");
 await followNotes(page, { midis: D_TOP_TWICE, delayMs: 150 });
 await begin(page); await waitForText(page, "All 16 notes done"); await sleep(150);
-check("it plays through, with the top note twice", (await laneScore(page)).includes("16 hit"), await laneScore(page));
+check("it plays through, with the top note twice", (await laneScore(page)).startsWith("16 notes in"), await laneScore(page));
 await stop(page); await sleep(200);
 await pickPiece(page, "g-major-2oct"); await sleep(250);
 check("a longer scale repeats its own top note", (await progress(page)) === "Note 1 of 30", await progress(page));

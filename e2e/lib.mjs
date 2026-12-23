@@ -129,8 +129,13 @@ export async function setRecord(page, on) {
   const button = page.locator('button[aria-label="Record"]').first();
   if ((await button.getAttribute("aria-pressed")) !== String(on)) await button.click();
 }
-// The run's result, in the title row: its score, or the summary of a run that waited for each note.
-export const laneScore = (page) => page.locator(".lane-score").innerText();
+// The run's result, in the title row: its score so far during one, and empty before it. A finished run shows its results
+// over the notes, so this presses See the notes first, which moves the score to the title row and uncovers the lanes.
+export async function laneScore(page) {
+  const seeNotes = page.locator('.stats button:text-is("See the notes")');
+  if (await seeNotes.count()) await seeNotes.click();
+  return page.locator(".lane-score").innerText();
+}
 // Menu items only show on hover, so this clicks the piece's item directly, as a tap would.
 export const pickPiece = (page, id) => page.locator(`.piece-menu button[value="${id}"]`).first().evaluate((item) => item.click());
 // Library shows one group at a time, picked by its title.

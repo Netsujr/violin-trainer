@@ -73,7 +73,7 @@ export function practiceScreen(pieceId?: string, aligning?: () => void): Screen 
   const title = h("h1");
   const subtitle = h("span");
   const progress = h("span", { className: "practice-progress" });
-  // Wait for me: shown while the finger has landed off the note, until it's placed again.
+  // Wait for me: over the lanes while the finger has landed off the note, until it's placed again.
   const landing = h("span", { className: "landing-cue", textContent: t.missedLanding, hidden: true });
   const sectionNotes = h("span", { className: "practice-section" });
   const board = createStaffSection(pickNote, renderNotes, (beat) => track.showBeat(beat));
@@ -94,6 +94,8 @@ export function practiceScreen(pieceId?: string, aligning?: () => void): Screen 
   const panels = h("div", { className: "stage-panels" }, board.lanesPanel, board.staffPanel, boardPanel, tuner.element);
   const results = createResults(board, playAgain, { onSpot: (spot) => { selection.spot(spot); renderNotes(); }, onPractise: practiseSpot });
   const { staff, highway } = board;
+  // The last run's notes, hit or missed, marked on the staff until the next.
+  let marked: Map<number, boolean> | null = null;
   const countIn = createCountIn(metronome, (text) => (progress.textContent = withLoopNumber(text)));
   const glide = createTempoGlide(metronome, judge, highway);
   const tone = createReferenceTone(() => (controls.session?.finished ? undefined : piece.notes[currentIndex()]));
@@ -116,7 +118,7 @@ export function practiceScreen(pieceId?: string, aligning?: () => void): Screen 
       return controls.stop();
     },
   });
-  const waiting = createWaitingRun({ judge, glide, staff, isMuted: tone.isMuted, endIndex, holdMs, showProgress: (value) => (holdProgress = value), showSlid: (slid) => (landing.hidden = !slid), moveOn });
+  const waiting = createWaitingRun({ judge, glide, staff, highway, isMuted: tone.isMuted, endIndex, holdMs, showProgress: (value) => (holdProgress = value), showSlid: (slid) => (landing.hidden = !slid), moveOn });
 
   function pickNote(index: number, extend: boolean) {
     spotRun = null;
@@ -156,6 +158,7 @@ export function practiceScreen(pieceId?: string, aligning?: () => void): Screen 
     const note = finished ? undefined : piece.notes[index];
     landing.hidden = true; // Until the next reading, as the note may have changed.
     staff.draw(piece.notes, index, { names: settings.toggles.noteNames, fingers: settings.toggles.fingers }, selection.section);
+    staff.element.querySelectorAll(".vf-stavenote").forEach((element, at) => element.classList.toggle("missed", marked?.get(at) === false));
     // Rests aren't counted, and a rest shows the number of the note after it, where a run from it starts.
     const section = selection.section;
     const done = countNotes(section ? piece.notes.slice(section.first, section.last + 1) : piece.notes);
@@ -171,13 +174,18 @@ export function practiceScreen(pieceId?: string, aligning?: () => void): Screen 
     highway.draw(piece.notes, index, holdProgress);
   }
 
+  function hidePlayed() {
+    staff.hidePlayed();
+    highway.hear(null);
+  }
+
   function startFrom(index: number) {
     player.stop();
     if (glide.cancel()) highway.jumpTo(currentIndex());
     countIn.cancel();
     glide.resetBeat();
     startIndex = index;
-    doneAt = null;
+    doneAt = marked = null;
     loopAt = null;
     highway.showResults(null);
     const session = controls.session;
@@ -229,11 +237,12 @@ export function practiceScreen(pieceId?: string, aligning?: () => void): Screen 
     holdProgress = 0;
     if (following.active) results.live(track.listening ? following.results : null);
     if (session.finished) {
-      staff.hidePlayed();
+      hidePlayed();
       if (spotRun ? spotRun.rounds-- > 0 : settings.loopOn) loopAt = { at: performance.now() + LOOP_GAP_MS, previousMidi };
       else {
         doneAt = shownIndex();
-        results.show(session, { results: following.results, listening: track.listening, notes: piece.notes, meter: metronome.meter, section: selection.section, pattern: piece.pattern, startIndex, spot: spotRun && selection.section });
+        marked = following.results;
+        results.show(session, { results: following.results, listening: track.listening, notes: piece.notes, meter: metronome.meter, spot: spotRun && selection.section });
         spotRun = null;
         controls.finish(() => doneAt !== null);
       }
@@ -286,9 +295,11 @@ export function practiceScreen(pieceId?: string, aligning?: () => void): Screen 
       countIn.cancel();
       if (glide.cancel()) highway.jumpTo(currentIndex());
       [spotRun, loopCount, lastScore, holdProgress, loopAt] = [null, 1, null, 0, null];
-      staff.hidePlayed();
+      hidePlayed();
       tuner.hear(null);
       renderNotes();
+      // Back to where the run started, so the staff shows how it went, not the empty bars after it.
+      if (doneAt !== null) highway.moveToBeat(piece.notes.slice(0, startIndex).reduce((beats, note) => beats + (note.beats ?? 1), 0));
     },
   });
   const toolbar = createPracticeControls({
@@ -306,6 +317,9 @@ export function practiceScreen(pieceId?: string, aligning?: () => void): Screen 
     { key: "tuner", name: t.tuner, element: tuner.element },
   ], settings.practicePanels, toolbar.head, sized);
 
+  // Over the notes on the top panel, where the player's looking: the count-in, a missed landing, and how the run went.
+  const over = h("div", { className: "over-notes" }, countIn.overlay, landing, results.element);
+
   // The panels, as their corner buttons set them. With the lanes off they keep running out of sight, because the staff
   // follows them.
   function arrange() {
@@ -319,6 +333,8 @@ export function practiceScreen(pieceId?: string, aligning?: () => void): Screen 
     board.lanesPanel.classList.toggle("offstage", lanes === "off");
     tuner.element.hidden = !tunerOn;
     closing?.arrange();
+    // Under the controls, wherever they are now.
+    toolbar.head.element.after(over);
   }
   arrange();
 
@@ -334,14 +350,12 @@ export function practiceScreen(pieceId?: string, aligning?: () => void): Screen 
     element: h(
       "section",
       { className: "practice fills-window" },
-      h("div", { className: "title-row" }, h("div", { className: "practice-title" }, h("div", { className: "practice-heading" }, title, player.button), h("p", {}, subtitle, progress, landing, sectionNotes, board.score, results.landing)), toolbar.tools),
+      h("div", { className: "title-row" }, h("div", { className: "practice-title" }, h("div", { className: "practice-heading" }, title, player.button), h("p", {}, subtitle, progress, sectionNotes, board.score)), toolbar.tools),
       controls.message,
       // Aligning, the controls for lining the track up sit above the panels, and its waveform under the lanes.
       ...(track.panel ? [track.panel] : []),
       h("div", { className: "stage" }, panels),
       ...(closing ? [closing.row] : []),
-      results.element,
-      countIn.overlay,
     ),
     // The metronome switched or the BPM changed: the beat starts again from here.
     tempoChanged: () => glide.resetBeat(),

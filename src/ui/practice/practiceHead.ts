@@ -41,7 +41,7 @@ export function createPracticeHead({ stopRun, render, loadPiece, changed, trackS
       loadPiece();
     }),
   );
-  const countIn = createCountInStepper(render);
+  const countIn = namedChoice(t.countIn, createCountInStepper(render));
 
   return {
     ...panelHead(noteLabelToggles(render), [trackSwitches, pace, pair("loopOn", t.repeat, [t.once, t.loop], changed), topNote, countIn, pattern]),

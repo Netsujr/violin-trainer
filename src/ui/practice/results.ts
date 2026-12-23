@@ -1,5 +1,5 @@
 import { localNumber, t } from "../../i18n";
-import { countNotes, noteLabels, type Meter, type PieceNote } from "../../music/notes";
+import { noteLabels, type Meter, type PieceNote } from "../../music/notes";
 import { buildEntry, scorePercent } from "../../practice/log";
 import type { Session } from "../../practice/session";
 import { landingSummary, spotScore, troubleSpots, type TroubleSpot } from "../../practice/trouble";
@@ -12,7 +12,7 @@ function tally(results: Map<number, boolean>) {
   return { hit, missed: results.size - hit, percent: scorePercent(hit, results.size) };
 }
 
-// The score and its counts on one line, for the bar above the lanes. Empty until a note is judged.
+// The score and its counts on one line, for the title row. Empty until a note is judged.
 function scoreLine(results: Map<number, boolean> | null) {
   if (!results?.size) return "";
   const { hit, missed, percent } = tally(results);
@@ -20,47 +20,29 @@ function scoreLine(results: Map<number, boolean> | null) {
 }
 
 // How the finger landed on the notes played, the first time on each: how many in tune, and the notes it landed off most.
+// Nothing if it always landed in tune.
 function landingLine(session: Session) {
   const { landed, total, off } = landingSummary(session.piece.notes, session.landings, passCents());
   const offText = off.map(({ pitch, times, flat }) => `${noteLabels(pitch).solfege} ${t.tuningWords[flat ? "flat" : "sharp"]}${times > 1 ? ` ×${times}` : ""}`);
-  return total ? [t.landed(landed, total), ...offText].join(" · ") : "";
+  return landed < total ? [t.landed(landed, total), ...offText].join(" · ") : "";
 }
 
-// The card after a Keep moving run: the score, and how many notes were hit and missed.
-function scoreCard(results: Map<number, boolean>) {
-  const { hit, missed, percent } = tally(results);
-  return [h("p", { className: "score" }, t.score(percent)), h("p", {}, t.hitMissed(hit, missed))];
-}
-
-// Any of the cards above, with Play again, and a ✕ to close it. The ✕ only shows in fullscreen, where it covers the lanes.
-function resultsCard(card: Node[], onPlayAgain: () => void, onClose: () => void) {
-  return [
-    h("button", { type: "button", className: "stats-close", textContent: "✕", title: t.close, ariaLabel: t.close, onclick: onClose }),
-    ...card,
-    h("button", { textContent: t.playAgain, onclick: onPlayAgain }),
-  ];
-}
-
-// The card after playing along with a backing track, with nothing heard.
-const playedAlongCard = () => [h("p", {}, t.playedAlong)];
-
-type Run = { section: Section | null; pattern?: number; startIndex: number };
-
-// What a run that waited for each note comes to: how long it took, how in tune it was, and the slowest notes.
-function summary(session: Session, run: Run) {
+// What a run that waited for each note comes to: how many notes and how long they took, how in tune, and the slowest.
+function summary(session: Session) {
   const entry = buildEntry(session, performance.now());
-  const seconds = localNumber(session.lastRunSeconds, 0);
+  const cents = Math.round(entry.averageCents ?? 0);
   return {
-    done: runSummary(entry.passes, seconds, session.piece.notes, run),
-    totals: t.summary(t.hitSkipped(entry.notesHit, 0), Math.round(entry.averageCents ?? 0)),
+    done: t.notesDone(entry.notesHit, localNumber(session.lastRunSeconds, 0)),
+    tuning: t.onAverage(t.tuningWords[Math.abs(cents) < IN_TUNE_CENTS ? "inTune" : cents < 0 ? "littleFlat" : "littleSharp"]),
     slowest: t.slowest(entry.slowest.map((note) => `${noteLabels(note.pitch).solfege} (${localNumber(note.seconds, 1)} s)`).join(", ")),
   };
 }
 
-// A run's result: on the bar above the lanes, and in fullscreen, where that bar is hidden, as a card over the lanes.
 // A scored run's trouble spots are chips: tapping one picks it, shown with onSpot, and each tap after plays it once more, up to 5×.
 // Practise then plays the picked spot that many times.
 const MOST_ROUNDS = 5;
+// A run this near on average reads as in tune.
+const IN_TUNE_CENTS = 5;
 type SpotActions = { onSpot(spot: TroubleSpot | null): void; onPractise(spot: TroubleSpot, rounds: number): void };
 
 // spotScores: how the last round of each spot practised went, by its notes, shown on its chip.
@@ -87,36 +69,39 @@ function troubleChips(spots: TroubleSpot[], spotScores: Map<string, number>, { o
     draw();
     return Object.assign(chip, { draw });
   });
-  return spots.length ? [h("div", { className: "trouble-spots" }, ...chips, practise)] : [];
+  return spots.length ? [h("div", { className: "trouble-spots" }, h("p", {}, t.workOn), ...chips, practise)] : [];
 }
 
-type Shown = Run & { results: Map<number, boolean> | null; listening: boolean; notes: PieceNote[]; meter: Meter };
+type Shown = { results: Map<number, boolean> | null; listening: boolean; notes: PieceNote[]; meter: Meter };
 
-// After a trouble spot's rounds (spot given), the card goes back to the whole run's, so another spot can be practised.
+// How a run went, over the lanes it was played on: the score, big, then what to work on and Play again. See the notes
+// puts the score in the title row instead. After a trouble spot's rounds (spot given), the card goes back to the whole run's, so another spot can be practised.
 export function createResults(board: { showScore(text: string): void }, onPlayAgain: () => void, spotActions: SpotActions) {
   const element = h("div", { className: "stats" });
-  // How the finger landed, for the title row, after the score.
-  const landing = h("span", { className: "landing-score" });
   let whole: { session: Session; shown: Shown } | null = null;
   const spotScores = new Map<string, number>();
 
-  function render(session: Session, { results, listening, notes, meter, ...run }: Shown) {
-    const waited = !results && listening ? summary(session, run) : null;
-    landing.textContent = listening ? landingLine(session) : "";
-    const landingCard = landing.textContent ? [h("p", {}, landing.textContent)] : [];
-    board.showScore(!listening ? t.playedAlong : waited ? `${waited.done} ${waited.totals}` : scoreLine(results));
-    const trouble = troubleChips(results && listening ? troubleSpots(notes, results, meter) : [], spotScores, spotActions);
-    const card = !listening
-      ? playedAlongCard()
-      : waited
-        ? [...[waited.done, waited.totals, waited.slowest].map((line) => h("p", {}, line)), ...landingCard]
-        : [...scoreCard(results!), ...landingCard, ...trouble];
-    element.replaceChildren(...resultsCard(card, onPlayAgain, () => element.replaceChildren()));
+  function render(session: Session, { results, listening, notes, meter }: Shown) {
+    const waited = !results && listening ? summary(session) : null;
+    const line = !listening ? t.playedAlong : waited ? `${waited.done} · ${waited.tuning}` : scoreLine(results);
+    const scored = results && listening ? tally(results) : null;
+    // A play-along with nothing heard has only its line.
+    const [big, under] = scored ? [`${scored.percent}%`, t.notesRight(scored.hit, scored.hit + scored.missed)] : waited ? [waited.done, waited.tuning] : [line, ""];
+    const landing = listening ? landingLine(session) : "";
+    const lines = [under, waited?.slowest ?? "", landing].filter(Boolean).map((text) => h("p", {}, text));
+    const close = () => {
+      element.replaceChildren();
+      board.showScore(line);
+    };
+    board.showScore("");
+    element.replaceChildren(
+      h("div", { className: "stats-score" }, h("p", { className: "score" }, big), ...lines),
+      h("div", { className: "stats-next" }, ...troubleChips(scored ? troubleSpots(notes, results!, meter) : [], spotScores, spotActions), h("div", { className: "stats-buttons" }, h("button", { type: "button", textContent: t.playAgain, onclick: onPlayAgain }), h("button", { type: "button", className: "secondary outline", textContent: t.seeNotes, onclick: close }))),
+    );
   }
 
   return {
     element,
-    landing,
     // The score so far, as notes are judged. A play-along with nothing heard has none.
     live: (results: Map<number, boolean> | null) => board.showScore(scoreLine(results)),
     show(session: Session, shown: Shown & { spot?: Section | null }) {
@@ -131,16 +116,7 @@ export function createResults(board: { showScore(text: string): void }, onPlayAg
     },
     clear() {
       element.replaceChildren();
-      landing.textContent = "";
       board.showScore("");
     },
   };
-}
-
-// Notes are numbered without rests, and a section starting on a rest starts at the note after it.
-function runSummary(passes: number, seconds: string, notes: PieceNote[], { section, pattern, startIndex }: { section: Section | null; pattern?: number; startIndex: number }) {
-  const numberOf = (index: number) => countNotes(notes.slice(0, index)) + 1;
-  if (section) return t.sectionDone(numberOf(section.first), countNotes(notes.slice(0, section.last + 1)), seconds);
-  if (pattern) return t.patternDone(pattern + 1, seconds);
-  return startIndex === 0 ? t.passDone(passes, seconds) : t.partialDone(numberOf(startIndex), seconds);
 }

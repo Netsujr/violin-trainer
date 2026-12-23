@@ -1,7 +1,7 @@
 // Every screen and the main flows on phone and tablet sizes, by touch, plus small computer windows.
 // This is Chrome emulating those sizes: it checks layout and touch handling, not Safari or a real device's mic.
 import { wav, rest } from "./wav.mjs";
-import { laneScore, open, nav, sleep, check, followNotes, progress, audit, auditCheck, D_MAJOR as D, OUT, staffNotes, cardOf, setLanguage, openSettings } from "./lib.mjs";
+import { open, nav, sleep, check, followNotes, progress, audit, auditCheck, D_MAJOR as D, OUT, staffNotes, cardOf, setLanguage, openSettings } from "./lib.mjs";
 
 const SIZES = [
   ["small phone", 320, 568, true],
@@ -116,7 +116,7 @@ for (const [label, width, height, touch] of SIZES.filter(([, w, h]) => !process.
   await go('button:text-is("Start")'); await page.waitForSelector('button:text-is("Stop")');
   try {
     await page.waitForFunction(() => document.querySelector(".practice-progress").textContent.startsWith("All"), null, { timeout: 30000 });
-    check(`${tag}: a whole scale plays through`, (await laneScore(page)).includes("15 hit"), await laneScore(page));
+    check(`${tag}: a whole scale plays through`, (await page.locator(".stats .score").innerText()).startsWith("15 notes in"));
   } catch { check(`${tag}: a whole scale plays through`, false, await progress(page)); }
   await auditCheck(page, `${tag} finished`);
   await page.waitForSelector('button:text-is("Start"):not([disabled])'); // A finished run ends by itself.

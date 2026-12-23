@@ -61,8 +61,10 @@ const changes = run.filter((frame, index) => index > 0 && frame.text !== run[ind
 const gaps = changes.slice(1).map((frame, index) => Math.round(frame.at - changes[index].at));
 check("one note per beat", near(gaps, [500], 40), gaps.join(" "));
 check("the lanes stop at the end", Math.abs(run.at(-1).left - 15 * BEAT_PX) < 2, String(run.at(-1).left));
+const silentCard = await page.locator(".stats").innerText();
+check("the first note alone scores 7%, with no slowest notes, as none were waited for", silentCard.includes("7%") && silentCard.includes("1 of 15 notes") && !silentCard.includes("Slowest"), silentCard.replaceAll("\n", " / "));
 const silent = await laneScore(page);
-check("the first note alone scores 7%, the rest missed", (await laneScore(page)) === "Score: 7% · 1 hit, 14 missed" && silent.includes("1 hit, 14 missed") && !silent.includes("Slowest"), silent.replaceAll("\n", " / "));
+check("the rest are missed", silent === "Score: 7% · 1 hit, 14 missed", silent);
 await page.screenshot({ path: OUT + "follow-silent.png" });
 await stop(page); await sleep(200);
 const entry = (await savedLog(page)).at(-1);
@@ -73,7 +75,7 @@ await freshPractice(page, 120);
 await followNotes(page, { midis: D });
 await begin(page); await waitForText(page, "All", 60000); await sleep(150);
 const perfect = await laneScore(page);
-check("playing every note scores 100%", (await laneScore(page)) === "Score: 100% · 15 hit, 0 missed" && perfect.includes("15 hit, 0 missed"), perfect.replaceAll("\n", " / "));
+check("playing every note scores 100%", perfect === "Score: 100% · 15 hit, 0 missed", perfect);
 check("the finished notes fill pale blue", await canvasHasColor(page, 158, 216, 255));
 check("with no hold outline left on them", !(await canvasHasColor(page, 108, 196, 255)));
 await page.waitForSelector('button:text-is("Start"):not([disabled])');
@@ -92,10 +94,11 @@ await begin(page);
 await page.waitForFunction(() => document.querySelector(".practice-progress").textContent === "Note 7 of 15", null, { timeout: 15000 });
 await sleep(100);
 check("a miss fills a muted red as it passes", await canvasHasColor(page, 232, 163, 163));
-check("the score sits on the lanes' bar, kept up as notes pass", /^Score: \d+% · \d+ hit, [1-9]\d* missed$/.test(await laneScore(page)), await laneScore(page));
+check("the score sits in the title row, kept up as notes pass", /^Score: \d+% · \d+ hit, [1-9]\d* missed$/.test(await laneScore(page)), await laneScore(page));
 await waitForText(page, "All", 60000); await sleep(150);
 const someMissed = await laneScore(page);
-check("a wrong note and a silent one are missed: 13 of 15 is 87%", (await laneScore(page)) === "Score: 87% · 13 hit, 2 missed" && someMissed.includes("13 hit, 2 missed"), someMissed.replaceAll("\n", " / "));
+check("a wrong note and a silent one are missed: 13 of 15 is 87%", someMissed === "Score: 87% · 13 hit, 2 missed", someMissed);
+check("and both are marked on the staff", (await page.locator(".staff .vf-stavenote.missed").count()) === 2);
 await stop(page); await sleep(200);
 
 await freshPractice(page, 90);
@@ -104,7 +107,7 @@ await (await cardOf(page, "Hot Cross Buns")).locator('button:text-is("Practice")
 await followNotes(page, { midis: BUNS });
 await begin(page); await waitForText(page, "All", 60000); await sleep(150);
 const buns = await laneScore(page);
-check("a song counts its repeated eighths with no break in the sound", (await laneScore(page)) === "Score: 100% · 17 hit, 0 missed" && buns.includes("17 hit, 0 missed"), buns.replaceAll("\n", " / "));
+check("a song counts its repeated eighths with no break in the sound", buns === "Score: 100% · 17 hit, 0 missed", buns);
 await stop(page); await sleep(200);
 
 // Changing things mid-run
@@ -142,7 +145,7 @@ await sleep(100);
 check("the lanes start from that note", Math.abs((await page.locator(".highway-scroll").evaluate((e) => e.scrollLeft)) - 2 * BEAT_PX) < BEAT_PX / 2 && (await progress(page)) === "Note 3 of 15", await progress(page));
 await waitForText(page, "All", 60000); await sleep(150);
 const partial = await laneScore(page);
-check("only the notes from there are scored", partial.includes("13 hit, 0 missed") && (await laneScore(page)) === "Score: 100% · 13 hit, 0 missed", partial.replaceAll("\n", " / "));
+check("only the notes from there are scored", partial === "Score: 100% · 13 hit, 0 missed", partial);
 await stop(page); await sleep(200);
 
 // The metronome waits for the first note, then joins on the beat
@@ -205,10 +208,10 @@ check("in fullscreen the lanes keep their pace at the larger scale", Math.abs(le
 await waitForText(page, "All", 60000); await sleep(150);
 const card = await page.locator(".stats").boundingBox();
 check("and the score shows on screen", (await page.locator(".stats .score").isVisible()) && card.y >= 0 && card.y + card.height <= 950, JSON.stringify(card));
-const screen = page.viewportSize();
-check("three quarters wide, under the controls, clear of the bottom", Math.abs(card.width / screen.width - 0.75) < 0.02 && card.height <= screen.height * 0.6 + 1 && card.y + card.height < screen.height - 40 && card.y > (await page.locator(".title-row").boundingBox()).y + 30, JSON.stringify(card));
-await page.click(".stats-close"); await sleep(150);
-check("and its ✕ closes it, leaving the run as it was", (await page.locator(".stats").innerText()) === "" && (await page.locator('button:text-is("Stop")').count()) === 1);
+const lanes = await page.locator(".lanes-panel").boundingBox(), head = await page.locator(".panel-head").boundingBox();
+check("over the lanes, under their controls", card.y >= head.y + head.height && card.x >= lanes.x && card.x + card.width <= lanes.x + lanes.width + 1 && card.y + card.height <= lanes.y + lanes.height + 1, JSON.stringify(card));
+const after = await laneScore(page);
+check("See the notes closes it, with the score in the title row", (await page.locator(".stats").innerText()) === "" && after.startsWith("Score: 100%"), after);
 await page.screenshot({ path: OUT + "follow-fullscreen.png" });
 await page.click('button[aria-label="Exit fullscreen"]'); await sleep(200);
 await stop(page); await sleep(200);

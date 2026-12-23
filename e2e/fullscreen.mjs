@@ -16,9 +16,9 @@ const before = await canvasWidth();
 const usual = await page.locator(".staff-panel .staff svg").evaluate((svg) => ({ height: Math.round(svg.getBoundingClientRect().height) }));
 await enter();
 check("uses the browser's own fullscreen", await page.evaluate(() => !!document.fullscreenElement));
-// The panels as set, with Start or Stop, Hear the note and Exit.
-for (const hidden of ["header", ".piece-select", ".practice-title h1"]) check(`hides ${hidden}`, await page.locator(hidden).first().isHidden());
-for (const shown of ['button:text-is("Start")', ".reference", 'button[aria-label="Exit fullscreen"]', ".practice-progress", "canvas", ".staff", ".panel-head .panel-choices"]) check(`keeps ${shown}`, await page.locator(shown).isVisible());
+// The panels as set, with the piece's name, Start or Stop, Hear the note and Exit.
+for (const hidden of ["header", ".piece-select"]) check(`hides ${hidden}`, await page.locator(hidden).first().isHidden());
+for (const shown of [".practice-title h1", 'button:text-is("Start")', ".reference", 'button[aria-label="Exit fullscreen"]', ".practice-progress", "canvas", ".staff", ".panel-head .panel-choices"]) check(`keeps ${shown}`, await page.locator(shown).isVisible());
 await page.click('.panel-head [aria-label="On the notes"] button:text-is("Fingers")'); await sleep(100);
 check("what's on the notes switches there too", (await savedSettings(page)).toggles.fingers === false);
 await page.click('.panel-head [aria-label="On the notes"] button:text-is("Fingers")'); await sleep(100);

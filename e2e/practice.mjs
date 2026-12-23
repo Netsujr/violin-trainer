@@ -48,11 +48,10 @@ wav(OUT + "dmajor.wav", [...D_MAJOR.flatMap((m) => [note(m, 0.5), rest(0.12)]), 
   }
   const nums = steps.filter((x) => x.startsWith("Note")).map(indexOf);
   check("D major clears all 15, one step at a time", steps.at(-1) === "All 15 notes done" && nums.every((n, i) => i === 0 || n === nums[i - 1] + 1), steps.at(-1) + " | " + nums.join(","));
+  const card = await s.page.locator(".lanes-panel .stats").innerText();
+  check("the results show over the lanes, with nothing about landings when every note landed in tune", card.startsWith("15 notes in") && card.includes("on average") && !card.includes("Landed"), card.replaceAll("\n", " / "));
   const stats = await laneScore(s.page);
-  console.log("  result:", stats);
-  check("the lanes' bar shows 15 hits", stats.includes("15 hit"), stats);
-  const landing = await s.page.locator(".landing-score").innerText();
-  check("and after it, that every note landed in tune first time", landing === "Landed in tune first time: 15 of 15", landing);
+  check("See the notes puts them in the title row instead", stats.startsWith("15 notes in") && (await s.page.locator(".stats").innerText()) === "", stats);
   await s.page.waitForSelector('button:text-is("Start"):not([disabled])', { timeout: 3000 }).catch(() => {});
   check("the run ends by itself, offering Start again", (await s.page.locator('button:text-is("Start")').count()) === 1 && (await progress(s.page)) === "All 15 notes done");
   await s.page.screenshot({ path: OUT + "practice-done.png" });

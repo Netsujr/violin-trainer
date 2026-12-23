@@ -5,7 +5,7 @@ import { h } from "../dom";
 import { beatMs } from "./timing";
 
 // The pause before a sheet when the notes wait for the player, counting down in beats so a BPM change applies.
-// Fullscreen also shows the count over everything, fading to 10% just before the first note.
+// The count is over the notes too, big, fading to 10% just before the first note.
 export function createCountIn(metronome: ReturnType<typeof createMetronome>, showText: (text: string) => void) {
   const settings = getSettings();
   let state: { beats: number; beatsLeft: number; at: number } | null = null;

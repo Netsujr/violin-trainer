@@ -6,8 +6,8 @@ const BEAT = 120, HIT_X = 130, LANE = 84;
 wav(OUT + "section-silent.wav", [rest(3)]);
 const s = await open(OUT + "section-silent.wav");
 const { page } = s;
-// The run's result, in the title row.
-const stats = () => page.locator(".lane-score").innerText();
+// The run's result.
+const stats = () => laneScore(page);
 // The section's notes, in the title row, empty with none.
 const line = () => page.locator(".practice-section").innerText();
 const bands = () => page.locator(".staff .section-band").count();
@@ -59,7 +59,7 @@ await page.screenshot({ path: OUT + "section-closed.png", fullPage: true });
 await followNotes(page, { midis: D, delayMs: 150 });
 await begin(page);
 await waitForText(page, "All 3 notes done"); await sleep(150);
-check("Start plays only the section, and stops at its end", (await stats()).includes("Notes 3 to 5 done in") && (await stats()).includes("3 hit"), (await stats()).replaceAll("\n", " / "));
+check("Start plays only the section, and stops at its end", (await stats()).startsWith("3 notes in"), (await stats()).replaceAll("\n", " / "));
 check("the view stays on the section's last note", Math.abs((await scrollLeft()) - 4 * BEAT * (await laneScale(page))) <= 1, String(await scrollLeft()));
 const onStaff = await page.locator(".staff .vf-stavenote").evaluateAll((notes) => notes.findIndex((note) => note.classList.contains("current")));
 check("and so does the staff", onStaff === 4, String(onStaff));
@@ -72,6 +72,7 @@ check("ending by itself keeps the section", (await progress(page)) === "All 3 no
 let entry = (await savedLog(page)).at(-1);
 check("a section isn't logged as a pass", entry.passes === 0 && entry.averagePassSeconds === null && entry.notesHit >= 3, JSON.stringify({ passes: entry.passes, hit: entry.notesHit }));
 
+await laneScore(page); // Closes the results, which cover the lanes.
 await clickTile(5, true);
 check("Shift+click again moves its end, from the same first note", (await line()) === "Notes 3 to 6", await line());
 await clickTile(1, true);
@@ -87,7 +88,7 @@ await clickTile(0); await clickTile(1, true);
 await followNotes(page, { midis: D, delayMs: 150 });
 await begin(page);
 await waitForText(page, "All 2 notes done"); await sleep(150);
-check("a section from note 1 isn't called a pass", (await stats()).includes("Notes 1 to 2 done") && !(await stats()).includes("Pass"), (await stats()).replaceAll("\n", " / "));
+check("a section from note 1 counts only its notes", (await stats()).startsWith("2 notes in"), (await stats()).replaceAll("\n", " / "));
 await stop(page); await sleep(200);
 entry = (await savedLog(page)).at(-1);
 check("nor logged as one", entry.passes === 0);
@@ -97,7 +98,7 @@ await clickTile(13);
 await followNotes(page, { midis: D, delayMs: 150 });
 await begin(page);
 await waitForText(page, "All 15 notes done");
-check("with it cleared, a run goes to the end", (await stats()).includes("Note 14 to the end"), (await stats()).replaceAll("\n", " / "));
+check("with it cleared, a run goes to the end", (await stats()).startsWith("2 notes in"), (await stats()).replaceAll("\n", " / "));
 await stop(page); await sleep(200);
 
 // Loop
@@ -130,7 +131,7 @@ await clickTile(4); await clickTile(6, true);
 await followNotes(page, { midis: D });
 await begin(page);
 await waitForText(page, "All 3 notes done"); await sleep(200);
-check("Keep moving scores only the section", (await laneScore(page)) === "Score: 100% · 3 hit, 0 missed" && (await stats()).includes("3 hit, 0 missed"), (await stats()).replaceAll("\n", " / "));
+check("Keep moving scores only the section", (await stats()) === "Score: 100% · 3 hit, 0 missed", (await stats()).replaceAll("\n", " / "));
 check("the lanes stop on its last note", Math.abs((await scrollLeft()) - 6 * BEAT * (await laneScale(page))) <= 2, String(await scrollLeft()));
 await stop(page); await sleep(200);
 await setPace(page, "Wait for me"); await sleep(100);
@@ -141,7 +142,7 @@ await clickTile(0); await clickTile(2, true);
 await followNotes(page, { midis: D, delayMs: 150 });
 await begin(page);
 await waitForText(page, "All 3 notes done"); await sleep(150);
-check("Tempo stops at the section's end too, with no glide past it", (await stats()).includes("3 hit") && Math.abs((await scrollLeft()) - 2 * BEAT * (await laneScale(page))) <= 2, String(await scrollLeft()));
+check("Tempo stops at the section's end too, with no glide past it", (await stats()).startsWith("3 notes in") && Math.abs((await scrollLeft()) - 2 * BEAT * (await laneScale(page))) <= 2, String(await scrollLeft()));
 await stop(page); await sleep(200);
 
 // The staff
@@ -154,7 +155,7 @@ check("Shift+click on the staff selects, as on the lanes", (await line()) === "N
 check("still with no text selected", (await page.evaluate(() => getSelection().toString())) === "");
 await page.locator(".staff").evaluate((staff) => getComputedStyle(staff).cursor).then((cursor) => check("the staff shows it can be clicked", cursor === "pointer", cursor));
 await page.locator(".staff-toggle").click(); await sleep(300);
-check("the arrow still just opens the sheet, keeping the section", (await page.locator(".staff.collapsed").count()) === 0 && (await bands()) === 3 && (await progress(page)) === "Note 6 of 15", await progress(page));
+check("Whole sheet just opens the sheet, keeping the section", (await page.locator(".staff.collapsed").count()) === 0 && (await bands()) === 3 && (await progress(page)) === "Note 6 of 15", await progress(page));
 await page.screenshot({ path: OUT + "section-open.png", fullPage: true });
 await clickStaffNote(10);
 check("clicking on the full sheet works", (await progress(page)) === "Note 11 of 15" && (await bands()) === 0, await progress(page));

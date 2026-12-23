@@ -187,6 +187,10 @@
 }
 
 /* Practice's Play, how far the run's got and Start share one row, or two on a phone. The lesson's already named the piece. */
+.lesson-tool .over-notes {
+  top: 0;
+}
+
 .lesson-tool .practice .title-row {
   display: flex;
 }

@@ -31,7 +31,7 @@ Read this file before making any change, and follow it.
   along a panel. Days of the week are small round chips (`weekdayToggles`). A panel's corner buttons, top right, make it big or small and
   close it, and a + button under the panels opens it again. Panels keep their order whatever their size.
 - Listen and Practice fill the window: a title row, then the panels taking the height that's left. Their controls run along the top panel
-  (`panelHead`): what's on the notes on the left, and the run's choices on the right, in groups with a thin line between, hidden during a run. A screen's own items, like Listen's modes, go by its title (`screenTabs`). Around them is one dark frame: a bar across the top,
+  (`panelHead`): what's on the notes on the left, and the run's choices on the right, in groups with a thin line between, hidden during a run. What the player needs to see during a run or right after it, like the count-in and Practice's results, goes over the notes on that panel. A screen's own items, like Listen's modes, go by its title (`screenTabs`). Around them is one dark frame: a bar across the top,
   with today's plan, Record and the metronome, joined to a narrow menu of screens down the side, which never opens or moves. On a phone the menu goes along the bottom.
 - Ask before anything that can't be undone, with `confirmAction`.
 - Every string goes in `src/i18n.ts` in **both English and Portuguese**.

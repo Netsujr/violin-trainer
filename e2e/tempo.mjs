@@ -214,7 +214,7 @@ for (const [label, count, pattern, ms, expected] of [
   await run(s);
   await s.page.waitForFunction(() => document.querySelector(".practice-progress").textContent.startsWith("All"), null, { timeout: 12000 });
   const stats = await s.page.locator(".stats").innerText();
-  check("a finished pattern says so", stats.includes("Pattern 2 done in") && stats.includes("2 hit"), stats.replaceAll("\n", " / "));
+  check("a finished pattern shows its results", stats.startsWith("2 notes in"), stats.replaceAll("\n", " / "));
   await stop(s.page);
   await sleep(150);
   const log = await s.page.evaluate(() => JSON.parse(localStorage.getItem("log")).at(-1));

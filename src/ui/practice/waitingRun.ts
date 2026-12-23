@@ -1,5 +1,6 @@
 import type { createJudge } from "../../practice/judge";
 import type { Session } from "../../practice/session";
+import type { createHighway } from "../highway";
 import type { createStaff } from "../staff";
 import type { createTempoGlide } from "./tempoGlide";
 
@@ -7,6 +8,7 @@ type Deps = {
   judge: ReturnType<typeof createJudge>;
   glide: ReturnType<typeof createTempoGlide>;
   staff: ReturnType<typeof createStaff>;
+  highway: ReturnType<typeof createHighway>;
   isMuted: (now: number) => boolean;
   endIndex: () => number;
   holdMs: () => number;
@@ -20,7 +22,7 @@ type Deps = {
 
 // The usual run: each note waits until it's played in tune for its hold time, then the lanes glide on to the next beat.
 // A note the finger landed off waits until it's placed again, as sliding into tune doesn't count.
-export function createWaitingRun({ judge, glide, staff, isMuted, endIndex, holdMs, showProgress, showSlid, moveOn }: Deps) {
+export function createWaitingRun({ judge, glide, staff, highway, isMuted, endIndex, holdMs, showProgress, showSlid, moveOn }: Deps) {
   // A hit that waited for its beat lands on it.
   function arriveOnBeat(session: Session, { cents, at, arrivesAt }: { cents: number; at: number; arrivesAt: number }) {
     const previousMidi = session.currentMidi;
@@ -38,6 +40,7 @@ export function createWaitingRun({ judge, glide, staff, isMuted, endIndex, holdM
       showProgress(glide.pending ? 1 : verdict.progress);
       showSlid(verdict.slid);
       staff.showPlayed(session.index, verdict.cents, verdict.inTune);
+      highway.hear(verdict.inTune ? null : verdict.cents);
       session.heard(verdict.cents);
       if (verdict.hit && !glide.pending) {
         if (session.index < endIndex() - 1) {

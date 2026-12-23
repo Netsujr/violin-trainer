@@ -27,7 +27,6 @@ export function createStaffSection(pickNote: (index: number, extend: boolean) =>
   const toggle = h("button", {
     type: "button",
     className: "staff-toggle",
-    textContent: "▾",
     onclick() {
       settings.staffOpen = !settings.staffOpen;
       saveSettings();
@@ -43,10 +42,8 @@ export function createStaffSection(pickNote: (index: number, extend: boolean) =>
   const score = h("span", { className: "lane-score" });
 
   function labelToggle() {
-    const label = settings.staffOpen ? t.collapseSheet : t.showFullSheet;
     toggle.ariaExpanded = String(settings.staffOpen);
-    toggle.ariaLabel = label;
-    toggle.title = label;
+    toggle.textContent = settings.staffOpen ? t.oneLine : t.wholeSheet;
   }
   labelToggle();
 
@@ -80,7 +77,7 @@ export function createStaffSection(pickNote: (index: number, extend: boolean) =>
       staff.setMeter(meter);
       highway.setMeter(meter);
     },
-    // Called when ▾ opens or closes the sheet.
+    // Called when Whole sheet opens or closes the sheet.
     whenViewChanges(callback: () => void) {
       viewChanged = callback;
     },

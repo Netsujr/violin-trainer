@@ -27,8 +27,8 @@ const picture = (page) => page.locator("canvas").evaluate((canvas) => canvas.toD
   check("Start is in the title row, the lanes have no bar of their own", (await page.locator('.title-row button:text-is("Start")').count()) === 1 && (await page.locator(".section-bar").count()) === 0);
 
   // The panels
-  const arrow = await page.evaluate(() => { const panel = document.querySelector(".staff-panel").getBoundingClientRect(), button = document.querySelector(".staff-toggle").getBoundingClientRect(); return { left: Math.round(button.left - panel.left), bottom: Math.round(panel.bottom - button.bottom) }; });
-  check("staff: the arrow sits at its bottom left", arrow.left >= 0 && arrow.left < 16 && arrow.bottom >= 0 && arrow.bottom < 16, JSON.stringify(arrow));
+  const arrow = await page.evaluate(() => { const panel = document.querySelector(".staff-panel").getBoundingClientRect(), button = document.querySelector(".staff-toggle").getBoundingClientRect(); return { right: Math.round(panel.right - button.right), bottom: Math.round(panel.bottom - button.bottom) }; });
+  check("staff: Whole sheet sits at its bottom right", arrow.right >= 0 && arrow.right < 16 && arrow.bottom >= 0 && arrow.bottom < 16, JSON.stringify(arrow));
   const label = (name) => head.locator(`[aria-label="On the notes"] button:text-is("${name}")`);
   for (const key of ["Fingers", "Do Ré Mi", "A B C"]) {
     const before = await picture(page);
@@ -93,7 +93,7 @@ const picture = (page) => page.locator("canvas").evaluate((canvas) => canvas.toD
   check("staff: moves when the timeline is scrolled by hand", moved > staffBefore + 100, `${staffBefore} → ${moved}`);
   await page.click(".staff-toggle");
   await sleep(200);
-  check("staff: the arrow opens the full sheet", (await page.locator(".staff.collapsed").count()) === 0 && (await page.locator(".staff-toggle").getAttribute("aria-expanded")) === "true");
+  check("staff: Whole sheet opens it, and then says One line", (await page.locator(".staff-toggle").innerText()) === "One line" && (await page.locator(".staff.collapsed").count()) === 0 && (await page.locator(".staff-toggle").getAttribute("aria-expanded")) === "true");
   check("staff: the full sheet doesn't scroll", await page.locator(".staff").evaluate((staff) => staff.scrollLeft === 0 && staff.scrollWidth <= staff.clientWidth + 1));
   await pickPiece(page, "g-major-2oct");
   await sleep(150);
