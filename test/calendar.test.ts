@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayKey, minutesByDay, monthGrid, piecesOn, planDone, planProgress, summarise } from "../src/practice/calendar";
+import { dayKey, minutesByDay, monthGrid, piecesOn, planDone, planProgress, summarise, wholeMinutes } from "../src/practice/calendar";
 import type { LogEntry } from "../src/practice/log";
 
 const entry = (startedAt: Date, pieceId: string, minutes: number): LogEntry => ({
@@ -37,6 +37,10 @@ describe("calendar", () => {
     expect(minutes.get("2026-11-10")).toBe(5.5);
     expect(minutes.get("2026-11-11")).toBe(1);
     expect(minutes.get("2026-11-12")).toBeUndefined();
+  });
+
+  it("shows minutes whole, and a short go as one, not none", () => {
+    expect([0.2, 1.4, 12.6].map(wholeMinutes)).toEqual([1, 1, 13]);
   });
 
   it("groups a day's sessions by piece, the longest practised first", () => {

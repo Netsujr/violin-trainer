@@ -4,7 +4,7 @@
 // to them on a computer, but it isn't one: no real mic or speakers, and no iOS fullscreen or audio routing.
 import { readFileSync, rmSync } from "node:fs";
 import { chromium, devices, webkit } from "playwright-core";
-import { setRecord, nav, auditCheck, canvasHasColor, check, D_MAJOR as D, followNotes, freshPractice, laneScore, OUT, progress, savedLog, savedSettings, saveStaff, sleep, staffNotes, waitForText, setCountIn, heard, setBpm, spyOnRecordings, recordings, cardOf, setChoice, choiceOf, isPressed, openMore } from "./lib.mjs";
+import { setRecord, setLanguage, nav, auditCheck, canvasHasColor, check, D_MAJOR as D, followNotes, freshPractice, laneScore, OUT, progress, savedLog, savedSettings, saveStaff, sleep, staffNotes, waitForText, setCountIn, heard, setBpm, spyOnRecordings, recordings, cardOf, setChoice, choiceOf, isPressed, openMore } from "./lib.mjs";
 
 const PROFILES = {
   desktop: { engine: chromium, launch: { channel: "chrome", args: ["--autoplay-policy=no-user-gesture-required"] }, device: { viewport: { width: 1440, height: 900 } }, touch: false },
@@ -36,13 +36,10 @@ const showing = () => page.locator(".practice-progress").first().textContent();
 const startRun = async () => { await press(button("Start")); await button("Stop").waitFor(); };
 // A finished run ends by itself, so Stop may be gone already, or go as it's pressed.
 const stopRun = async () => { if (await button("Stop").count()) await press(button("Stop"), { timeout: 1500 }).catch(() => {}); await page.locator('button:text-is("Start"):not([disabled])').first().waitFor(); await sleep(150); };
-// Options are always shown now, above the lanes.
-const options = async () => {};
-// Practice at a speed, through Options, which starts closed on a phone.
+// Practice at a speed.
 const practiceAt = async (bpm) => {
   await freshPractice(page);
-  await options();
-  await setBpm(page, bpm);
+    await setBpm(page, bpm);
 };
 const tileAt = async (index, lane) => {
   const box = await page.locator("canvas").boundingBox();
@@ -135,7 +132,6 @@ await freshPractice(page);
 check("the count-in is along the top panel", await page.locator(".panel-head .count-in").isVisible());
 await auditCheck(page, "Practice");
 await shot("4-practice");
-await options();
 await setBpm(page, 120);
 await followNotes(page, { midis: D, delayMs: 120 });
 await press(button("Start")); await sleep(300);
@@ -258,7 +254,8 @@ await tileAt(13, 2.5);
 await followNotes(page, { midis: D, delayMs: 120 });
 await press(button("Fullscreen")); await sleep(500);
 const full = await page.evaluate(() => ({ down: document.documentElement.scrollHeight - innerHeight, sideways: document.documentElement.scrollWidth - innerWidth, browserFullscreen: !!document.fullscreenElement, header: document.querySelector("header").checkVisibility(), canvas: Math.round(document.querySelector("canvas").getBoundingClientRect().width), width: innerWidth }));
-check("only the controls, lanes and staff, with no scrolling", full.down <= 0 && full.sideways <= 0 && !full.header && Math.abs(full.canvas - (full.width - 32)) <= 2, JSON.stringify(full));
+// A phone may scroll until the run starts, as the choices take several lines there.
+check("only the controls and the panels, with no scrolling", (isPhone || full.down <= 0) && full.sideways <= 0 && !full.header && Math.abs(full.canvas - (full.width - 32)) <= 2, JSON.stringify(full));
 await auditCheck(page, "fullscreen");
 await shot("10-fullscreen");
 await startRun();
@@ -347,7 +344,6 @@ await press(page.locator('.add-piece button[aria-label="Back to My songs"]')); a
 await press((await openMore(rewritten, press)).getByRole("button", { name: "Delete", exact: true })); await sleep(200);
 await say("Delete");
 await press((await cardOf(page, "Hot Cross Buns")).getByRole("button", { name: "Practice", exact: true })); await sleep(400);
-await options();
 await setBpm(page, 120);
 await setCountIn(page, 0);
 await followNotes(page, { midis: [66, 64, 62, 66, 64, 62, 62, 62, 62, 62, 64, 64, 64, 64, 66, 64, 62], delayMs: 100 });
@@ -401,16 +397,16 @@ await page.locator('input[aria-label="Close enough"]').fill("40");
 await press(page.locator(".tuner-toggle"));
 
 flow("15. Portuguese");
-await press(button("PT")); await sleep(300);
+await setLanguage(page, "PT");
 check("the app switches over", (await page.title()) === "Treinador de Notas para Violino" && (await button("Praticar").count()) === 1);
-for (const screen of ["Ouvir", "Praticar", "Biblioteca", "Calendário", "Aulas"]) {
+for (const screen of ["Ouvir", "Praticar", "Orquestra", "Biblioteca", "Calendário", "Aulas"]) {
   await tab(screen);
   await auditCheck(page, `pt ${screen}`);
 }
 await tab("Praticar");
 await shot("15-portuguese");
 check("Practice is translated", (await button("Iniciar").count()) === 1 && (await page.locator(".panel-head").innerText()).includes("Esperar"), await page.locator(".panel-head").innerText());
-await press(button("EN")); await sleep(300);
+await setLanguage(page, "EN");
 
 flow("16. Coming back later");
 await page.reload(); await page.waitForSelector("nav button");

@@ -1,7 +1,7 @@
 // The Calendar: this week or the month, the routine, a day's plan from it with its targets and changes for just that
 // day, and what was practised.
 import { wav, rest } from "./wav.mjs";
-import { open, nav, sleep, check, seed, OUT, setLanguage } from "./lib.mjs";
+import { open, nav, sleep, check, seed, OUT, setLanguage, auditCheck } from "./lib.mjs";
 
 wav(OUT + "calendar-silent.wav", [rest(2)]);
 const key = (offset) => {
@@ -71,6 +71,9 @@ await cell("Ode to Joy").locator(".plan-target").click(); await sleep(100);
 check("its time opens to −, + and ✓, with ✕ out of the way", (await cell("Ode to Joy").locator(".plan-stepper button").allInnerTexts()).join("") === "−+✓" && (await cell("Ode to Joy").locator(".plan-remove").isHidden()));
 await cell("Ode to Joy").locator(".time-set").click(); await sleep(100);
 check("✓ locks it", (await page.locator(".plan-stepper").count()) === 0);
+await cell("Ode to Joy").locator(".plan-target").click(); await sleep(100);
+await page.keyboard.press("Escape"); await sleep(100);
+check("and so does Escape", (await page.locator(".plan-stepper").count()) === 0);
 await setTime("Ode to Joy", DAY, "more");
 check("+ steps its minutes up by five", (await target("Ode to Joy")) === "15 min" && (await saved()).lastTargets["ode-to-joy"] === 15);
 await setTime("Ode to Joy", DAY, "less", 3);
@@ -148,6 +151,15 @@ await page.click('button[aria-label="Fullscreen"]'); await sleep(200);
 check("fullscreen leaves it out", await page.locator(".today-plan").isHidden());
 await page.click('button[aria-label="Exit fullscreen"]'); await sleep(200);
 await nav(page, "Calendar"); await sleep(250);
+
+check("the bar leaves Record out, with nothing here to record", await page.locator('header button[aria-label="Record"]').isHidden());
+
+// On a phone: the days, then the day picked, then the routine
+await page.setViewportSize({ width: 390, height: 844 }); await sleep(250);
+const tops = await page.evaluate(() => [".calendar-grid", ".day-details:not(.routine-panel)", ".routine-panel"].map((part) => Math.round(document.querySelector(part).getBoundingClientRect().top)));
+check("on a phone the day picked is right under the days, over the routine", tops[0] < tops[1] && tops[1] < tops[2], tops.join());
+await auditCheck(page, "the Calendar on a phone");
+await page.setViewportSize({ width: 1100, height: 950 }); await sleep(250);
 
 await setLanguage(page, "PT");
 await page.locator("header > nav > button").nth(4).click(); await sleep(250);
