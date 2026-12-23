@@ -1,34 +1,42 @@
-import { playNotes } from "../audio/reference";
 import { localTitle, t } from "../i18n";
-import { difficulty } from "../music/difficulty";
+import { difficulty, levelOf } from "../music/difficulty";
 import { countNotes, meterOf, type Piece } from "../music/notes";
 import { dayKey } from "../practice/calendar";
+import { wholeRun } from "../practice/lessons";
+import { levelFrom } from "../practice/suggest";
 import { allPieces, deletePiece, getSettings, isFavorite, isScale, libraryShelves, loadDraft, loadLog, saveDraft, toggleFavorite } from "../storage";
 import { draftOf, hasUnsavedWork } from "./addPiece";
 import { confirmAction } from "./confirm";
 import { h, type Screen } from "./dom";
 import { gauge } from "./gauge";
+import { createLibraryPlayer } from "./libraryPlayer";
 import { createCardTracks } from "./libraryTracks";
 import { shortDay, type GroupKey } from "./progress";
-import { beatMs } from "./practice/timing";
 import { downloadSheet } from "./sheetPdf";
-import { CHART_ICON, chipGroup, DOWNLOAD_ICON, HEART_ICON, MORE_ICON, PENCIL_ICON, PLAY_ICON, STOP_ICON, TRASH_ICON, VIOLIN_ICON, screenTabs } from "./toggles";
+import { CHART_ICON, chipGroup, DOWNLOAD_ICON, HEART_ICON, MORE_ICON, PENCIL_ICON, TRASH_ICON, VIOLIN_ICON, screenTabs } from "./toggles";
 
 const PLUS_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 
-// The group shown last, to come back to, and the order.
+// A list longer than this gets a heading for each difficulty.
+const SHORT_LIST = 12;
+
+// The group shown last, to come back to, the order, and what's being looked for.
 let shownGroup: GroupKey = "scales";
 let sort: keyof typeof t.sorts = "easiest";
+let wanted = "";
+
+// A title as it's typed in a hurry: no capitals, accents, spaces or punctuation.
+const plain = (text: string) => text.normalize("NFD").toLowerCase().replace(/[^a-z0-9]/g, "");
 
 const shelves = () => libraryShelves(allPieces()).filter(([, pieces]) => pieces.length > 0);
 
 // Library's groups, as choices by its title, the one shown lit. pick shows a group. Favorites comes and goes, so show
 // draws them again.
-export function libraryGroups(current: () => GroupKey, pick: (key: GroupKey) => void) {
+export function libraryGroups(current: () => GroupKey | null, pick: (key: GroupKey) => void) {
   const element = h("div", { className: "library-groups" });
   const show = () => {
     const focused = element.contains(document.activeElement);
-    element.replaceChildren(screenTabs(t.screens.Library, shelves().map(([key]) => key), (key) => t[key], current, pick));
+    element.replaceChildren(screenTabs<GroupKey | null>(t.screens.Library, shelves().map(([key]) => key), (key) => t[key!], current, (key) => pick(key!)));
     if (focused) element.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus();
   };
   show();
@@ -43,52 +51,30 @@ type Actions = {
   addPiece: () => void;
 };
 
-// Library: one group of pieces at a time, picked beside the title. Each piece is a line:
-// a heart to make it a favorite, its title, how hard it is, its subtitle, Play and Practice, with the rest
-// of its buttons and when it was last practiced under it once ••• is pressed.
-// group, when given, is the group to show.
+// Library: one group of pieces at a time, picked under the title, or whatever matches the search from them all. Each
+// piece has a heart to make it a favorite, its title, with how hard it is and its subtitle under it, its best score once
+// it has one, Play and Practice, with the rest of its buttons and when it was last practiced under it once ••• is pressed.
+// group, when given, is the group to show, which ends a search.
 export function libraryScreen(actions: Actions, group?: GroupKey): Screen {
   const settings = getSettings();
-  if (group) shownGroup = group;
-  const count = h("p", { className: "title-caption" });
+  if (group) {
+    shownGroup = group;
+    wanted = "";
+  }
+  const count = h("span", { className: "piece-count", role: "status" });
   const rows = h("div", { className: "piece-list" });
   const tracks = createCardTracks(actions.align, () => render());
   const subtitle = (piece: Piece) => t.pieces[piece.id]?.subtitle ?? piece.subtitle ?? t.noteCount(countNotes(piece.notes));
   // The day each piece was last practised.
-  const lastDays = new Map(loadLog().map((entry) => [entry.pieceId, dayKey(new Date(entry.startedAt))]));
+  const log = loadLog();
+  const lastDays = new Map(log.map((entry) => [entry.pieceId, dayKey(new Date(entry.startedAt))]));
+  const best = (piece: Piece) => Math.max(-1, ...log.filter((entry) => entry.pieceId === piece.id && entry.score !== undefined && wholeRun(entry, piece)).map((entry) => entry.score!));
+  // How hard the hardest piece played well is, to say which heading is the player's level.
+  const { top } = levelFrom(allPieces(), log);
   const button = (icon: string, text: string, onclick: () => void, className = "") =>
     h("button", { type: "button", className: `card-button ${className}`, innerHTML: icon, onclick }, text);
 
-  // The piece being heard, so its line keeps Stop until it ends, even when the lines are drawn again.
-  let playing: { pieceId: string; button: HTMLButtonElement; stop: () => void } | null = null;
-  const label = (button: HTMLButtonElement, on: boolean) => {
-    button.innerHTML = on ? STOP_ICON : PLAY_ICON;
-    button.ariaLabel = on ? t.stop : t.play;
-  };
-  function stopPlaying() {
-    const was = playing;
-    playing = null;
-    was?.stop();
-    if (was) label(was.button, false);
-  }
-  // Play, beside the title: the piece heard as Practice plays it, on the violin recordings at the BPM, one piece at a
-  // time. Pressed again, it stops.
-  const playButton = (piece: Piece) => {
-    const button = h("button", { type: "button", className: "piece-play" });
-    if (playing?.pieceId === piece.id) playing.button = button;
-    label(button, playing?.pieceId === piece.id);
-    button.onclick = () => {
-      const again = playing?.pieceId === piece.id;
-      stopPlaying();
-      if (again) return;
-      const stop = playNotes(piece.notes, beatMs(), () => {
-        if (playing?.stop === stop) stopPlaying();
-      }, { meter: meterOf(piece), startBeat: 0, onStart() {} });
-      playing = { pieceId: piece.id, button, stop };
-      label(button, true);
-    };
-    return button;
-  };
+  const player = createLibraryPlayer();
 
   const favoriteButton = (piece: Piece) => {
     const button = h("button", { type: "button", className: "row-button favorite", innerHTML: HEART_ICON, ariaLabel: `${t.favorite}: ${localTitle(piece.id, piece.title)}`, ariaPressed: String(isFavorite(piece)) });
@@ -123,10 +109,9 @@ export function libraryScreen(actions: Actions, group?: GroupKey): Screen {
       "div",
       { className: "piece" },
       favoriteButton(piece),
-      h("strong", { className: "piece-name" }, name),
-      gauge(piece),
-      h("span", { className: "piece-about" }, track ? `${subtitle(piece)} · ♪ ${track}` : subtitle(piece)),
-      playButton(piece),
+      h("div", { className: "piece-text" }, h("strong", { className: "piece-name" }, name), h("span", { className: "piece-about" }, gauge(piece), track ? `${subtitle(piece)} · ♪ ${track}` : subtitle(piece))),
+      h("span", { className: "piece-best" }, best(piece) < 0 ? "" : t.bestScore(best(piece))),
+      player.button(piece),
       button(VIOLIN_ICON, t.practise, () => actions.practise(piece.id), "main"),
       more,
       extras,
@@ -141,13 +126,26 @@ export function libraryScreen(actions: Actions, group?: GroupKey): Screen {
     return pieces.toSorted((a, b) => way * (scores.get(a)! - scores.get(b)!));
   }
 
+  // The lines, and in a long list sorted by difficulty, a heading where each level starts.
+  function lines(pieces: Piece[]) {
+    const headed = sort !== "name" && pieces.length > SHORT_LIST;
+    return pieces.flatMap((piece, index) => {
+      const level = levelOf(piece);
+      if (!headed || (index > 0 && levelOf(pieces[index - 1]) === level)) return [row(piece)];
+      return [h("h2", { className: "level-heading" }, t.levelNames[level - 1], h("span", {}, String(pieces.filter((other) => levelOf(other) === level).length)), ...(top && levelOf(top) === level ? [h("span", { className: "your-level" }, t.suggest.level)] : [])), row(piece)];
+    });
+  }
+
   function render() {
     const shown = shelves();
-    const [key, pieces] = shown.find(([key]) => key === shownGroup) ?? shown[0];
+    const [key, group] = shown.find(([key]) => key === shownGroup) ?? shown[0];
     shownGroup = key;
     groups.show();
+    const looking = plain(wanted);
+    const pieces = looking ? allPieces().filter((piece) => plain(`${localTitle(piece.id, piece.title)} ${piece.title} ${subtitle(piece)}`).includes(looking)) : group;
+    player.keepTo(pieces);
     count.textContent = t.pieceCount(pieces.length);
-    rows.replaceChildren(...sorted(pieces).map(row));
+    rows.replaceChildren(...(pieces.length ? lines(sorted(pieces)) : [h("p", { className: "piece-none" }, t.nothingFound(wanted.trim()))]));
   }
 
   async function remove(piece: Piece) {
@@ -169,13 +167,19 @@ export function libraryScreen(actions: Actions, group?: GroupKey): Screen {
     actions.addPiece();
   }
 
+  // A search looks through every group, so none is lit until one's picked, which ends the search.
   const groups = libraryGroups(
-    () => shownGroup,
+    () => (plain(wanted) ? null : shownGroup),
     (key) => {
       shownGroup = key;
+      search.value = wanted = "";
       render();
     },
   );
+  const search = h("input", { type: "search", className: "piece-search", value: wanted, placeholder: t.findPiece, ariaLabel: t.findPiece, autocomplete: "off", oninput() {
+    wanted = search.value;
+    render();
+  } });
 
   render();
   return {
@@ -185,23 +189,29 @@ export function libraryScreen(actions: Actions, group?: GroupKey): Screen {
       h(
         "div",
         { className: "title-row" },
-        h("div", {}, h("h1", {}, t.screens.Library), count),
-        groups.element,
+        h("h1", {}, t.screens.Library),
         h(
           "div",
           { className: "title-tools" },
-          chipGroup(t.sortBy, ["easiest", "hardest", "name"] as const, (order) => t.sorts[order], () => sort, (order) => {
-            sort = order;
-            render();
-          }),
+          search,
           h("button", { type: "button", className: "ghost-button", innerHTML: CHART_ICON, onclick: () => actions.progress(shownGroup) }, t.progress),
-          h("button", { type: "button", className: "start-button icon-only", innerHTML: PLUS_ICON, ariaLabel: t.addPiece, title: t.addPiece, onclick: actions.addPiece }),
+          h("button", { type: "button", className: "ghost-button", innerHTML: PLUS_ICON, onclick: actions.addPiece }, t.addPiece),
         ),
+      ),
+      h(
+        "div",
+        { className: "library-bar" },
+        groups.element,
+        count,
+        chipGroup(t.sortBy, ["easiest", "hardest", "name"] as const, (order) => t.sorts[order], () => sort, (order) => {
+          sort = order;
+          render();
+        }),
       ),
       tracks.message,
       rows,
       tracks.file,
     ),
-    leave: stopPlaying,
+    leave: player.stop,
   };
 }

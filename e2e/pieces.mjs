@@ -24,10 +24,10 @@ async function library(page, { pieces = [], draft = { title: "", notes: [] }, se
   await showGroup(page, "My songs");
   await sleep(200);
 }
-// Add piece, opened from Library's +, with these saved pieces and this on its staff.
+// Add piece, opened from Library, with these saved pieces and this on its staff.
 async function editor(page, options) {
   await library(page, options);
-  await page.click('.library button[aria-label="Add piece"]');
+  await page.click('.library button:text-is("Add piece")');
   await sleep(200);
 }
 
@@ -130,7 +130,7 @@ flow("Writing on the staff");
   await page.reload();
   await page.waitForSelector("nav button");
   await nav(page, "Library");
-  await page.click('.library button[aria-label="Add piece"]');
+  await page.click('.library button:text-is("Add piece")');
   await sleep(200);
   check("a reload keeps what's on the staff", (await t.names()) === "Ré" && (await t.title.inputValue()) === "On the staff");
 
@@ -380,7 +380,7 @@ flow("Editing a saved song");
 
   await (await t.pencil("My better tune")).click(); await sleep(150);
   await t.title.fill("After a reload");
-  await page.reload(); await page.waitForSelector("nav button"); await nav(page, "Library"); await page.click('.library button[aria-label="Add piece"]'); await sleep(200);
+  await page.reload(); await page.waitForSelector("nav button"); await nav(page, "Library"); await page.click('.library button:text-is("Add piece")'); await sleep(200);
   check("a reload stays in the edit", (await t.heading()) === "Edit piece" && (await t.title.inputValue()) === "After a reload");
   await t.save.click(); await sleep(150);
   check("so saving doesn't make a copy", (await t.stored()).length === 2 && (await savedMine()).title === "After a reload", JSON.stringify((await t.stored()).map((piece) => piece.title)));
@@ -413,7 +413,7 @@ flow("Editing a saved song");
   await (await t.trash("Other tune")).click(); await t.modal.waitFor();
   await answer(page, "Delete");
   check("deleting the song being edited clears the staff", (await t.draft()).editingId === undefined && (await t.draft()).notes.length === 0 && (await t.stored()).length === 1);
-  await page.reload(); await page.waitForSelector("nav button"); await nav(page, "Library"); await page.click('.library button[aria-label="Add piece"]'); await sleep(200);
+  await page.reload(); await page.waitForSelector("nav button"); await nav(page, "Library"); await page.click('.library button:text-is("Add piece")'); await sleep(200);
   check("and a reload doesn't bring the edit back", (await t.heading()) === "Add piece");
   notProblems(s);
   await s.close();

@@ -139,9 +139,9 @@ flow("7. Library: adding a piece, through to practising it");
 {
   const s = await open("q-a4.wav");
   await nav(s.page, "Library"); await sleep(200);
-  await s.page.click('.library button[aria-label="Add piece"]'); await sleep(200);
+  await s.page.click('.library button:text-is("Add piece")'); await sleep(200);
   const save = saveStaff(s.page);
-  check("+ opens Add piece, with Save off", (await s.page.locator(".add-piece h1").innerText()) === "Add piece" && (await save.isDisabled()));
+  check("Add piece opens it, with Save off", (await s.page.locator(".add-piece h1").innerText()) === "Add piece" && (await save.isDisabled()));
   await staffNotes(s.page, "", "A4 A4 | B4");
   check("a title is required", await save.isDisabled());
   await s.page.fill('input[aria-label="Title"]', "   ");

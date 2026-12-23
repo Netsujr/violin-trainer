@@ -56,6 +56,8 @@ const main = h("main");
 const navButtons = new Map<MenuName, HTMLButtonElement>();
 let currentName: ScreenName = "Listen";
 let current: Screen | undefined;
+// How far down Library was when it was left.
+let libraryPlace = 0;
 
 // id is the piece for Practice, the exercise for Listen, the step or quiz for Lessons, and the group for Progress and
 // Library.
@@ -103,14 +105,15 @@ function openPlanned({ pieceId, step }: PlannedPiece) {
 // aligning opens Practice to line up the piece's backing track.
 async function show(name: ScreenName, id?: string, aligning = false) {
   await current?.leave();
+  if (currentName === "Library") libraryPlace = scrollY;
   currentName = name;
   showInPlan(null);
   current = build(name, id, aligning);
   main.replaceChildren(current.element);
   // Record shows only where there's something to record.
   header.classList.toggle("no-record", !["Listen", "Practice", "Lessons"].includes(name));
-  // Progress and Add piece open from a Library card or group, which can be far down the page.
-  if (name === "Progress" || name === "AddPiece") scrollTo(0, 0);
+  // Every screen opens at its top, but Library opens where it was left, as its list is long.
+  scrollTo(0, name === "Library" && !id ? libraryPlace : 0);
   const menuName = name === "Progress" ? (id === "listen" ? "Listen" : "Library") : name === "AddPiece" ? "Library" : name;
   navButtons.forEach((button, screen) => (button.ariaCurrent = screen === menuName ? "page" : null));
 }

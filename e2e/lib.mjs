@@ -214,7 +214,7 @@ export function check(name, ok, detail = "") {
 export const staffNotes = async (page, title, text) => {
   const notes = text.split(/\s+/).filter((token) => token && token !== "|").map((token) => ({ pitch: token.split(":")[0], beats: Number(token.split(":")[1] ?? 1) }));
   await page.evaluate((draft) => localStorage.setItem("pieceDraft", JSON.stringify(draft)), { title, notes });
-  await nav(page, "Library"); await page.click('.library button[aria-label="Add piece"]'); await sleep(150);
+  await nav(page, "Library"); await page.click('.library button:text-is("Add piece")'); await sleep(150);
 };
 export const saveStaff = (page) => page.locator('.title-tools button:text-is("Save piece")');
 // Answers the question that's up, by the name of its button.

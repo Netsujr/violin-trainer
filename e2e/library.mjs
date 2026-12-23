@@ -14,7 +14,7 @@ await nav(page, "Library");
 const groups = await page.locator(".library .screen-tabs button").allInnerTexts();
 check("three groups by the title", groups.join() === "Scales,Classic tunes,My songs", groups.join());
 const shownGroup = () => page.locator('.library .screen-tabs [aria-pressed="true"]').innerText();
-check("the first shown whole, with its count under the title", (await shownGroup()) === "Scales" && (await page.locator(".library .piece").count()) === 17 && (await page.locator(".library .title-caption").innerText()) === "17 pieces");
+check("the first shown whole, with its count", (await shownGroup()) === "Scales" && (await page.locator(".library .piece").count()) === 17 && (await page.locator(".library .piece-count").innerText()) === "17 pieces");
 
 // Play beside each title: one piece heard at a time, still playing when the lines are drawn again
 const plays = page.locator(".library .piece-play");
@@ -28,9 +28,15 @@ await page.locator('.library button:text-is("Easiest")').click(); await sleep(10
 check("sorting doesn't stop it", (await playLabels()) === "Play,Stop", await playLabels());
 await plays.nth(1).click(); await sleep(100);
 check("Stop goes back to Play", (await playLabels()) === "Play,Play", await playLabels());
+await plays.nth(1).click(); await sleep(100);
+check("the line playing is the only one lit", (await page.locator(".library .piece:has(.playing)").count()) === 1);
+await showGroup(page, "Classic tunes"); await sleep(100);
+await showGroup(page, "Scales"); await sleep(100);
+check("changing group stops it", (await page.locator(".library .playing").count()) === 0 && (await playLabels()) === "Play,Play", await playLabels());
+await page.fill(".piece-search", "scale");
 await staffNotes(page, "Pasted D major", "D4 E4 F#4 G4 | A4 B4 C#5 D5");
 await saveStaff(page).click(); await sleep(150);
-check("a saved piece joins My songs, which Save goes back to", (await shownGroup()) === "My songs" && (await page.locator(".library .piece").count()) === 3 && (await page.locator(".piece", { hasText: "Pasted D major" }).count()) === 1);
+check("a saved piece joins My songs, which Save goes back to, ending any search", (await shownGroup()) === "My songs" && (await page.locator(".library .piece").count()) === 3 && (await page.locator(".piece", { hasText: "Pasted D major" }).count()) === 1);
 await (await cardOf(page, "D (Ré) major")).locator(".favorite").click();
 await page.screenshot({ path: OUT + "library.png" });
 
@@ -154,6 +160,32 @@ await s.close();
   await page.locator('.library button:text-is("A to Z")').click();
   check("A to Z goes by title", (await titles())[0] === "A Bird Came Flying", (await titles())[0]);
   await page.locator('.library button:text-is("Easiest")').click();
+  // A long list has a heading where each level starts, but not by title.
+  const headings = () => page.locator(".level-heading").allInnerTexts();
+  check("each level has its heading", (await headings()).map((text) => text.split(/\s*\d/)[0]).join() === "Very easy,Easy,Medium,Hard,Very hard", (await headings()).join(" | "));
+  await page.locator('.library button:text-is("A to Z")').click();
+  check("by title there are none", (await headings()).length === 0);
+  await page.locator('.library button:text-is("Easiest")').click();
+
+  // The search looks through every group, by title or key, without minding accents or punctuation.
+  const search = page.locator(".piece-search");
+  const found = async (words) => { await search.fill(words); await sleep(100); return (await titles()).join(); };
+  check("the search ignores accents and capitals", (await found("frere JACQUES")) === "Frère Jacques");
+  check("and apostrophes", (await found("lavenders")) === "Lavender's Blue");
+  check("it finds a scale from another group, with no group lit", (await found("two octaves")).includes("major") && (await page.locator('.library .screen-tabs [aria-pressed="true"]').count()) === 0);
+  check("it finds by key", (await found("e minor")).includes("Greensleeves"));
+  await found("zzz");
+  check("it says when nothing matches", (await page.locator(".piece-none").innerText()).includes("zzz") && (await titles()).length === 0);
+  await search.press("Escape"); await sleep(100);
+  check("Escape brings the group back", (await titles()).length === 100);
+  await found("jig"); await showGroup(page, "Classic tunes"); await sleep(100);
+  check("picking a group ends the search", (await search.inputValue()) === "" && (await titles()).length === 100);
+
+  // Practice and back leaves the list where it was.
+  await page.evaluate(() => scrollTo(0, 2000)); await sleep(150);
+  await page.locator(".piece", { hasText: "Loch Lomond" }).locator('button:text-is("Practice")').click(); await sleep(300);
+  await nav(page, "Library"); await sleep(200);
+  check("back from Practice, the list is where it was", Math.abs((await page.evaluate(() => scrollY)) - 2000) < 200, String(await page.evaluate(() => scrollY)));
   const row = page.locator(".piece", { hasText: "Twinkle" });
   const bunsRow = page.locator(".piece", { hasText: "Hot Cross Buns" });
   check("Practice has its word and its icon", (await row.locator('button:text-is("Practice") svg').count()) === 1);
@@ -219,7 +251,7 @@ await s.close();
     await showGroup(page, name); await sleep(100);
     text += await page.locator(".library").innerText();
   }
-  check("pt: groups and song titles are translated", text.includes("Escalas") && text.includes("Melodias clássicas") && text.includes("Minhas músicas") && text.includes("Colinas e Vales") && text.includes("Brilha, Brilha, Estrelinha") && text.includes("Ode à Alegria") && text.includes("Lá maior · cordas Lá e Mi"));
+  check("pt: groups and song titles are translated", text.includes("Escalas") && text.includes("Melodias clássicas") && text.includes("Minhas músicas") && text.includes("Muito fácil") && text.includes("Colinas e Vales") && text.includes("Brilha, Brilha, Estrelinha") && text.includes("Ode à Alegria") && text.includes("Lá maior · cordas Lá e Mi"));
   check("songs: no page errors", s.problems.length === 0, s.problems.join(" | "));
   await s.close();
 }

@@ -337,12 +337,12 @@ main:has(> .fills-window) {
   font-size: 0.875rem;
 }
 
-:is(.dock, .panel-head) [role="group"].segments > button[aria-pressed="true"] {
+:is(.dock, .panel-head, .library-bar) [role="group"].segments:not(.screen-tabs) > button[aria-pressed="true"] {
   color: var(--text);
   background: #323e51;
 }
 
-:is(.dock, .panel-head) [role="group"].segments > button:not([aria-pressed="true"]) {
+:is(.dock, .panel-head, .library-bar) [role="group"].segments:not(.screen-tabs) > button:not([aria-pressed="true"]) {
   color: var(--muted);
 }
 
