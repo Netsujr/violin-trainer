@@ -6,7 +6,7 @@ import { progressOf, tuningOf } from "../practice/progress";
 import { allPieces, libraryShelves, loadLog } from "../storage";
 import { h, type Screen } from "./dom";
 import { libraryGroups } from "./library";
-import { lineChart } from "./progressChart";
+import { measure } from "./progressChart";
 
 export type GroupKey = ReturnType<typeof libraryShelves>[number][0];
 
@@ -37,7 +37,7 @@ function tuning(piece: Piece, entries: LogEntry[]) {
 }
 
 // A piece as a card: its name, days, minutes and last day, then what's given in day (the Calendar's runs on the day
-// picked), and its out-of-tune notes on the left, and its score and tempo over time on the right. A Listen exercise has
+// picked), and its out-of-tune notes on the left, and its score and tempo over time, or a number each after one day, on the right. A Listen exercise has
 // no notes, so only its score.
 export function pieceProgress(piece: Piece, entries: LogEntry[], day: Node[] = []) {
   const exercise = piece.notes.length === 0;
@@ -45,10 +45,10 @@ export function pieceProgress(piece: Piece, entries: LogEntry[], day: Node[] = [
   const points = (value: (day: (typeof scored)[number]) => number | null) => scored.map((day) => ({ label: shortDay(day.day), value: value(day) }));
   const bpms = scored.flatMap((day) => day.bpm ?? []);
   const tempoRange = { min: Math.floor((Math.min(...bpms) - 5) / TEMPO_STEP) * TEMPO_STEP, max: Math.ceil((Math.max(...bpms) + 5) / TEMPO_STEP) * TEMPO_STEP };
-  const charts = scored.length
+  const charts = scored.some((day) => day.score !== null)
     ? [
-        lineChart(points((day) => day.score), { title: t.scoreChart, min: 0, max: 100, format: (value) => `${value}%` }),
-        ...(bpms.length ? [lineChart(points((day) => day.bpm), { title: t.tempoChart, ...tempoRange, format: String })] : []),
+        measure(points((day) => day.score), { title: t.scoreChart, min: 0, max: 100, format: (value) => `${value}%` }),
+        ...(bpms.length ? [measure(points((day) => day.bpm), { title: t.tempoChart, ...tempoRange, format: String })] : []),
       ]
     : [note(exercise ? t.noExerciseScoresYet : t.noScoresYet)];
   return h(

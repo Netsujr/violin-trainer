@@ -63,6 +63,13 @@
   font-weight: 500;
 }
 
+.progress-value {
+  font-family: var(--title-font);
+  font-size: 2.25rem;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
 .progress-chart svg {
   display: block;
   overflow: visible;
@@ -104,6 +111,11 @@
 
 @media (max-width: 900px) {
   .progress-piece {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* Charts are as wide as the card, and numbers side by side. */
+  .progress-piece > :not(:has(> .progress-value)) {
+    grid-column: 1 / -1;
   }
 }

@@ -15,20 +15,27 @@ await seed(page, {
     run("hot-cross-buns", 3, { score: 90, notesHit: 9, notesSkipped: 1, bpm: 72, tuning }),
     run("hot-cross-buns", 4), // waited: minutes, but no score
     run("twinkle-twinkle", 2),
+    run("ode-to-joy", 1, { score: 70, notesHit: 52, notesSkipped: 22, bpm: 66 }),
+    run("ode-to-joy", 0, { score: 95, notesHit: 19, notesSkipped: 1, bpm: 60 }), // a section, on another day
+    run("jingle-bells", 0, { score: 82, notesHit: 42, notesSkipped: 9, bpm: 76 }),
   ],
 });
 await nav(page, "Library"); await showGroup(page, "Classic tunes"); await sleep(200);
+const best = (title) => page.locator(".piece", { hasText: title }).first().locator(".piece-best").innerText();
+check("Library shows the best score of a run of the whole piece, and nothing before there's one", (await best("Jingle Bells")) === "Best 82%" && (await best("Ode to Joy")) === "Best 70%" && (await best("Twinkle")) === "", `${await best("Jingle Bells")} ${await best("Ode to Joy")}`);
 const chart = page.locator('.library .title-tools button:text-is("Progress")');
 check("the group shown has a Progress button, with its word", (await chart.count()) === 1);
 await chart.click(); await sleep(300);
 check("it opens Progress, with Library still marked in the menu", (await page.locator(".progress h1").innerText()) === "Classic tunes: progress" && (await page.locator('nav button[aria-current="page"]').innerText()) === "Library");
 const pieces = page.locator(".progress-piece");
-check("practised pieces, the most recent first", (await pieces.locator("header strong").allInnerTexts()).join() === "Hot Cross Buns,Twinkle Twinkle Little Star", (await pieces.locator("header strong").allInnerTexts()).join());
+check("practised pieces, the most recent first", (await pieces.locator("header strong").allInnerTexts()).join() === "Hot Cross Buns,Twinkle Twinkle Little Star,Ode to Joy,Jingle Bells", (await pieces.locator("header strong").allInnerTexts()).join());
 const buns = pieces.first();
 check("days, minutes and the last day", (await buns.locator("header .info-chip").allInnerTexts()).join(" · ") === "3 days · 9.0 min · Last: Nov 4", (await buns.locator("header .info-chip").allInnerTexts()).join(" · "));
 check("a score chart and a tempo chart, a dot a scored day, ending on the latest", (await buns.locator("figcaption").allInnerTexts()).join() === "Score,Tempo (bpm)" && (await buns.locator(".progress-chart").first().locator(".chart-dot").count()) === 2 && (await buns.locator(".chart-value").allTextContents()).join() === "90%,72", (await buns.locator(".chart-value").allTextContents()).join());
 check("each dot names its day and value", (await buns.locator(".chart-hit title").first().textContent()) === "Nov 1: 60%");
 check("the out-of-tune notes, furthest first, with where they're played", (await buns.locator(".progress-about > .chip-row .info-chip").allInnerTexts()).join(" | ") === "F♯ (Fa♯) · D string, finger 2 · 16 cents sharp | E (Mi) · D string, finger 1 · 11 cents flat", (await buns.locator(".chip-row .info-chip").allInnerTexts()).join(" | "));
+const bells = pieces.nth(3);
+check("after one day, its score and tempo are numbers, with no chart", (await bells.locator(".progress-value").allInnerTexts()).join() === "82%,76" && (await bells.locator("svg").count()) === 0, (await bells.locator(".progress-value").allInnerTexts()).join());
 check("a piece with no Keep moving runs says how to get a score", (await pieces.nth(1).innerText()).includes("Play it with Keep moving"));
 check("the group stays lit by the title", (await page.locator('.progress .screen-tabs [aria-pressed="true"]').innerText()) === "Classic tunes");
 check("the rest are named as not practised yet, a chip each", await page.locator(".progress-not-yet .info-chip").allInnerTexts().then((names) => names.includes("Mary Had a Little Lamb") && !names.includes("Hot Cross Buns")));

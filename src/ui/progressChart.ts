@@ -11,7 +11,7 @@ const text = (content: string, attributes: Record<string, string | number>) => s
 
 // One measure over the days, as a line with a dot a day, its first and last day under it, and its last value at the end.
 // Days are spaced evenly, by practice day. A day with no value breaks the line. Each dot names its day and value on hover.
-export function lineChart(points: Point[], { title: name, min, max, format }: Options) {
+function lineChart(points: Point[], { title: name, min, max, format }: Options) {
   const known = points.filter((point): point is { label: string; value: number } => point.value !== null);
   const figure = h("figure", { className: "progress-chart" }, h("figcaption", {}, name));
   figure.role = "img";
@@ -57,4 +57,11 @@ export function lineChart(points: Point[], { title: name, min, max, format }: Op
 
   new ResizeObserver(([entry]) => draw(Math.floor(entry.contentRect.width))).observe(figure);
   return figure;
+}
+
+// A measure over the days, as a line once there are two days to join, and until then as its one value, large.
+export function measure(points: Point[], options: Options) {
+  const values = points.flatMap(({ value }) => value ?? []);
+  if (values.length > 1) return lineChart(points, options);
+  return h("figure", { className: "progress-chart" }, h("figcaption", {}, options.title), h("strong", { className: "progress-value" }, options.format(values[0])));
 }
