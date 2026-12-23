@@ -69,7 +69,7 @@
   border-bottom-color: var(--brass);
 }
 
-/* Listen and Practice fill the window: a title row on top, the panels taking whatever height is left, and under
+/* Listen, Practice and Orchestra fill the window: a title row on top, the panels taking whatever height is left, and under
    them a button for each panel closed. */
 main:has(> .fills-window) {
   display: flex;
@@ -85,6 +85,7 @@ main:has(> .fills-window) {
   flex-direction: column;
   gap: 1.25rem;
   min-height: 0;
+  isolation: isolate; /* Its panels' controls stay under the bar and the menu as the page scrolls. */
 }
 
 .title-row {
@@ -149,6 +150,11 @@ main:has(> .fills-window) {
 .title-tools .icon-button {
   width: 2.5rem;
   padding: 0;
+}
+
+/* The metronome has a border of its own, round its − and + too. */
+.title-tools .metronome .nav-item {
+  border-color: transparent;
 }
 
 .ghost-button:hover,
@@ -404,6 +410,24 @@ main:has(> .fills-window) {
   .panel-head [role="group"].segments > button {
     min-height: 2.5rem;
   }
+
+  .panel-head,
+  .panel-choices {
+    row-gap: 0;
+  }
+
+  /* What's picked looks no taller than with a mouse: the rest of its height is only for the finger. */
+  .panel-head [role="group"].segments > button {
+    background-clip: padding-box !important;
+    border-block: 0.375rem solid transparent;
+    border-radius: 0.5rem / 0.875rem;
+  }
+
+  :is(.panel-size, .panel-close)::after {
+    position: absolute;
+    inset: -0.375rem -0.125rem;
+    content: "";
+  }
 }
 
 /* Phones: the settings are a list, names on the left and controls beside them. A group too wide for the row wraps onto
@@ -467,7 +491,28 @@ main:has(> .fills-window) {
     height: auto;
   }
 
-  /* The controls wrap onto as many lines as they need, above the panel's own set height. */
+  .panel-choices {
+    margin-left: 0;
+  }
+
+  /* The choices take several lines here, so a run gives their room to the notes. */
+  .running .panel-choices {
+    display: none;
+  }
+
+  .panel-head {
+    margin-right: 2rem;
+  }
+
+  /* Each panel has a set height here, so big and small don't apply. */
+  .panel-size {
+    display: none;
+  }
+}
+
+/* Phones, and small tablets on their side: the controls wrap onto as many lines as they need, above the panel's own set
+   height, and the page scrolls. */
+@media (max-width: 600px), (max-width: 900px) and (max-height: 899px) {
   .stage-panel:has(> .panel-head) {
     height: auto !important;
   }
@@ -477,16 +522,45 @@ main:has(> .fills-window) {
     height: 11rem;
   }
 
-  .panel-choices {
-    margin-left: 0;
+  html:not(.fullscreen) :is(.stage, .stage > .stage-panels) {
+    flex: none;
   }
 
-  .panel-head {
-    margin-right: 2rem;
+  /* Full screen shares out what's left of the window too, and scrolls only when that isn't enough. */
+  .fullscreen main:has(> .fills-window) {
+    height: auto;
+    min-height: 100dvh;
   }
 
-  /* Each panel has a set height here, so big and small don't apply. */
-  .panel-size {
+  .fullscreen .stage-panels {
+    grid-auto-rows: auto;
+  }
+
+  .fullscreen .stage-panel > :is(.staff, .fingerboard, .highway) {
+    flex: 1 0 11rem;
+    height: auto;
+    min-height: 11rem;
+    contain: size;
+  }
+}
+
+/* A small phone on its side: shorter lanes, so all four strings show under Stop. */
+@media (max-width: 900px) and (max-height: 380px) {
+  html:not(.fullscreen) .stage-panel > .panel-head ~ .highway {
+    height: 9rem;
+  }
+}
+
+/* Clear of the menu along the bottom. */
+@media (max-width: 600px) {
+  html:not(.fullscreen) main:has(> .fills-window) {
+    padding-bottom: calc(var(--tabs) + 1rem);
+  }
+}
+
+/* In full screen Record and the metronome join the title row, so on a narrow screen they're only their icons and the BPM. */
+@media (max-width: 900px) {
+  .fullscreen :is(.metronome-step, .metronome-word, .record-toggle .nav-word) {
     display: none;
   }
 }

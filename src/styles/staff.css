@@ -15,7 +15,9 @@
   stroke: var(--text);
 }
 
-.staff .vf-stave path {
+/* The staff's lines, and the short ones through a note above or below it, which VexFlow draws in its own dark grey. */
+.staff .vf-stave path,
+.staff :where(.vf-stavenote path[stroke]) {
   stroke: #6f7a8d;
 }
 

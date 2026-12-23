@@ -8,8 +8,9 @@ to one clock. Nothing is saved yet; it starts afresh on each visit.
 
 ### 1. The screen
 
-- Players stacked as wide as the screen, each a card: name, part, Staff or Lanes, Mute, Hide, and a bin (hidden for the
-  last player).
+- Players stacked as wide as the screen, each a panel, as on Practice: name, part, Staff or Lanes, Mute and I play this
+  along its top. Its corner buttons make it small, down to its top row, and close it (neither shows on the last player).
+  **+ Violin**, under them, adds one.
 - Parts: **Tune**, **Thirds**, **Sixths**, **Octave**, **Drone** (`src/music/harmony.ts`). The key is found from the
   tune's notes. Harmony notes get fingers the same way songs do, so the second part can be read and learned.
 - Play plays every player at once, at the top bar's BPM, with the metronome in time. All the staves and lanes follow
@@ -17,13 +18,15 @@ to one clock. Nothing is saved yet; it starts afresh on each visit.
 - A change while playing (a part, a player added or removed) starts again from the note it's on. Mute takes effect at
   once.
 - More than one player: each is quieter so together they don't distort, and the tune stays a little on top.
-- The staff comes first. Each player's staff or lanes is sized for about four bars across, with icons by each part
-  and view.
-- **Full screen**: the players alone, two filling the window, with Play and what's on the notes.
+- The staff comes first, drawn as large as its panel has the height for, up to about four bars across.
+- What's on the notes is along the first player's top, and goes for them all.
+- **Full screen**: the players fill the window, with Play and the metronome.
+- On a phone each panel's controls wrap onto more lines and the page scrolls.
 
 ### 2. Your seat
 
-- **You** marks the seat you play yourself: silent, and picked out in brass. One seat at a time.
+- **I play this** marks the seat you play yourself: silent, and picked out in brass. One seat at a time.
+- A count-in over that seat before the rest start, the same one as Practice's, set from its own panel.
 - The mic listens while Orchestra is open. Time spent playing counts as practice of the piece, minutes only, as
   played along. The orchestra's own notes and their echo are ignored, so the speakers don't count as you.
 
@@ -31,9 +34,8 @@ to one clock. Nothing is saved yet; it starts afresh on each visit.
 
 ### 3. Entrances
 
-- Each player **comes in at bar N**: an Enters at choice on its card, so the orchestra builds up one player at a time
-  before you join.
-- Optionally, a count-in for your seat, so you know when you come in.
+- Each player **comes in at bar N**: an Enters at choice on its panel, so the orchestra builds up one player at a time
+  before you join. A seat that comes in later is counted in to its own bar.
 
 ### 4. More kinds of part
 

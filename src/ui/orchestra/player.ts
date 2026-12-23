@@ -5,20 +5,21 @@ import { SECOND_STYLES, secondViolin } from "../../music/harmony";
 import { COMMON_TIME, midiOf, type Meter, type PieceNote } from "../../music/notes";
 import { getSettings } from "../../storage";
 import { h } from "../dom";
-import { BEAT_WIDTH, createHighway, HEIGHT as LANES_HEIGHT } from "../highway";
+import { createHighway } from "../highway";
 import { COLLAPSED_BEAT_WIDTH, createStaff } from "../staff";
-import { chipGroup, DRONE_ICON, iconsOnly, LANES_ICON, NOTE_ICON, OCTAVE_ICON, SIXTHS_ICON, STAFF_ICON, THIRDS_ICON, TRASH_ICON, wordToggle } from "../toggles";
+import { createCountInStepper } from "../practice/options";
+import { namedChoice } from "../panels";
+import { chipGroup, CLOSE_ICON, GROW_ICON, SHRINK_ICON, wordToggle } from "../toggles";
 
 export const PARTS = ["tune", ...SECOND_STYLES] as const;
 export type Part = (typeof PARTS)[number];
 
 // The moving line's height, in the staff's units.
 const LINE_UNITS = 160;
-// The staff and the lanes are drawn large enough for about this many bars to fit across, but no smaller than this
-// scale, so a phone still shows them readably, with fewer bars.
+// The staff is drawn as large as its panel has the height for, up to about this many bars across, but no smaller than
+// this scale, so it stays readable.
 const BARS_ACROSS = 4;
-const SMALLEST_SCALE = 0.55;
-const PART_ICONS: Record<Part, string> = { tune: NOTE_ICON, thirds: THIRDS_ICON, sixths: SIXTHS_ICON, octave: OCTAVE_ICON, drone: DRONE_ICON };
+const SMALLEST_SCALE = 0.75;
 // How quickly a player muted or brought back while playing goes or comes in, so it doesn't click.
 const SWITCH_SECONDS = 0.03;
 
@@ -31,8 +32,9 @@ type Deps = {
   onRemove: () => void;
 };
 
-// One player in the orchestra: a header with its name, its part, Staff or Lanes, Mute, Hide, You and a bin, over its
-// staff or lanes, which move with the rest. You is the seat the player plays themselves: silent, and picked out.
+// One player in the orchestra, a panel: its name and part along the top, Staff or Lanes, Mute and I play this, then its
+// staff or lanes, which move with the rest. Its corner buttons make it small, down to its top row, and close it. I play
+// this makes it the player's own seat: silent, picked out, and counted in.
 export function createPlayer(startPart: Part, { onPart, onMix, onYou, onRemove }: Deps) {
   const settings = getSettings();
   let part: Part = startPart;
@@ -40,6 +42,7 @@ export function createPlayer(startPart: Part, { onPart, onMix, onYou, onRemove }
   let notes: PieceNote[] = [];
   let starts = [0];
   let current = -1;
+  let small = false;
   let beatNow = 0;
   let meter = COMMON_TIME;
   // Its volume, kept until it first plays, as the sound only starts once something is pressed.
@@ -50,62 +53,76 @@ export function createPlayer(startPart: Part, { onPart, onMix, onYou, onRemove }
   const highway = createHighway(() => {}, () => {});
   // The lanes move by the beat alone, rather than gliding to each note.
   highway.showResults(new Map());
-  const staffPanel = h("div", { className: "stage-panel staff-panel" }, staff.element);
-  const lanesPanel = h("div", { className: "stage-panel lanes-panel", hidden: true }, highway.element);
-  const display = h("div", { className: "player-display" }, staffPanel, lanesPanel);
-
   const name = h("h2", { className: "player-name" });
-  const mute = wordToggle(t.mute, false, onMix);
-  const hide = wordToggle(t.hide, false, (on) => (display.hidden = on));
-  const you = wordToggle(t.you, false, (on) => {
-    element.classList.toggle("you", on);
+  const mute = wordToggle(t.mute, false, (on) => {
+    element.classList.toggle("muted", on);
+    onMix();
+  });
+  const you = wordToggle(t.iPlay, false, (on) => {
+    takeSeat(on);
     if (on) onYou();
     onMix();
   });
-  const switches = h("div", { role: "group", className: "segments player-switches" }, mute, hide, you);
-  const remove = h("button", { type: "button", className: "ghost-button player-remove", innerHTML: TRASH_ICON, onclick: onRemove });
+  const switches = h("div", { role: "group", className: "switches" }, mute, you);
+  const countIn = namedChoice(t.countIn, createCountInStepper(() => {}));
+  const views = chipGroup(t.view, ["staff", "lanes"] as const, (value) => t[value], () => view, (value) => {
+    view = value;
+    layOut();
+  });
+  // The first one's also has what's on the notes, which goes for them all.
+  const choices = h("div", { className: "panel-choices" }, views, countIn, switches);
+  const size = h("button", { type: "button", className: "panel-size", onclick: () => { small = !small; layOut(); } });
+  const remove = h("button", { type: "button", className: "panel-close", innerHTML: CLOSE_ICON, onclick: onRemove });
   const element = h(
     "section",
-    { className: "orchestra-player" },
+    { className: "stage-panel orchestra-player" },
     h(
       "div",
-      { className: "player-head" },
+      { className: "panel-head" },
       name,
-      iconsOnly(
-        chipGroup(t.part, [...PARTS], (value) => t.parts[value], () => part, (value) => {
-          part = value;
-          onPart();
-        }),
-        PARTS.map((value) => PART_ICONS[value]),
-      ),
-      iconsOnly(
-        chipGroup(t.view, ["staff", "lanes"] as const, (value) => t[value], () => view, (value) => {
-          view = value;
-          staffPanel.hidden = view !== "staff";
-          lanesPanel.hidden = view !== "lanes";
-        }),
-        [STAFF_ICON, LANES_ICON],
-      ),
-      switches,
-      remove,
+      chipGroup(t.part, [...PARTS], (value) => t.parts[value], () => part, (value) => {
+        part = value;
+        onPart();
+      }),
+      choices,
     ),
-    display,
+    staff.element,
+    highway.element,
+    size,
+    remove,
   );
 
-  // The staff and the lanes are sized by their width, for about BARS_ACROSS bars across, and their row's height
-  // follows. One that's hidden is fitted when it's shown.
+  // The seat is silent anyway, so it has no Mute, and only it is counted in.
+  function takeSeat(on: boolean) {
+    you.ariaPressed = String(on);
+    element.classList.toggle("you", on);
+    mute.hidden = on;
+    countIn.hidden = !on;
+  }
+
+  // Its staff or its lanes, or only its top row when it's small.
+  function layOut() {
+    element.classList.toggle("small", small);
+    element.classList.toggle("staff-panel", !small && view === "staff");
+    element.classList.toggle("lanes-panel", !small && view === "lanes");
+    staff.element.hidden = small || view !== "staff";
+    highway.element.hidden = small || view !== "lanes";
+    views.hidden = small;
+    size.innerHTML = small ? GROW_ICON : SHRINK_ICON;
+    size.ariaPressed = String(!small);
+  }
+  takeSeat(false);
+  layOut();
+
+  // The staff and the lanes fit their panel. One that's hidden is fitted when it's shown.
   function refit() {
-    const across = (width: number, beatWidth: number) => Math.max(SMALLEST_SCALE, width / (BARS_ACROSS * meter.beatsPerBar * beatWidth));
-    if (staff.element.clientWidth > 0) {
-      const scale = across(staff.element.clientWidth, COLLAPSED_BEAT_WIDTH);
-      staffPanel.style.setProperty("--timeline-scale", String(scale));
-      staffPanel.style.setProperty("--line-height", `${LINE_UNITS * scale}px`);
-      staff.resize(staff.element.clientWidth / scale, scale);
+    const { clientWidth, clientHeight } = staff.element;
+    if (clientWidth > 0) {
+      const scale = Math.max(SMALLEST_SCALE, Math.min(clientHeight / LINE_UNITS, clientWidth / (BARS_ACROSS * meter.beatsPerBar * COLLAPSED_BEAT_WIDTH)));
+      element.style.setProperty("--timeline-scale", String(scale));
+      staff.resize(clientWidth / scale, scale);
     }
-    if (highway.element.clientWidth > 0) {
-      lanesPanel.style.setProperty("--lanes-height", `${LANES_HEIGHT * across(highway.element.clientWidth, BEAT_WIDTH)}px`);
-      highway.resize();
-    }
+    if (highway.element.clientWidth > 0) highway.resize();
     draw();
     moveTo(beatNow);
   }
@@ -117,8 +134,8 @@ export function createPlayer(startPart: Part, { onPart, onMix, onYou, onRemove }
   }
   // Switching between them, or showing them again, changes their size, which fits them afresh.
   const observer = new ResizeObserver(refit);
-  observer.observe(staffPanel);
-  observer.observe(lanesPanel);
+  observer.observe(staff.element);
+  observer.observe(highway.element);
 
   function draw() {
     if (notes.length === 0) return;
@@ -128,6 +145,7 @@ export function createPlayer(startPart: Part, { onPart, onMix, onYou, onRemove }
 
   return {
     element,
+    choices,
     get part() {
       return part;
     },
@@ -153,15 +171,17 @@ export function createPlayer(startPart: Part, { onPart, onMix, onYou, onRemove }
     },
     // Another player took the seat.
     leaveSeat() {
-      you.ariaPressed = "false";
-      element.classList.remove("you");
+      takeSeat(false);
     },
-    // Its number in the orchestra, and whether it can be removed, which the last one can't.
+    // Its number in the orchestra, and whether it can be made small or removed, which the last one can't.
     place(number: number, removable: boolean) {
       name.textContent = t.violinNumber(number);
       switches.ariaLabel = name.textContent;
+      size.ariaLabel = t.panelBig(name.textContent);
       remove.ariaLabel = t.removePlayer(name.textContent);
-      remove.hidden = !removable;
+      size.hidden = remove.hidden = !removable;
+      if (!removable) small = false;
+      layOut();
     },
     // The part for a tune, or a stretch of it starting on a beat, in the piece's key, with fingers to read it by.
     compose(tune: PieceNote[], tonic: number, startBeat = 0) {

@@ -18,9 +18,8 @@ export function createFullscreen(onChange: (on: boolean) => void) {
 
   // Record and the metronome stay to hand: in the title row while the bar's hidden, and back in it after.
   function moveBarTools() {
-    const tools = document.querySelectorAll(".record-toggle, .metronome");
-    if (on) button.parentElement?.prepend(...tools);
-    else document.querySelector(".bar-tools")?.prepend(...tools);
+    if (on) button.parentElement?.prepend(...document.querySelectorAll("header:not(.no-record) .record-toggle, header .metronome"));
+    else document.querySelector(".bar-tools")?.prepend(...document.querySelectorAll(".title-tools :is(.record-toggle, .metronome)"));
   }
 
   function set(value: boolean) {

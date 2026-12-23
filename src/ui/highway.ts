@@ -247,6 +247,7 @@ export function createHighway(onPick: (noteIndex: number, extend: boolean) => vo
 
   function jumpTo(index: number) {
     cancelAnimationFrame(glideFrame);
+    glideFrame = 0;
     currentIndex = index;
     scroller.scrollLeft = scrollLeftOf(index);
   }
@@ -291,7 +292,7 @@ export function createHighway(onPick: (noteIndex: number, extend: boolean) => vo
       const step = () => {
         const progress = Math.min(1, (performance.now() - startedAt) / ms);
         scroller.scrollLeft = from + (to - from) * progress * progress * (3 - 2 * progress);
-        if (progress < 1) glideFrame = requestAnimationFrame(step);
+        glideFrame = progress < 1 ? requestAnimationFrame(step) : 0;
       };
       cancelAnimationFrame(glideFrame);
       glideFrame = requestAnimationFrame(step);
@@ -307,9 +308,12 @@ export function createHighway(onPick: (noteIndex: number, extend: boolean) => vo
     moveToBeat(beat: number) {
       scroller.scrollLeft = beat * pixelsPerBeat();
     },
+    // Stays on the beat it was on, or goes straight to the note it was gliding to.
     resize() {
+      const beat = position();
       fitToScreen();
-      jumpTo(currentIndex);
+      if (glideFrame) jumpTo(currentIndex);
+      else scroller.scrollLeft = beat * pixelsPerBeat();
       paint();
     },
   };

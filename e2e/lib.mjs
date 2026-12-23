@@ -283,7 +283,8 @@ export const audit = (page, scope = "#app") =>
     }
     const controls = [...document.querySelector(scope).querySelectorAll("button, select, summary, a[download], textarea, input:not([type=checkbox]), label:has(> input[type=checkbox])")].filter(seen);
     for (const control of controls) {
-      if (control.matches("button, summary") && control.scrollWidth > control.clientWidth + 1) result.cut.push(name(control));
+      // Only words can be cut off: an icon or a + has a wider area to touch around it, which counts as its width.
+      if (control.matches("button, summary") && control.textContent.trim().length > 1 && control.scrollWidth > control.clientWidth + 1) result.cut.push(name(control));
       control.scrollIntoView({ block: "center", behavior: "instant" });
       const box = control.getBoundingClientRect();
       const top = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);

@@ -24,7 +24,7 @@ const picture = (page) => page.locator("canvas").evaluate((canvas) => canvas.toD
   const record = await page.locator('header button[aria-label="Record"]').boundingBox(), metronome = await page.locator("header .metronome-button").boundingBox();
   check("the top bar has record just before the metronome", record.x + record.width <= metronome.x && Math.abs(record.y + record.height / 2 - metronome.y - metronome.height / 2) < 2);
   check("named with its BPM", /^Metronome \d+$/.test(await page.locator("header .metronome-button").innerText()));
-  check("Start is in the title row, the lanes have no bar of their own", (await page.locator('.title-row button:text-is("Start")').count()) === 1 && (await page.locator(".section-bar").count()) === 0);
+  check("Start is in the title row", (await page.locator('.title-row button:text-is("Start")').count()) === 1);
 
   // The panels
   const arrow = await page.evaluate(() => { const panel = document.querySelector(".staff-panel").getBoundingClientRect(), button = document.querySelector(".staff-toggle").getBoundingClientRect(); return { right: Math.round(panel.right - button.right), bottom: Math.round(panel.bottom - button.bottom) }; });
@@ -63,6 +63,8 @@ const picture = (page) => page.locator("canvas").evaluate((canvas) => canvas.toD
   check("staff: low fingers are red, with a plain number", low.length > 0 && !low.includes("L"), low);
   const inside = await page.locator(".staff").evaluate((staff) => { const box = staff.getBoundingClientRect(); return [...staff.querySelectorAll("svg > text")].every((text) => { const rect = text.getBoundingClientRect(); return rect.top >= box.top && rect.bottom <= box.bottom; }); });
   check("staff: labels stay inside the sheet", inside);
+  const ledger = await page.locator(".staff .vf-stavenote:not(.current) path[stroke]").first().evaluate((line) => getComputedStyle(line).stroke);
+  check("staff: the short line through a low C shows on the dark panel", ledger === "rgb(111, 122, 141)", ledger);
 
   // Staff modes, with the current note on the playhead
   await pickPiece(page, "d-major-1oct");

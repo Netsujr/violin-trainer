@@ -6,10 +6,11 @@ import { beatInBar, meterOf, nearestMidi } from "../../music/notes";
 import { allPieces, getSettings } from "../../storage";
 import { h, type Screen } from "../dom";
 import { createFreeMic } from "../freeMic";
+import { createCountIn } from "../practice/countIn";
 import { createFullscreen } from "../practice/fullscreen";
 import { createPieceMenu } from "../practice/pieceMenu";
 import { beatMs } from "../practice/timing";
-import { FINGERS_ICON, iconsOnly, LETTERS_ICON, noteLabelToggles, PLAY_ICON, SOLFEGE_ICON, STOP_ICON } from "../toggles";
+import { noteLabelToggles, PLAY_ICON, STOP_ICON } from "../toggles";
 import { createPlayer, type Part } from "./player";
 
 // Played together, the players are each quieter, so they don't distort, and the tune a little louder than the rest,
@@ -18,8 +19,9 @@ const TUNE_LEVEL = 1.1;
 const PART_LEVEL = 0.85;
 
 // Orchestra: a piece played by a row of violins, each with its part and its own staff or lanes, all moving as one.
-// One seat can be the player's own, left silent for them to play. The mic listens all the while, and time spent
-// playing counts as practice of the piece. Nothing else here is kept: it starts afresh each visit.
+// One seat can be the player's own, left silent for them to play, with a count-in before the rest start. The mic listens
+// all the while, and time spent playing counts as practice of the piece. Nothing else here is kept: it starts afresh
+// each visit.
 export function orchestraScreen(): Screen {
   const settings = getSettings();
   const pieces = allPieces();
@@ -31,16 +33,20 @@ export function orchestraScreen(): Screen {
   loadRecordings();
 
   const title = h("h1");
-  const playButton = h("button", { type: "button", className: "piece-play", onclick: () => (run ? stop() : play(0)) });
+  const subtitle = h("span");
+  const progress = h("span");
+  const playButton = h("button", { type: "button", className: "start-button", onclick: () => (run ? stop() : start()) });
+  const countIn = createCountIn(metronome, (text) => (progress.textContent = text));
   const pieceMenu = createPieceMenu(pieces, t.changePiece, (picked) => {
     piece = picked;
     loadPiece();
   });
-  // Full screen leaves the players filling the window, two to a screen, with Play and what's on the notes.
+  // Full screen leaves the players filling the window, with Play.
   const fullscreen = createFullscreen(() => {});
-  // What's on the notes, as icons, before Change piece. Its own box is where full screen puts it back.
-  const labels = iconsOnly(noteLabelToggles(() => players.forEach((player) => player.draw())), [FINGERS_ICON, SOLFEGE_ICON, LETTERS_ICON]);
-  const stage = h("div", { className: "orchestra-stage" });
+  // What's on the notes, along the top of the first player.
+  const labels = noteLabelToggles(() => players.forEach((player) => player.draw()));
+  const stage = h("div", { className: "stage" });
+  const over = h("div", { className: "over-notes" }, countIn.overlay);
   const message = h("p", { className: "warning orchestra-message" });
   // Listening, as free play does: a note heard starts or carries on a stretch of playing, logged as practice of the
   // piece, minutes only. The orchestra's own notes coming through the speakers, or their echo, aren't the player, in
@@ -50,7 +56,7 @@ export function orchestraScreen(): Screen {
     const heard = nearestMidi(frequency) % 12;
     if (!players.some((player) => player.sounding().some((midi) => midi % 12 === heard))) freeMic.heard(now);
   }, (error) => (message.textContent = t.micUnavailable(error)), { playedAlong: true });
-  const addButton = h("button", { type: "button", className: "ghost-button orchestra-add", textContent: `+ ${t.addViolin}`, onclick: () => addPlayer() });
+  const addButton = h("button", { type: "button", className: "panel-open", textContent: `+ ${t.addViolin}`, onclick: () => addPlayer().scrollIntoView({ block: "nearest" }) });
 
   const players: ReturnType<typeof createPlayer>[] = [];
   function addPlayer(part: Part = SECOND_STYLES.find((style) => !players.some((player) => player.part === style)) ?? "thirds") {
@@ -74,15 +80,19 @@ export function orchestraScreen(): Screen {
     loadPlayer(player);
     placePlayers();
     changed();
+    return player.element;
   }
 
   const loadPlayer = (player: ReturnType<typeof createPlayer>) => player.load(piece.notes, keyOf(piece.notes), meterOf(piece));
-  const placePlayers = () => players.forEach((player, index) => player.place(index + 1, players.length > 1));
+  function placePlayers() {
+    players.forEach((player, index) => player.place(index + 1, players.length > 1));
+    players[0].choices.prepend(labels);
+  }
 
   // A change to who's playing what, heard at once: a run under way starts again from the note it's on.
   function changed() {
     mix();
-    if (!run) return;
+    if (!run || countIn.active) return;
     const from = Math.max(0, starts.findLastIndex((start) => start <= run!.beat));
     halt();
     play(from);
@@ -98,7 +108,33 @@ export function orchestraScreen(): Screen {
 
   function label(playing: boolean) {
     playButton.innerHTML = playing ? STOP_ICON : PLAY_ICON;
-    playButton.ariaLabel = playing ? t.stop : t.play;
+    playButton.append(playing ? t.stop : t.play);
+  }
+
+  // With a seat of their own, the player is counted in first, over their notes, to get the violin up.
+  function start() {
+    const seat = players.find((player) => player.you);
+    if (!seat || !settings.countInOn) return play(0);
+    // The press lets the browser start the sound, which it might not once the count-in is over.
+    void sharedAudioContext().resume();
+    const counting = { stop: () => {}, frame: 0, beat: 0 };
+    run = counting;
+    label(true);
+    seat.element.append(over);
+    seat.element.scrollIntoView({ block: "nearest" });
+    countIn.start();
+    const step = () => {
+      if (!countIn.tick(performance.now())) return void (counting.frame = requestAnimationFrame(step));
+      endCountIn();
+      play(0);
+    };
+    step();
+  }
+
+  function endCountIn() {
+    countIn.cancel();
+    over.remove();
+    progress.textContent = "";
   }
 
   // Plays from a note to the end, every player at once, moving them all to the same beat.
@@ -133,6 +169,7 @@ export function orchestraScreen(): Screen {
     const stopping = run;
     run = null;
     if (!stopping) return;
+    endCountIn();
     cancelAnimationFrame(stopping.frame);
     stopping.stop();
   }
@@ -146,6 +183,7 @@ export function orchestraScreen(): Screen {
   function loadPiece() {
     stop();
     title.textContent = localTitle(piece.id, piece.title);
+    subtitle.textContent = t.pieces[piece.id]?.subtitle ?? piece.subtitle ?? "";
     metronome.meter = meterOf(piece);
     starts = [0];
     for (const note of piece.notes) starts.push(starts.at(-1)! + (note.beats ?? 1));
@@ -163,14 +201,10 @@ export function orchestraScreen(): Screen {
     element: h(
       "section",
       { className: "orchestra fills-window" },
-      h(
-        "div",
-        { className: "title-row" },
-        h("div", { className: "practice-heading" }, title, playButton),
-        h("div", { className: "title-tools" }, h("div", { className: "orchestra-labels" }, labels), pieceMenu.button, pieceMenu.menu, fullscreen.button),
-      ),
+      h("div", { className: "title-row" }, h("div", { className: "practice-title" }, h("div", { className: "practice-heading" }, title), h("p", {}, subtitle, progress)), h("div", { className: "title-tools" }, pieceMenu.button, pieceMenu.menu, fullscreen.button, playButton)),
       message,
-      h("div", { className: "orchestra-scroll" }, stage, addButton),
+      stage,
+      h("div", { className: "closed-panels" }, addButton),
     ),
     leave() {
       halt();

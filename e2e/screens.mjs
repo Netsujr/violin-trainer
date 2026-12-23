@@ -60,7 +60,10 @@ for (const [label, width, height, touch] of SIZES.filter(([, w, h]) => !process.
   for (const language of ["EN", "PT"]) {
     await setLanguage(page, language);
     const tabs = await page.locator("header > nav > button").allInnerTexts();
-    for (let index = 0; index < 5; index++) {
+    // The audit scrolls to each control first, so it can't tell that the menu needs no scrolling.
+    const hidden = await page.locator("header > nav > button").evaluateAll((buttons) => buttons.filter((button) => { const box = button.getBoundingClientRect(); return box.top < 0 || box.left < 0 || box.bottom > innerHeight + 1 || box.right > innerWidth + 1; }).map((button) => button.innerText));
+    check(`${tag} ${language}: the whole menu shows at once`, hidden.length === 0, hidden.join());
+    for (let index = 0; index < tabs.length - 1; index++) { // Settings, the last, comes after.
       await page.locator("header > nav > button").nth(index).click(); await sleep(250);
       await auditCheck(page, `${tag} ${language} ${tabs[index]}`);
       if (index === 1) {
@@ -75,18 +78,33 @@ for (const [label, width, height, touch] of SIZES.filter(([, w, h]) => !process.
   await setLanguage(page, "EN");
   await goNav("Practice"); await sleep(250);
 
-  // The timeline and the run buttons can be seen together
-  await page.evaluate(() => document.querySelector(".title-row").scrollIntoView({ block: "start", behavior: "instant" })); await sleep(100);
-  const view = await page.evaluate(() => { const a = document.querySelector(".title-row").getBoundingClientRect(), c = document.querySelector("canvas").getBoundingClientRect(); return { top: Math.round(a.top), canvasBottom: Math.round(c.bottom), canvasWidth: Math.round(c.width), height: innerHeight, width: innerWidth }; });
-  check(`${tag}: Start and the timeline fit on one screen`, view.top >= 0 && view.canvasBottom <= view.height, JSON.stringify(view));
-  check(`${tag}: the timeline fills the width`, fillsWidth(view.canvasWidth, await room(page)), JSON.stringify(view));
-  await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+  // The title stays whole beside its buttons, and scrolled to the end, the bar stays over the page and the + buttons
+  // stay clear of a phone's menu.
+  const title = await page.locator(".practice-title h1").evaluate((heading) => ({ height: heading.offsetHeight, line: parseFloat(getComputedStyle(heading).lineHeight) }));
+  check(`${tag}: a short title stays on one line`, title.height < title.line * 1.5, JSON.stringify(title));
+  const end = await page.evaluate(() => { scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }); const plus = document.querySelector(".closed-panels").getBoundingClientRect(), menu = document.querySelector("header > nav").getBoundingClientRect(); const seen = { bar: !!document.elementFromPoint(innerWidth / 2, 20).closest("header"), plus: Math.round(plus.bottom), floor: Math.round(innerWidth <= 600 ? menu.top : innerHeight) }; scrollTo({ top: 0, behavior: "instant" }); return seen; });
+  check(`${tag}: at the end of the page the bar stays on top and + Tuner shows whole`, end.bar && end.plus <= end.floor, JSON.stringify(end));
 
-  // Fullscreen: only the controls, lanes and staff, with nothing to scroll
+  // During a run, Stop and all four strings can be seen together, the choices leaving their room to the notes. The
+  // smallest phone on its side is too short for that.
+  const runView = () => page.evaluate(() => { document.querySelector(".title-row").scrollIntoView({ block: "start", behavior: "instant" }); const canvas = document.querySelector("canvas").getBoundingClientRect(), menu = document.querySelector("header > nav"); const seen = { top: Math.round(document.querySelector(".title-row").getBoundingClientRect().top), canvasBottom: Math.round(canvas.bottom), canvasWidth: Math.round(canvas.width), floor: Math.round(innerWidth <= 600 && menu.checkVisibility() ? menu.getBoundingClientRect().top : innerHeight), down: document.documentElement.scrollHeight - innerHeight, header: menu.checkVisibility() }; scrollTo({ top: 0, behavior: "instant" }); return seen; });
+  await go('button:text-is("Start")'); await page.waitForSelector('button:text-is("Stop")'); await sleep(300);
+  const view = await runView();
+  if (height >= 360) check(`${tag}: Stop and the timeline fit on one screen in a run`, view.top >= 0 && view.canvasBottom <= view.floor, JSON.stringify(view));
+  check(`${tag}: the timeline fills the width`, fillsWidth(view.canvasWidth, await room(page)), JSON.stringify(view));
+  check(`${tag}: the run's choices are out of the way`, await page.locator(".panel-head .panel-choices").isHidden());
+  await go('button:text-is("Stop")'); await sleep(200);
+  check(`${tag}: and back once it stops`, await page.locator(".panel-head .panel-choices").isVisible());
+
+  // Fullscreen: only the controls and the panels, with nothing to scroll in a run unless the window is too short for them
   await go('button[aria-label="Fullscreen"]'); await sleep(400);
-  const full = await page.evaluate(() => { const canvas = document.querySelector("canvas").getBoundingClientRect(), staff = document.querySelector(".staff").getBoundingClientRect(); return { down: document.documentElement.scrollHeight - innerHeight, canvasWidth: Math.round(canvas.width), staffBottom: Math.round(staff.bottom), inner: innerHeight, width: innerWidth, header: !!document.querySelector("header").checkVisibility() }; });
-  check(`${tag} fullscreen: lanes and staff fit with no scrolling`, full.down <= 0 && full.staffBottom <= full.inner && Math.abs(full.canvasWidth - (full.width - 32)) <= 2 && !full.header, JSON.stringify(full));
   await auditCheck(page, `${tag} fullscreen`);
+  await go('button:text-is("Start")'); await page.waitForSelector('button:text-is("Stop")'); await sleep(300);
+  const full = await runView();
+  check(`${tag} fullscreen: the lanes fill the width, with no bar or menu`, Math.abs(full.canvasWidth - (width - 32)) <= 2 && !full.header, JSON.stringify(full));
+  if (height >= 360) check(`${tag} fullscreen: Stop and the timeline fit on one screen`, full.canvasBottom <= full.floor, JSON.stringify(full));
+  if (height >= 700) check(`${tag} fullscreen: nothing scrolls in a run`, full.down <= 0, JSON.stringify(full));
+  await go('button:text-is("Stop")'); await sleep(200);
   await go('button[aria-label="Exit fullscreen"]'); await sleep(400);
   check(`${tag} fullscreen: exits to the normal layout`, fillsWidth(await page.locator("canvas").evaluate((c) => Math.round(c.getBoundingClientRect().width)), await room(page)) && (await page.locator("header").isVisible()));
 
@@ -118,8 +136,11 @@ for (const [label, width, height, touch] of SIZES.filter(([, w, h]) => !process.
     await page.waitForFunction(() => document.querySelector(".practice-progress").textContent.startsWith("All"), null, { timeout: 30000 });
     check(`${tag}: a whole scale plays through`, (await page.locator(".stats .score").innerText()).startsWith("15 notes in"));
   } catch { check(`${tag}: a whole scale plays through`, false, await progress(page)); }
-  await auditCheck(page, `${tag} finished`);
   await page.waitForSelector('button:text-is("Start"):not([disabled])'); // A finished run ends by itself.
+  await sleep(300);
+  await auditCheck(page, `${tag} finished`);
+  const results = await page.evaluate(() => { const card = document.querySelector(".stats"), box = card.getBoundingClientRect(); return { underControls: Math.round(document.querySelector(".panel-head").getBoundingClientRect().bottom - box.top), cutOff: card.scrollHeight - card.clientHeight, pastPanel: Math.round(box.bottom - document.querySelector(".lanes-panel").getBoundingClientRect().bottom), lanes: Math.round(document.querySelector(".highway-scroll").scrollLeft) }; });
+  check(`${tag}: the results show whole, clear of the controls, with the lanes back at the start`, results.underControls <= 1 && results.cutOff <= 1 && results.pastPanel <= 1 && results.lanes === 0, JSON.stringify(results));
 
   // Tempo with the metronome, and a pattern
   await page.locator('header .metronome-button').click();
@@ -134,7 +155,7 @@ for (const [label, width, height, touch] of SIZES.filter(([, w, h]) => !process.
     await page.waitForFunction(() => document.querySelector(".practice-progress").textContent.startsWith("All"), null, { timeout: 40000 });
     check(`${tag}: Tempo and metronome run through`, true);
   } catch { check(`${tag}: Tempo and metronome run through`, false, await progress(page)); }
-  await go('button:text-is("Stop")'); await sleep(200);
+  await page.waitForSelector('button:text-is("Start"):not([disabled])');
   await page.locator('header .metronome-button').click();
 
   // Turning the device mid-scale
@@ -151,7 +172,7 @@ for (const [label, width, height, touch] of SIZES.filter(([, w, h]) => !process.
       check(`${tag}: and the run carries on to the end`, true, `from ${at}`);
     } catch { check(`${tag}: and the run carries on to the end`, false, `${at} > ${await progress(page)}`); }
     await auditCheck(page, `${tag} turned`);
-    await go('button:text-is("Stop")'); await sleep(200);
+    await page.waitForSelector('button:text-is("Start"):not([disabled])');
     await page.setViewportSize({ width, height }); await sleep(300);
   }
 
