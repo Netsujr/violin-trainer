@@ -173,6 +173,30 @@ any finger in first position, so a lesson picks one whose fingers it has taught.
 - **Still to find**: Gossec's Gavotte, Dvořák's Humoresque, the Wohlfahrt and Kayser studies, the Seitz concertos, and
   Brazilian songs.
 
+### 5. A coach: one note after practice
+
+One short note once the day's plan is done, with one button: "Your C♯ was sharp on 4 of the last 5 days. Bars 5–6 of
+Minuet are where it shows", then Practice bars 5–6 at 50. It goes in Today's plan, which shows on every screen, and stays
+on that day in the Calendar. Not a chat, and not a screen of its own. Not started, and there's no mock-up yet.
+
+1. **Save which bars go wrong.** The log keeps each run's score and each pitch's tuning, but not the bars missed.
+2. **Write the note with fixed rules, no AI.** Free, private and works offline, and it may be enough.
+3. **Add AI only if the notes get repetitive.** The app still does the measuring. The AI picks from true facts and from
+   actions the app can do, and words them, in English or Portuguese. It needs a small Netlify function to keep the key
+   secret, and sends a summary of the practice, never the sound. A guess at the cost: 2 cents a note, or well under 1
+   with a small model.
+
+After the note, best first: a Why? button on Practice's results, with a likely cause and a fix; a weekly review in the
+Calendar, suggesting one change to the routine to accept or ignore; and questions inside a lesson, the easiest to get wrong.
+
+- **What others do**: [Corda](https://aitoolsbakery.com/blog/best-ai-violin-apps/) measures the playing, then an AI words
+  one or two points. String AI, in the same comparison, went back from AI to built-in sentences.
+- **What to avoid**: [Strava's AI summaries](https://fortune.com/2024/10/11/strava-app-artificial-intelligence-fitness-athletic-memes)
+  were criticised for saying the obvious, and sometimes for being wrong. So the note says nothing when there's nothing useful to say.
+- **Less help over time**: [a review of 16 practice tools](https://pmc.ncbi.nlm.nih.gov/articles/PMC13717558) warns that
+  constant help can stop players listening for themselves.
+- **Its limits**: it can't judge tone or posture, so it never claims to.
+
 ## Missing features, most useful first
 
 Ranked by how much they'd help the lessons there are, then how many new ones they'd open and how soon a player gets there.
