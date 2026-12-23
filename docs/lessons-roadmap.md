@@ -38,6 +38,71 @@ Six days, each a session and not a date, so a missed one waits. Every day has ab
   one, and making something up.
 - **Free quiz** sits under Lessons, in place of the Quiz tab.
 
+### Lessons 2 to 39
+
+Every lesson the app can teach with what it has: 38 more, in five stages. Each brings in one new thing, and its piece needs
+nothing else that hasn't been taught. `test/lessons.test.ts` checks that for the strings, fingers, note lengths, rests, bars
+and upbeats of every piece and scale.
+
+| Lesson | New | Piece, at its BPM | Scale |
+| --- | --- | --- | --- |
+| 2 | All four strings | Four Strings, 60 |  |
+| 3 | Fingers 1 and 2 on D | Mary Had a Little Lamb, 60 |  |
+| 4 | Finger 3 | Go Tell Aunt Rhody, 66 |  |
+| 5 | Fingers on the A string | Lightly Row, 66 | D major |
+| 6 | Fingers on the E string | Song of the Wind, 66 | A major |
+| 7 | Crossing without a gap | Au clair de la lune, 66 | D major |
+| 8 | Half beats | Hot Cross Buns, 60 | D major |
+| 9 | Fingers on the G string | Drunken Sailor, 60 | G major |
+| 10 | Crossing three strings | Frère Jacques, 66 | G major |
+| 11 | Two notes in a bow | À la claire fontaine, 60 | D major |
+| 12 | Dotted notes | Ode to Joy, 66 | A major |
+| 13 | Three beats in a bar | Lavender's Blue, 72 | G major |
+| 14 | Starting before the bar | Amazing Grace, 72 | G major |
+| 15 | A minor tune | Greensleeves, 72 | G major |
+| 16 | Rests | Row, Row, Row Your Boat, 90 | D major |
+| 17 | Playing faster | Up on the Housetop, 96 | D major |
+| 18 | Three notes in a bow | My Bonnie Lies over the Ocean, 100 | D major |
+| 19 | A first jig | The Swallowtail Jig, 120 | G major |
+| 20 | Four strings in one tune | Canon in D (Pachelbel, theme), 60 | D major |
+| 21 | Big jumps | Thoughts Are Free, 84 | A major |
+| 22 | A longer tune | Loch Lomond, 80 | A major |
+| 23 | Low 2 on A | Happy Birthday, 72 | E minor |
+| 24 | Low 2 on E | Silent Night, 72 | E minor |
+| 25 | Low 2 on D and G | Winter Walk, 66 | C major |
+| 26 | Two octaves of G major | Oranges and Lemons, 90 | G major, 2 octaves |
+| 27 | The 4th finger | A Bird Came Flying, 72 | A major |
+| 28 | Four notes in a bow | Praise to the Lord, 76 | G major, 2 octaves |
+| 29 | A fiddle reel | Soldier's Joy, 80 | D major |
+| 30 | High 3 on D | O Come, Little Children, 80 | A major |
+| 31 | High 3 on A | Chorus from Judas Maccabaeus (Handel), 76 | E major |
+| 32 | High 3 on G | Planxty Irwin (O'Carolan), 80 | A major, 2 octaves |
+| 33 | B minor | God Rest Ye Merry, Gentlemen, 84 | B minor |
+| 34 | Quick crossings | The Happy Farmer (Schumann), 72 | A major, 2 octaves |
+| 35 | Low 1 on A | It Came Upon the Midnight Clear, 100 | D minor |
+| 36 | Low 1 on E | Minuet in G (Anna Magdalena Notebook), 96 | F major |
+| 37 | Low 1 on D | Londonderry Air (Danny Boy), 60 | B♭ major |
+| 38 | D minor | Minuet in G minor (Petzold), 90 | D harmonic minor |
+| 39 | A whole minuet | Minuet in G (Petzold), 100 | G major, 2 octaves |
+
+They share the same six days, 16 to 22 minutes each:
+
+| Day | Playing | Reading |
+| --- | --- | --- |
+| 1, learn | Tune, see the new notes, hold them slowly, the scale, the piece waiting for each note | Name the notes |
+| 2, practice | Tune, held notes, the scale, the last lesson's piece, the piece waiting | Name the notes |
+| 3, practice | Tune, find it by ear, the scale in a rhythm, the piece slower in time | Name the notes |
+| 4 and 5, score | Tune, held notes, the scale in a rhythm, the piece up to tempo | Mini test, 9 of 10 |
+| 6, free play | Tune, an old piece, this one again, a song to pick | None |
+
+- **A part a lesson doesn't need is left out**: no new notes, no card. Slurs take the place of held notes in Lessons 11, 18
+  and 28, and rhythms start in Lesson 8.
+- **Reading asks for the last 8 notes taught**, and by ear the last 4, so new ones come up often.
+- **Three pieces are our own**: Four Strings, Long and Short, and Winter Walk, for skills no song brings in alone.
+- **The BPMs and the 90% are first guesses**, to change after real playing. They're all in `src/practice/laterLessons.ts`.
+
+What they make do without is ranked under Missing features.
+
 ### Picking a lesson
 
 The screen opens on the lesson the player is on, the first with a day left, and locks none. A finished lesson's button goes
@@ -46,12 +111,11 @@ depends on how many are written, and comes by itself:
 
 | Lessons | What shows |
 | --- | --- |
-| 1 | Its days. This is the app now. |
+| 1 | Its days. |
 | 2 to 12 | A strip of numbers over the days: finished in blue, the open one in gold, the player's own outlined. |
-| 13 or more | The strip has each stage's name and slides when it's too long, and **All lessons** joins the title row: every lesson by name with its piece, a column a stage. |
+| 13 or more | The strip has each stage's name and slides when it's too long, and **All lessons** joins the title row: every lesson by name with its piece, a panel a stage. This is the app now. |
 
-It was tried with 20 made-up lessons. The 12 is `STRIP_ALONE` in `src/ui/lessons/picker.ts`: move it if the strip starts
-sliding on a computer before then.
+The 12 is `STRIP_ALONE` in `src/ui/lessons/picker.ts`.
 
 ### Built for Lesson 1, and there for every lesson after
 
@@ -63,22 +127,18 @@ sliding on a computer before then.
 
 ### Adding a lesson
 
-1. Its steps in `STEPS`, and its stage, days, goal and what's kept going in `LESSONS`.
-2. Its words in `src/i18n.ts`, English and Portuguese, with its stage's name in `stages` when it starts one.
-3. Any new piece as a JSON file in `src/content/lessons`.
-4. A picture in `src/ui/lessons/howTo.ts`, if it has a how-to card.
+1. A line in `PLANS`, in `src/practice/laterLessons.ts`: its stage, piece and BPM, what's new, its slow exercise and its scale.
+2. Its name, and what to do about the new thing in a line, in `src/i18n.ts`, English and Portuguese.
+3. Any piece of its own as a JSON file in `src/content/lessons`.
+
+Add it at the end. One put in the middle moves the numbers after it, which the player's progress is saved under, so that
+would have to move too.
 
 ## Next
 
-### 1. Tone check: the trial
+### 1. Try Lesson 1 with a real violin
 
-Can the app tell a clean bow from a scratchy or whistling one? On the player's own violin and mic, record 10 of each on
-the D, A and E strings, and measure them. Only if it tells them apart does it go into the long bows step. The research,
-what counts as a pass, and what gets built after are in [tone-check-plan.md](tone-check-plan.md).
-
-### 2. Try Lesson 1 with a real violin
-
-Only made-up sound has been through it so far. To find out:
+Only made-up sound has been through the lessons so far, and all the others follow this one's rules. To find out:
 
 - Do real plucks count, and does tuning by plucking work?
 - Is 90% on 2 days too easy or too hard?
@@ -86,61 +146,19 @@ Only made-up sound has been through it so far. To find out:
   bow hold?
 - Is 20 minutes a day right?
 
-### 3. Lesson 2: all four strings
+### 2. Tone check: the trial
 
-- Steps: tune all four, long bows on G and E, slow string crossings, a how-to for harmonic slides, a second open-string
-  piece, naming open strings by ear, and Two Strings again as review.
-- **Reading**: the open G and E, and any note missed in Lesson 1's test.
-- To build: a timer for a step the mic can't judge, the note guesser as a step, and the guesser's progress as a tick.
+Can the app tell a clean bow from a scratchy or whistling one? On the player's own violin and mic, record 10 of each on
+the D, A and E strings, and measure them. Only if it tells them apart does it go into the long bows step. The research,
+what counts as a pass, and what gets built after are in [tone-check-plan.md](tone-check-plan.md).
 
-### 4. Lessons 3 to 21: one new thing each
-
-Every song in the Library was checked for its strings, fingers and note lengths. This is as far as the app goes today: 21
-lessons, each with a song whose only new thing is the lesson's own. The bow, the scale, and the ear and eye steps follow
-the piece's strings and fingers.
-
-| Lesson | New | Piece |
-| --- | --- | --- |
-| 3 | Fingers 1 and 2 on D (high 2) | Mary Had a Little Lamb |
-| 4 | Finger 3 | Go Tell Aunt Rhody |
-| 5 | Fingers on A | Lightly Row |
-| 6 | Fingers on E | Song of the Wind |
-| 7 | Half beats | Hot Cross Buns |
-| 8 | Fingers on G | Drunken Sailor |
-| 9 | Two notes in a bow | À la claire fontaine |
-| 10 | Dotted notes | Ode to Joy |
-| 11 | Keeping a steady beat | Frère Jacques |
-| 12 | Crossing three strings | Long, Long Ago |
-| 13 | Three beats in a bar | Amazing Grace |
-| 14 | Minor, and a recording of it all | Greensleeves |
-| 15 | Low 2 on A | Happy Birthday |
-| 16 | Low 2 on E | Silent Night |
-| 17 | 4th finger | O Christmas Tree |
-| 18 | High 3 on D | The Happy Farmer |
-| 19 | High 3 on A | Chorus from Judas Maccabaeus |
-| 20 | Low 1 on E | Minuet in G (Anna Magdalena Notebook) |
-| 21 | Low 1 on D | Londonderry Air |
-
-The Minuet also has finger 2 on E, which Lesson 6's own exercise teaches. Low 1 on A could follow it, with Korobeiniki. Low 2
-on D and G, and jigs counted in six, have no song yet that brings in nothing else.
-
-Reading in each: its new notes first, then note lengths and rests, bars and time signatures, sharps, flats and keys, and
-slurs, just before the playing needs them. Rhythm, bars and keys each need a new kind of question, the first of them for
-Lesson 7.
-
-To build along the way:
-
-- **Review**: one earlier piece a day, picked at random. From Lesson 2.
-- **Technique with chosen fingers**, such as 0-1-2 only. `lessonNotes` already does this.
-- **A how-to for each new skill**: placing fingers and the tapes, crossing strings, slurs.
-
-### 5. Suggested routine: a playing check
+### 3. Suggested routine: a playing check
 
 The Calendar's Suggest a routine finds the player's level from past scores: the hardest piece played whole at 90% or
 better. Someone with no scores starts from the easiest pieces. To build: a check of a few minutes for them, a short tune
 at a time, harder after 90% and easier below it, ending on their level. The mock-up is the "Suggested routine flow" page.
 
-### 6. Free songs: done
+### 4. Free songs: done
 
 The Library now has 100 classic tunes, sorted by difficulty, for Lesson 3 on. The rule for adding one: its tune is in the public
 domain, its notes don't come from a modern book such as Colledge or Suzuki, and the app's own violin plays it. They can use
@@ -155,17 +173,27 @@ any finger in first position, so a lesson picks one whose fingers it has taught.
 - **Still to find**: Gossec's Gavotte, Dvořák's Humoresque, the Wohlfahrt and Kayser studies, the Seitz concertos, and
   Brazilian songs.
 
-## Later
+## Missing features, most useful first
 
-| Stage | When | New | What the app needs |
-| --- | --- | --- | --- |
-| Low 2 and 4th finger | Months 4–6 | After Lessons 15 to 17: C and G major in 2 octaves, minors, dynamics | Loudness as a goal |
-| Every finger pattern | Months 7–12 | After Lessons 18 to 21: staccato, the other minuets, Gossec's Gavotte | Bowing marks on the staff; judging short notes |
-| 3rd position and vibrato | Year 2 | Shifting, vibrato, Wohlfahrt Op. 45 | Fingering and fingerboard past first position; a vibrato meter |
-| Intermediate | Years 3–4 | Positions 1 to 5, 3 octaves, spiccato, double stops | Hearing two notes at once |
-| Advanced | Year 5 on | Scales in 3rds, 6ths and octaves; Kreutzer, solo Bach | The tone check on whole pieces, if the trial works |
+Ranked by how much they'd help the lessons there are, then how many new ones they'd open and how soon a player gets there.
+The sizes and the numbers of new lessons are guesses.
 
-The times are a guide for an adult with about 25 minutes a day.
+| | Feature | Why | Lessons it helps or opens | Size |
+| --- | --- | --- | --- | --- |
+| 1 | **Slurs and bow directions in pieces** | The staff can draw both, but a piece can't store them. So slurs are only in the slow exercise, and an upbeat can't show its up bow | Helps 11, 14, 18 and 28, and every piece after. Opens slurs across strings and two short notes in one bow | Medium |
+| 2 | **Quiz questions on rhythm, bars and keys** | Reading only asks for note names. Half beats, dotted notes, rests, three in a bar and keys are played but never read about | Helps 8, 12 to 16, 26, 33 and 38. Opens reading lessons of its own | Medium |
+| 3 | **Tone check** | A scratchy bow scores the same as a clean one, every day of every lesson | Helps all of them, if the trial works | Large |
+| 4 | **Pictures for each new skill** | Only the violin and bow holds have one. Placing fingers, crossing, slurs, low and high fingers and the 4th have a line of text, and the fingerboard for new notes | Helps about 20 | Small each |
+| 5 | **Loudness as a goal** | How loud it is gets measured, but nothing asks for loud, soft or growing | Opens about 4: loud and soft, swells, phrases, pieces with dynamics | Medium |
+| 6 | **Short notes** | A note counts once it's held, so staccato can't be asked for or judged | Opens about 4: staccato, martelé, pieces like Gossec's Gavotte | Medium |
+| 7 | **Sixteenths, ties and six in a bar on the staff** | Songs were evened out to fit, and jigs are counted in threes | Helps 19 and 29. Opens about 5, and many more songs | Medium |
+| 8 | **Review picked by what's rusty** | The old pieces are always the last lesson's and the one three before, however they went | Helps all of them | Small |
+| 9 | **Third position** | Fingering and the fingerboard stop at first position | Opens the next stage, about 10: shifting, scales, Wohlfahrt Op. 45 | Large |
+| 10 | **Vibrato meter** | The pitch tracking could show how fast and how wide it is | Opens about 3, best after third position | Medium |
+| 11 | **Two notes at once** | The mic follows one note | Opens about 5: double stops, chords, tuning one string against another | Large |
+| 12 | **New tunes to read at sight** | Every piece is learned over a week, never met cold | Opens a reading step for every lesson from about 15 | Medium |
+
+After those come positions 4 and 5, three octaves, spiccato and scales in thirds, for years 3 and on.
 
 ## What the app can't do
 

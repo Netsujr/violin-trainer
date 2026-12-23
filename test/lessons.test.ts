@@ -1,8 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
+import { fillFingering } from "../src/music/fingering";
 import type { Piece } from "../src/music/notes";
-import { currentLesson, dayId, daysDone, daySteps, finishesStep, goalTries, isDone, keepPieces, LESSONS, lessonStep as step, songsWith, weekAfter } from "../src/practice/lessons";
+import { currentLesson, dayId, daysDone, daySteps, finishesStep, goalTries, isDone, keepPieces, LESSONS, lessonStep as step, songsWith, STEPS, weekAfter } from "../src/practice/lessons";
 import type { LogEntry } from "../src/practice/log";
-import { getSettings, lendSettings, lessonPieces, returnSettings } from "../src/storage";
+import { t } from "../src/i18n";
+import { allPieces, getSettings, lendSettings, lessonPieces, returnSettings } from "../src/storage";
+
+vi.stubGlobal("localStorage", { getItem: () => null, setItem() {} });
+vi.stubGlobal("navigator", { language: "en" });
 
 const [lesson] = LESSONS;
 const piece: Piece = { id: lesson.goal.pieceId, title: "", source: "song", notes: [{ pitch: "D4" }, {}, { pitch: "A4" }] };
@@ -10,8 +15,8 @@ const run = (entry: Partial<LogEntry>) => ({ pieceId: piece.id, startedAt: "2026
 
 describe("lessons", () => {
   it("has every piece its steps and goal ask for", () => {
-    const ids = lessonPieces().map(({ id }) => id);
-    const asked = LESSONS.flatMap(({ days, goal }) => [goal.pieceId, ...days.flatMap((day) => day.playing).map(([id]) => step(id)).flatMap((each) => (each.tool === "practice" ? [each.pieceId] : []))]);
+    const ids = [...lessonPieces(), ...allPieces()].map(({ id }) => id);
+    const asked = [...LESSONS.map(({ goal }) => goal.pieceId), ...Object.values(STEPS).flatMap((each) => (each.tool === "practice" ? [each.pieceId] : []))];
     expect(asked.filter((id) => !ids.includes(id))).toEqual([]);
   });
 
@@ -89,9 +94,6 @@ describe("lessons", () => {
 });
 
 describe("a lesson's settings", () => {
-  vi.stubGlobal("localStorage", { getItem: () => null, setItem() {} });
-  vi.stubGlobal("navigator", { language: "en" });
-
   it("go over the player's, and the player's come back", () => {
     const { bpm } = getSettings();
     lendSettings({ bpm: bpm + 20, lessonNotes: ["D4"] });
@@ -100,5 +102,81 @@ describe("a lesson's settings", () => {
     expect([getSettings().bpm, getSettings().lessonNotes]).toEqual([bpm, undefined]);
     returnSettings();
     expect(getSettings().quizChoices).toBe(3);
+  });
+});
+
+describe("the lessons after the first", () => {
+  const pieces = [...lessonPieces(), ...allPieces()];
+  const find = (id: string) => pieces.find((each) => each.id === id)!;
+  // What a piece needs: each string and finger, each note length, rests, three beats in a bar and a start before the bar.
+  const needs = ({ notes, beatsPerBar, pickup }: Piece) => [
+    ...new Set([
+      ...notes.map(({ pitch, beats = 1 }) => (pitch ? `${beats} beats` : "rests")),
+      ...notes.filter(({ pitch }) => pitch).map(fillFingering).map(({ string, finger }) => string! + finger),
+      ...(beatsPerBar ? ["three in a bar"] : []),
+      ...(pickup ? ["upbeat"] : []),
+    ]),
+  ];
+
+  it("bring in only their own new thing, in their piece and their scale", () => {
+    const known = new Set(["D0", "A0", "1 beats", "2 beats", "4 beats"]);
+    const added = LESSONS.slice(1).map(({ number, goal }) => {
+      const see = STEPS[`${number}.see`];
+      const own = see?.tool === "see" ? see.notes.map((pitch) => fillFingering({ pitch })).map(({ string, finger }) => string! + finger) : [];
+      own.forEach((each) => known.add(each));
+      const fresh = needs(find(goal.pieceId)).filter((each) => !known.has(each));
+      fresh.forEach((each) => known.add(each));
+      const scale = STEPS[`${number}.scale`];
+      const early = scale?.tool === "practice" ? needs(find(scale.pieceId)).filter((each) => !known.has(each)) : [];
+      return [number, ...fresh, ...early];
+    });
+    expect(added.filter(([, ...each]) => each.length)).toEqual([[8, "0.5 beats"], [12, "1.5 beats"], [13, "3 beats", "three in a bar"], [14, "upbeat"], [16, "rests"]]);
+  });
+
+  it("each have a name and a line on what's new, and enough names for their quiz", () => {
+    expect(t.lessons.lessons.length).toBe(LESSONS.length);
+    expect(t.lessons.lessons.slice(1).filter(({ name, tip }) => !name || !tip)).toEqual([]);
+    for (const { number, stage } of LESSONS.slice(1)) {
+      const read = STEPS[`${number}.read`];
+      if (read.tool !== "quiz") throw Error("not a quiz");
+      expect(new Set(read.settings.lessonNotes!.map((pitch) => pitch.slice(0, -1))).size).toBeGreaterThanOrEqual(read.settings.quizChoices!);
+      expect(t.lessons.stages[stage]).toBeTruthy();
+    }
+  });
+
+  it("take 15 to 25 minutes a day, and keep going for the minutes picked", () => {
+    for (const each of LESSONS) {
+      for (const { playing, reading } of each.days) {
+        const minutes = [...playing, ...reading].reduce((sum, [, time]) => sum + time, 0);
+        expect(minutes).toBeGreaterThanOrEqual(15);
+        expect(minutes).toBeLessThanOrEqual(25);
+      }
+      for (const minutes of [5, 10, 15]) expect(keepPieces(each, minutes).reduce((sum, planned) => sum + planned.minutes!, 0)).toBe(minutes);
+    }
+  });
+
+  it("have the piece slower first after 2 days missed, as the first does", () => {
+    const [, second] = LESSONS;
+    const log = [20, 21].map((day) => ({ ...run({}), pieceId: second.goal.pieceId, startedAt: `2026-12-${day}T12:00:00`, notesHit: 30, score: 70 }));
+    expect(daySteps(second.days[3], goalTries(second, log, find(second.goal.pieceId))).playing.map(({ id }) => id)).toContain("2.slow");
+  });
+
+  it("tick slurs by a round of slurs, a rhythm by the whole scale in it, and listening by any notes found", () => {
+    expect(finishesStep(step("11.drill"), run({ pieceId: "slurs", score: 50 }))).toBe(true);
+    expect(finishesStep(step("11.drill"), run({ pieceId: "long-bows", score: 50 }))).toBe(false);
+    expect(finishesStep(step("11.ear"), run({ pieceId: "note-guesser", score: 50 }))).toBe(true);
+    const scale = find("d-major-1oct");
+    expect(finishesStep(step("8.rhythm"), run({ pieceId: scale.id, notesHit: 15 }), scale)).toBe(false);
+    expect(finishesStep(step("8.rhythm"), run({ pieceId: scale.id, notesHit: 90 }), scale)).toBe(true);
+  });
+
+  it("offer songs with only the notes and note lengths taught", () => {
+    const songs = (number: number) => {
+      const choose = STEPS[`${number}.songs`];
+      return choose.tool === "choose" ? songsWith(pieces, choose.notes, choose.beats).map(({ id }) => id) : [];
+    };
+    expect(songs(3)).toContain("mary-had-a-little-lamb");
+    expect(songs(3)).not.toContain("hot-cross-buns");
+    expect(songs(8)).toContain("hot-cross-buns");
   });
 });

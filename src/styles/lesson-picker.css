@@ -67,15 +67,15 @@
   margin-left: auto;
 }
 
-/* Every lesson by name, a column a stage. */
+/* Every lesson by name, a panel a stage, in as many columns as fit, a short stage sharing one with the next. */
 .lesson-map {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
-  align-items: start;
-  gap: 1.25rem;
+  columns: 17rem;
+  column-gap: 1.25rem;
 }
 
 .lesson-map > div {
+  margin-bottom: 1.25rem;
+  break-inside: avoid;
   padding: 1.125rem 0.75rem 0.75rem;
   background: var(--panel);
   border-radius: 1rem;

@@ -1,0 +1,16 @@
+{
+  "id": "lesson-four-strings",
+  "title": "Four Strings",
+  "subtitle": "All four open strings",
+  "source": "song",
+  "notes": [
+    {"pitch": "G3", "beats": 1}, {"pitch": "G3", "beats": 1}, {"pitch": "G3", "beats": 2},
+    {"pitch": "D4", "beats": 1}, {"pitch": "D4", "beats": 1}, {"pitch": "D4", "beats": 2},
+    {"pitch": "A4", "beats": 1}, {"pitch": "A4", "beats": 1}, {"pitch": "A4", "beats": 2},
+    {"pitch": "E5", "beats": 1}, {"pitch": "E5", "beats": 1}, {"pitch": "E5", "beats": 2},
+    {"pitch": "E5", "beats": 1}, {"pitch": "E5", "beats": 1}, {"pitch": "A4", "beats": 1}, {"pitch": "A4", "beats": 1},
+    {"pitch": "D4", "beats": 1}, {"pitch": "D4", "beats": 1}, {"pitch": "G3", "beats": 2},
+    {"pitch": "A4", "beats": 1}, {"pitch": "A4", "beats": 1}, {"pitch": "D4", "beats": 1}, {"pitch": "D4", "beats": 1},
+    {"pitch": "G3", "beats": 4}
+  ]
+}

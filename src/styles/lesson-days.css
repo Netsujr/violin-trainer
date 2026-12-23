@@ -143,6 +143,25 @@
   width: 100%;
 }
 
+/* Where the fingers go, under the staff. */
+.see-card .how-picture:has(.fingerboard) {
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.see-card .fingerboard {
+  flex: none;
+  width: 100%;
+}
+
+.see-card .fingerboard svg {
+  height: auto;
+}
+
+.see-card .fingerboard-hint {
+  display: none;
+}
+
 .see-card .staff svg {
   height: 18rem;
   max-height: 100%;

@@ -139,7 +139,7 @@ export function createGuesser(
     const words = [
       t.score(speedScore(msPerNote)),
       t.guessTime(localNumber(seconds, 1), localNumber(seconds / GAME_NOTES, 1)),
-      t.levels[settings.guesserLevel],
+      ...(settings.lessonNotes ? [] : [t.levels[settings.guesserLevel]]),
       `${t.guessByLabel} ${t.guessBy[settings.guesserBy].toLowerCase()}`,
     ];
     openGuessResults(t.guessDone(GAME_NOTES), words, playAgain);

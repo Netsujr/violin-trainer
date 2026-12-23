@@ -1,0 +1,16 @@
+{
+  "id": "lesson-winter-walk",
+  "title": "Winter Walk",
+  "subtitle": "G minor · G and D strings",
+  "source": "song",
+  "notes": [
+    {"pitch": "D4", "beats": 1}, {"pitch": "D4", "beats": 1}, {"pitch": "F4", "beats": 1}, {"pitch": "F4", "beats": 1},
+    {"pitch": "G4", "beats": 1}, {"pitch": "F4", "beats": 1}, {"pitch": "D4", "beats": 2},
+    {"pitch": "Bb3", "beats": 1}, {"pitch": "Bb3", "beats": 1}, {"pitch": "C4", "beats": 1}, {"pitch": "C4", "beats": 1},
+    {"pitch": "D4", "beats": 4},
+    {"pitch": "D4", "beats": 1}, {"pitch": "D4", "beats": 1}, {"pitch": "F4", "beats": 1}, {"pitch": "F4", "beats": 1},
+    {"pitch": "G4", "beats": 1}, {"pitch": "F4", "beats": 1}, {"pitch": "D4", "beats": 1}, {"pitch": "C4", "beats": 1},
+    {"pitch": "Bb3", "beats": 1}, {"pitch": "Bb3", "beats": 1}, {"pitch": "A3", "beats": 1}, {"pitch": "A3", "beats": 1},
+    {"pitch": "G3", "beats": 4}
+  ]
+}

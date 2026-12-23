@@ -1,0 +1,13 @@
+{
+  "id": "lesson-long-and-short",
+  "title": "Long and Short",
+  "subtitle": "D major · D and A strings",
+  "source": "song",
+  "notes": [
+    {"pitch": "D4", "beats": 1.5}, {"pitch": "D4", "beats": 0.5}, {"pitch": "E4", "beats": 1.5}, {"pitch": "E4", "beats": 0.5},
+    {"pitch": "F#4", "beats": 1.5}, {"pitch": "F#4", "beats": 0.5}, {"pitch": "G4", "beats": 1.5}, {"pitch": "G4", "beats": 0.5},
+    {"pitch": "A4", "beats": 1.5}, {"pitch": "A4", "beats": 0.5}, {"pitch": "G4", "beats": 1.5}, {"pitch": "G4", "beats": 0.5},
+    {"pitch": "F#4", "beats": 1.5}, {"pitch": "F#4", "beats": 0.5}, {"pitch": "E4", "beats": 1.5}, {"pitch": "E4", "beats": 0.5},
+    {"pitch": "D4", "beats": 4}
+  ]
+}

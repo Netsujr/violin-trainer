@@ -16,6 +16,7 @@ import { howTo } from "./howTo";
 import { lessonMap, lessonStrip, STRIP_ALONE } from "./picker";
 import { seeStep } from "./seeStep";
 import { tuneStep } from "./tuneStep";
+import { dayName, stepWords } from "./words";
 
 // The lesson open, when it was picked, to come back to. Until then it's the one the player is on.
 let picked: Lesson | null = null;
@@ -52,13 +53,13 @@ export function lessonsScreen(first?: StepId | "quiz"): Screen {
   });
 
   function build(step: LessonStep): Screen {
-    const { points } = t.lessons.steps[step.id];
+    const { points } = stepWords(step, pieces);
     if (step.tool === "howTo") return { element: howTo(step.picture, points!), leave() {} };
     if (step.tool === "see") return seeStep(step.notes, points!);
     if (step.tool === "tune") return tuneStep(step.strings, () => finish(step));
     if (step.tool === "quiz") return quizScreen();
     if (step.tool === "practice") return practiceScreen(step.pieceId);
-    if (step.tool === "choose") return chooseStep(step.notes);
+    if (step.tool === "choose") return chooseStep(step.notes, step.beats);
     return listenScreen(() => {});
   }
 
@@ -146,7 +147,7 @@ export function lessonsScreen(first?: StepId | "quiz"): Screen {
   // A step: a slim bar with the way back to the lesson, its name, what to do in a line, Back and Next, over its tool.
   function showStep(step: LessonStep, open: Open) {
     const { steps, at } = open;
-    const words = t.lessons.steps[step.id];
+    const words = stepWords(step, pieces);
     const last = at === steps.length - 1;
     const tick = h("span", { className: "lesson-tick", ariaLive: "polite" });
     const next = h("button", { type: "button", textContent: last ? t.lessons.finish : t.lessons.next, onclick: () => (last ? finishDay(open) : openStep({ ...open, at: at + 1 })) });
@@ -161,7 +162,7 @@ export function lessonsScreen(first?: StepId | "quiz"): Screen {
     showTicks();
     tool = build(step);
     const place = [...(steps.length > 1 ? [t.lessons.stepOf(at + 1, steps.length)] : []), ...(step.minutes ? [`${step.minutes} min`] : [])].join(" · ");
-    const back = [t.lessons.lesson(lesson.number), ...(open.day === undefined ? [] : [`${t.lessons.day(open.day + 1)}: ${t.lessons.lessons[lesson.number - 1].days[open.day]}`])].join(" · ");
+    const back = [t.lessons.lesson(lesson.number), ...(open.day === undefined ? [] : [`${t.lessons.day(open.day + 1)}: ${dayName(lesson, open.day)}`])].join(" · ");
     element.replaceChildren(
       h(
         "div",

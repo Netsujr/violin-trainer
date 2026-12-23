@@ -15,7 +15,23 @@ const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem("setting
 await nav(page, "Lessons"); await sleep(200);
 const day = () => page.locator('.lesson-day[aria-pressed="true"] strong').innerText();
 check("the lesson shows its six days, the first one's steps and its goal", (await page.locator(".lesson-day").count()) === 6 && (await day()) === "Day 1" && (await page.locator(".week-step").count()) === 6 && (await page.locator(".goal-piece").innerText()) === "Two Strings" && (await page.locator(".good-days > .done").count()) === 0);
-check("alone, it has no strip or list of lessons", (await page.locator(".lesson-strip, .all-lessons").count()) === 0);
+// Every lesson, by number and by name
+const number = (lesson) => page.locator(".lesson-strip .lesson-number").nth(lesson - 1);
+check("a strip has every lesson, open on the first", (await page.locator(".lesson-strip .lesson-number").count()) === 39 && (await page.locator(".lesson-strip .open").innerText()) === "1");
+await page.click(".all-lessons"); await sleep(300);
+check("All lessons lists them by name with their piece, in five stages", (await page.locator(".lesson-line").count()) === 39 && (await page.locator(".lesson-map h2").count()) === 5 && (await page.locator(".lesson-line", { hasText: "Dotted notes" }).innerText()).includes("Ode to Joy"));
+await page.locator(".lesson-line", { hasText: "Fingers 1 and 2 on D" }).click(); await sleep(400);
+check("a line opens its lesson, with its piece to pass", (await page.locator(".screen-tabs button").first().innerText()) === "Lesson 3" && (await page.locator(".goal-piece").innerText()) === "Mary Had a Little Lamb");
+await page.locator(".week-step", { hasText: "See what's new" }).click(); await sleep(400);
+check("new notes show on the staff and the fingerboard, with what to do about them", (await page.locator(".see-note").count()) === 2 && (await page.locator(".see-card .fingerboard").isVisible()) && (await page.locator(".lesson-tip").innerText()).includes("first tape"));
+await next();
+check("then they're held slowly, with only those notes", (await title()) === "Slow and held" && (await page.locator(".lesson-tool .vf-stavenote").count()) === 4);
+await page.click(".lesson-week"); await sleep(400);
+await page.locator(".lesson-day").nth(2).click();
+await page.locator(".week-step", { hasText: "Find it by ear" }).click(); await sleep(400);
+check("by ear, nothing on the staff names the note", (await title()) === "Find it by ear" && !(await page.locator(".lesson-tool .staff").innerText()).trim());
+await page.click(".lesson-week"); await sleep(400);
+await number(1).click(); await sleep(400);
 
 // Next goes through the steps in the same tab
 await page.click(".day-head .start-button"); await sleep(400);
@@ -85,6 +101,9 @@ const date = (offset) => { const at = new Date(); at.setDate(at.getDate() + offs
 const good = (offset) => ({ id: `g${offset}`, startedAt: new Date(Date.now() + offset * 864e5).toISOString(), pieceId: "lesson-two-strings", pieceTitle: "Two Strings", minutes: 3, passes: 1, notesHit: 22, notesSkipped: 0, averageCents: 5, averagePassSeconds: 30, slowest: [], score: 95, bpm: 60 });
 await seed(page, { settings: { ...own, lessonDays: { 1.1: date(-5), 1.2: date(-4), 1.3: date(-3), 1.6: date(-1) } }, log: [good(-3), good(-2)] });
 await nav(page, "Lessons"); await sleep(300);
+check("once the first is finished, it opens on the second", (await page.locator(".screen-tabs button").first().innerText()) === "Lesson 2");
+await number(1).click(); await sleep(400);
+check("a finished lesson goes on to the next", (await page.locator(".lesson-name button").innerText()) === "Go to lesson 2");
 check("both good days show their score", (await page.locator(".good-days > .done strong").allInnerTexts()).join() === "95%,95%" && (await page.locator(".day-head button").innerText()) === "Go again");
 const tomorrow = (new Date(`${date(1)}T12:00`).getDay() + 6) % 7;
 await page.locator(".keep-going .weekdays button").nth(tomorrow).click();

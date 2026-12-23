@@ -5,6 +5,7 @@ import { getSettings, loadLog } from "../../storage";
 import { h } from "../dom";
 import { shortDay } from "../progress";
 import { keepGoing } from "./keepGoing";
+import { dayName, lessonName, stepWords } from "./words";
 
 const minutesOf = (steps: LessonStep[]) => steps.reduce((sum, step) => sum + (step.minutes ?? 0), 0);
 
@@ -28,7 +29,6 @@ export function dayCard({ lesson, current, pieces, today, openDay, openLesson }:
   const done = daysDone(lesson, lessonDays, tries);
   const next = done.indexOf(false);
   const doneToday = Object.values(lessonDays).includes(today) || tries.good.has(today) || tries.missed.has(today);
-  const words = t.lessons.lessons[lesson.number - 1];
   const element = h("div", { className: "week-card" });
   // The scores of the days played well enough, in order, one for each day to score.
   const scores = [...tries.good.values()];
@@ -51,7 +51,7 @@ export function dayCard({ lesson, current, pieces, today, openDay, openLesson }:
               "button",
               { type: "button", className: `week-step${ticked ? " done" : ""}`, onclick: () => openDay(index, all, all.indexOf(step)) },
               h("span", { className: "week-tick", ariaHidden: "true" }, ticked ? "✓" : String(all.indexOf(step) + 1)),
-              h("span", { className: "week-name" }, t.lessons.steps[step.id].name),
+              h("span", { className: "week-name" }, stepWords(step, pieces).name),
               h("span", { className: "week-minutes" }, ticked ? t.lessons.done : `${step.minutes} min`),
             ),
           );
@@ -97,7 +97,7 @@ export function dayCard({ lesson, current, pieces, today, openDay, openLesson }:
       h(
         "div",
         { className: "lesson-main" },
-        h("div", { className: "lesson-name" }, h("h2", {}, words.name), ...(next < 0 && current !== lesson ? [h("button", { type: "button", className: "start-button", textContent: t.lessons.goTo(current.number), onclick: () => openLesson(current) })] : [])),
+        h("div", { className: "lesson-name" }, h("h2", {}, lessonName(lesson)), ...(next < 0 && current !== lesson ? [h("button", { type: "button", className: "start-button", textContent: t.lessons.goTo(current.number), onclick: () => openLesson(current) })] : [])),
         h(
           "div",
           { className: "lesson-days" },
@@ -113,7 +113,7 @@ export function dayCard({ lesson, current, pieces, today, openDay, openLesson }:
         h(
           "div",
           { className: "day-head" },
-          h("div", {}, h("h3", { className: "day-title" }, words.days[index]), h("p", { className: "week-hint" }, hint)),
+          h("div", {}, h("h3", { className: "day-title" }, dayName(lesson, index)), h("p", { className: "week-hint" }, hint)),
           h("button", {
             type: "button",
             className: early || again ? "ghost-button" : "start-button",

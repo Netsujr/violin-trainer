@@ -1,19 +1,23 @@
 import { localTitle, t } from "../../i18n";
+import { difficulty } from "../../music/difficulty";
 import { songsWith } from "../../practice/lessons";
 import { songsAtLevel } from "../../practice/suggest";
-import { allPieces, getSettings, lessonPieces, loadLog } from "../../storage";
+import { allPieces, getSettings, isScale, lessonPieces, loadLog } from "../../storage";
 import { h, type Screen } from "../dom";
 import { gauge } from "../gauge";
 import { listenScreen } from "../listen";
 import { practiceScreen } from "../practice";
 
-// How many songs from the player's own level join the ones with only the notes taught.
+// How many songs with only what's been taught there are to pick from, the hardest first, and how many from the player's own
+// level join them.
+const FROM_LESSONS = 10;
 const FROM_LEVEL = 5;
 
 // A song to pick, or something to make up, which opens under it, with the way back to pick another.
-export function chooseStep(notes: string[]): Screen {
+export function chooseStep(notes: string[], beats?: number[]): Screen {
   const pieces = allPieces();
-  const songs = [...new Set([...songsWith([...lessonPieces(), ...pieces], notes), ...songsAtLevel(pieces, loadLog(), getSettings().favorites, FROM_LEVEL)])];
+  const taught = songsWith([...lessonPieces(), ...pieces.filter((piece) => !isScale(piece))], notes, beats).sort((a, b) => difficulty(b) - difficulty(a));
+  const songs = [...new Set([...taught.slice(0, FROM_LESSONS), ...songsAtLevel(pieces, loadLog(), getSettings().favorites, FROM_LEVEL)])];
   const element = h("div", { className: "choose-step" });
   let tool: Screen | null = null;
 
