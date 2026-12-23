@@ -1,3 +1,35 @@
+/* A lesson: its name and days, and beside them what passes it. */
+.week-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 20rem;
+  align-items: start;
+  gap: 1.25rem 2.5rem;
+}
+
+.lesson-main,
+.lesson-side {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+/* As tall as its button, so the days stay put when that comes. */
+.lesson-name {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 2.75rem;
+}
+
+.lesson-name h2 {
+  margin: 0;
+  font-family: var(--title-font);
+  font-weight: 600;
+  font-size: 2rem;
+  line-height: 1.1;
+}
+
 /* A lesson's days: a tile each, the one picked outlined in brass, then its name with Start, and its steps, playing beside
    reading. */
 .lesson-days {
@@ -44,8 +76,11 @@
   gap: 1rem;
 }
 
-.day-head h2 {
+.day-head h3 {
   margin: 0;
+  font-family: var(--title-font);
+  font-size: 1.5rem;
+  font-weight: 600;
 }
 
 .day-head > button {
@@ -64,7 +99,7 @@
 
 .half-name {
   margin: 0 0 0.5rem;
-  color: var(--brass-light);
+  color: var(--muted);
   font-family: inherit;
   font-size: 1rem;
   font-weight: 600;
@@ -78,12 +113,12 @@
 }
 
 .keep-going .dock-label {
-  margin: 0.5rem 0 -0.25rem;
+  margin: 0.25rem 0 -0.25rem;
 }
 
 .keep-list {
   width: 100%;
-  margin: 0.5rem 0;
+  margin: 0.25rem 0;
   padding: 0;
 }
 
@@ -91,7 +126,7 @@
   display: flex;
   justify-content: space-between;
   margin: 0;
-  padding: 0.5rem 0;
+  padding: 0.25rem 0;
   list-style: none;
   background: none;
   border: none;
@@ -109,7 +144,8 @@
 }
 
 .see-card .staff svg {
-  height: 10rem;
+  height: 18rem;
+  max-height: 100%;
 }
 
 .see-notes {
@@ -175,6 +211,19 @@
   font-size: 1.125rem;
 }
 
+@media (max-width: 1100px) {
+  .week-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Under the steps: what passes the lesson, beside keeping it going once that comes. */
+  .lesson-side {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+    align-items: start;
+  }
+}
+
 @media (max-width: 600px) {
   .lesson-days {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -182,5 +231,9 @@
 
   .day-halves {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .see-card .staff svg {
+    height: 11rem;
   }
 }

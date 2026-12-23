@@ -6,24 +6,27 @@ import { h } from "../dom";
 import { planPieces, planTitle } from "../planPieces";
 import { shortDay } from "../progress";
 import { refreshTodayPlan } from "../todayPlan";
-import { chipGroup, wordToggle } from "../toggles";
+import { weekdayToggles } from "../calendarRoutine";
+import { chipGroup } from "../toggles";
 
 // A finished lesson's offer: what it taught, a few minutes a day for the week from tomorrow, on the days picked. It's
 // added to those days alone, so the routine stays as it was and the week ends by itself.
 export function keepGoing(lesson: Lesson, today: string) {
   const settings = getSettings();
   const week = weekAfter(today);
+  // Whether each weekday is on, Monday first, and which one a date is.
   const on = week.map(() => true);
+  const weekday = (day: string) => (new Date(`${day}T12:00`).getDay() + 6) % 7;
   let minutes = 10;
   const pieces = planPieces();
   const element = h("section", { className: "week-goal keep-going" });
   const list = h("ul", { className: "keep-list" });
-  const create = h("button", { type: "button", className: "start-button", textContent: t.lessons.keepCreate, onclick: save });
+  const create = h("button", { type: "button", className: "ghost-button", textContent: t.lessons.keepCreate, onclick: save });
 
   const showList = () => list.replaceChildren(...keepPieces(lesson, minutes).map((planned) => h("li", {}, h("span", {}, planTitle(pieces, planned.pieceId)), h("span", { className: "week-minutes" }, t.targetMinutes(planned.minutes!)))));
 
   function save() {
-    for (const day of week.filter((_, index) => on[index])) {
+    for (const day of week.filter((day) => on[weekday(day)])) {
       // What the day already has stays as it's planned there.
       const planned = planOn(settings, day);
       const added = keepPieces(lesson, minutes).filter(({ pieceId }) => !planned.some((piece) => piece.pieceId === pieceId));
@@ -41,7 +44,6 @@ export function keepGoing(lesson: Lesson, today: string) {
     const last = lastKept();
     if (last) return element.replaceChildren(h("strong", {}, t.lessons.keepName), h("p", {}, `✓ ${t.lessons.keepAdded(shortDay(last))}`));
     showList();
-    const dayNames = week.map((day) => new Date(`${day}T12:00`).toLocaleDateString(t.locale, { weekday: "short" }));
     element.replaceChildren(
       h("strong", {}, t.lessons.keepName),
       h("p", {}, t.lessons.keepHint),
@@ -51,16 +53,10 @@ export function keepGoing(lesson: Lesson, today: string) {
         showList();
       }),
       h("p", { className: "dock-label" }, t.lessons.keepDays),
-      h(
-        "div",
-        { role: "group", className: "segments", ariaLabel: t.lessons.keepDays },
-        ...dayNames.map((name, index) =>
-          wordToggle(name, on[index], (next) => {
-            on[index] = next;
-            create.disabled = !on.includes(true);
-          }),
-        ),
-      ),
+      weekdayToggles(t.lessons.keepDays, on, (day, next) => {
+        on[day] = next;
+        create.disabled = !on.includes(true);
+      }),
       list,
       create,
     );

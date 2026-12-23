@@ -16,6 +16,7 @@ import "./styles/quiz.css";
 import "./styles/settings.css";
 import "./styles/lessons.css";
 import "./styles/lesson-days.css";
+import "./styles/lesson-picker.css";
 import { sharedMetronome } from "./audio/metronome";
 import { sharedAudioContext } from "./audio/reference";
 import { setLanguage, t, type Language } from "./i18n";

@@ -38,7 +38,22 @@ Six days, each a session and not a date, so a missed one waits. Every day has ab
   one, and making something up.
 - **Free quiz** sits under Lessons, in place of the Quiz tab.
 
-Built for it, and there for every lesson after:
+### Picking a lesson
+
+The screen opens on the lesson the player is on, the first with a day left, and locks none. A finished lesson's button goes
+on to it. The title keeps two choices, the open lesson and Free quiz, however many lessons there are. What else shows
+depends on how many are written, and comes by itself:
+
+| Lessons | What shows |
+| --- | --- |
+| 1 | Its days. This is the app now. |
+| 2 to 12 | A strip of numbers over the days: finished in blue, the open one in gold, the player's own outlined. |
+| 13 or more | The strip has each stage's name and slides when it's too long, and **All lessons** joins the title row: every lesson by name with its piece, a column a stage. |
+
+It was tried with 20 made-up lessons. The 12 is `STRIP_ALONE` in `src/ui/lessons/picker.ts`: move it if the strip starts
+sliding on a computer before then.
+
+### Built for Lesson 1, and there for every lesson after
 
 - `STEPS`, the tools set up for each step, which days share, and `LESSONS`, in `src/practice/lessons.ts`.
 - `lendSettings` in `src/storage.ts`: a step's own settings, never saved over the player's.
@@ -48,8 +63,8 @@ Built for it, and there for every lesson after:
 
 ### Adding a lesson
 
-1. Its steps in `STEPS`, and its days, goal and what's kept going in `LESSONS`.
-2. Its words in `src/i18n.ts`, English and Portuguese.
+1. Its steps in `STEPS`, and its stage, days, goal and what's kept going in `LESSONS`.
+2. Its words in `src/i18n.ts`, English and Portuguese, with its stage's name in `stages` when it starts one.
 3. Any new piece as a JSON file in `src/content/lessons`.
 4. A picture in `src/ui/lessons/howTo.ts`, if it has a how-to card.
 
@@ -75,44 +90,43 @@ Only made-up sound has been through it so far. To find out:
 
 - Steps: tune all four, long bows on G and E, slow string crossings, a how-to for harmonic slides, a second open-string
   piece, naming open strings by ear, and Two Strings again as review.
-- **Lesson selector**: numbered circles in a strip over the lesson's days, passed lessons ticked in blue and the open one in
-  gold. It opens on the lesson the player is on, locks none, and shows only the lessons that exist. Drawn as A in the
-  "Lesson selector" page. The title keeps two choices, the open lesson and Free quiz, however many lessons there are.
-  What shows depends on how many there are, to check each time a lesson is added:
-
-  | Lessons | What shows |
-  | --- | --- |
-  | 1 | No strip. This is the app now. |
-  | 2 to 12 | The strip, all of it in view on a computer. On a phone it slides. |
-  | 13 or more | The strip slides, with each stage's name in it, and **All lessons** joins the title row. |
-
-  All lessons shows every lesson as a circle, grouped by stage, with how many of each stage are done. While it's open its
-  button says **Back to lesson 5**, with the number of the lesson the player had open. Picking a circle opens that lesson and
-  closes the list. Drawn in the "Sidebar and plan ideas" page. The 12 is a first guess: it's what fits one line at about 1,200px
-  wide, so move it if the strip starts sliding on a computer before then.
 - **Reading**: the open G and E, and any note missed in Lesson 1's test.
-- To build: moving to the next lesson once one is finished, a timer for a step the mic can't judge, the note guesser as a
-  step, and the guesser's progress as a tick.
+- To build: a timer for a step the mic can't judge, the note guesser as a step, and the guesser's progress as a tick.
 
-### 4. Lessons 3 to 12: first tunes
+### 4. Lessons 3 to 21: one new thing each
+
+Every song in the Library was checked for its strings, fingers and note lengths. This is as far as the app goes today: 21
+lessons, each with a song whose only new thing is the lesson's own. The bow, the scale, and the ear and eye steps follow
+the piece's strings and fingers.
+
+| Lesson | New | Piece |
+| --- | --- | --- |
+| 3 | Fingers 1 and 2 on D (high 2) | Mary Had a Little Lamb |
+| 4 | Finger 3 | Go Tell Aunt Rhody |
+| 5 | Fingers on A | Lightly Row |
+| 6 | Fingers on E | Song of the Wind |
+| 7 | Half beats | Hot Cross Buns |
+| 8 | Fingers on G | Drunken Sailor |
+| 9 | Two notes in a bow | À la claire fontaine |
+| 10 | Dotted notes | Ode to Joy |
+| 11 | Keeping a steady beat | Frère Jacques |
+| 12 | Crossing three strings | Long, Long Ago |
+| 13 | Three beats in a bar | Amazing Grace |
+| 14 | Minor, and a recording of it all | Greensleeves |
+| 15 | Low 2 on A | Happy Birthday |
+| 16 | Low 2 on E | Silent Night |
+| 17 | 4th finger | O Christmas Tree |
+| 18 | High 3 on D | The Happy Farmer |
+| 19 | High 3 on A | Chorus from Judas Maccabaeus |
+| 20 | Low 1 on E | Minuet in G (Anna Magdalena Notebook) |
+| 21 | Low 1 on D | Londonderry Air |
+
+The Minuet also has finger 2 on E, which Lesson 6's own exercise teaches. Low 1 on A could follow it, with Korobeiniki. Low 2
+on D and G, and jigs counted in six, have no song yet that brings in nothing else.
 
 Reading in each: its new notes first, then note lengths and rests, bars and time signatures, sharps, flats and keys, and
-slurs and dynamics, just before the playing needs them. Rhythm, bars and keys each need a new kind of question.
-
-| Lesson | New | Piece | Bow and scale | Ear and eye |
-| --- | --- | --- | --- | --- |
-| 3 | Fingers 1 and 2 on D (high 2) | Hot Cross Buns | 0-1-2 on D | Quiz: D string |
-| 4 | Finger 3 | Mary Had a Little Lamb | 0-1-2-3 on D | Quiz: D string and A |
-| 5 | Fingers on A | Twinkle Twinkle | D major, one octave | By ear: D and A strings |
-| 6 | The E string | Lightly Row | A major, one octave | Quiz: A and E strings |
-| 7 | The G string | Frère Jacques | 0-1-2-3 on G | Quiz: all strings |
-| 8 | Two notes in a bow | Ode to Joy | Slurs, 2 to a bow | By ear: easy |
-| 9 | Keeping a steady beat | Hills and Dales | G major, one octave | Quiz: medium |
-| 10 | Crossing three strings | Upstairs, Downstairs | G major in rhythms | By eye: medium |
-| 11 | Three beats in a bar | Amazing Grace | A major in rhythms | Quiz: medium |
-| 12 | Minor, and a recording of it all | Greensleeves | All the scales so far | By ear: medium |
-
-Check each piece against its lesson first: its strings, its fingers, and that nothing in it is new but the one thing.
+slurs, just before the playing needs them. Rhythm, bars and keys each need a new kind of question, the first of them for
+Lesson 7.
 
 To build along the way:
 
@@ -145,8 +159,8 @@ any finger in first position, so a lesson picks one whose fingers it has taught.
 
 | Stage | When | New | What the app needs |
 | --- | --- | --- | --- |
-| Low 2 and 4th finger | Months 4–6 | C and G major in 2 octaves, minors, dynamics, dotted notes | Loudness as a goal; the Library has pieces with low 2 and 4th finger |
-| Every finger pattern | Months 7–12 | Low 1, high 3, staccato; Bach minuets, Gossec's Gavotte | Bowing marks on the staff; judging short notes |
+| Low 2 and 4th finger | Months 4–6 | After Lessons 15 to 17: C and G major in 2 octaves, minors, dynamics | Loudness as a goal |
+| Every finger pattern | Months 7–12 | After Lessons 18 to 21: staccato, the other minuets, Gossec's Gavotte | Bowing marks on the staff; judging short notes |
 | 3rd position and vibrato | Year 2 | Shifting, vibrato, Wohlfahrt Op. 45 | Fingering and fingerboard past first position; a vibrato meter |
 | Intermediate | Years 3–4 | Positions 1 to 5, 3 octaves, spiccato, double stops | Hearing two notes at once |
 | Advanced | Year 5 on | Scales in 3rds, 6ths and octaves; Kreutzer, solo Bach | The tone check on whole pieces, if the trial works |

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Piece } from "../src/music/notes";
-import { dayId, daysDone, daySteps, finishesStep, goalTries, isDone, keepPieces, LESSONS, lessonStep as step, songsWith, weekAfter } from "../src/practice/lessons";
+import { currentLesson, dayId, daysDone, daySteps, finishesStep, goalTries, isDone, keepPieces, LESSONS, lessonStep as step, songsWith, weekAfter } from "../src/practice/lessons";
 import type { LogEntry } from "../src/practice/log";
 import { getSettings, lendSettings, lessonPieces, returnSettings } from "../src/storage";
 
@@ -47,6 +47,17 @@ describe("lessons", () => {
     expect(passed([on(22), on(22)])).toBe(false);
     expect(passed([on(22), on(23)])).toBe(true);
     expect(passed([on(22), on(23, { score: 89 }), on(24, { bpm: 50 }), on(25, { notesHit: 1 })])).toBe(false);
+  });
+
+  it("keeps each day's best score, and a day that went well isn't a missed one", () => {
+    const { good, missed } = goalTries(lesson, [on(22, { score: 60 }), on(22, { score: 95 }), on(22, { score: 91 }), on(23, { score: 70 }), on(23, { score: 80 })], piece);
+    expect([[...good.values()], [...missed.values()]]).toEqual([[95], [80]]);
+  });
+
+  it("puts the player on the first lesson with a day left, or the last once there's none", () => {
+    const lessons = [1, 2, 3].map((number) => ({ ...lesson, number }));
+    const on = (finished: number[]) => currentLesson(lessons, ({ number }) => finished.includes(number)).number;
+    expect([on([]), on([1]), on([2]), on([1, 2, 3])]).toEqual([1, 2, 1, 3]);
   });
 
   it("has the piece slower first after 2 days missed, and is over after 4", () => {

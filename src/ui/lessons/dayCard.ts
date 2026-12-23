@@ -3,15 +3,25 @@ import type { Piece } from "../../music/notes";
 import { daysDone, daySteps, goalTries, isDone, type Lesson, type LessonStep } from "../../practice/lessons";
 import { getSettings, loadLog } from "../../storage";
 import { h } from "../dom";
+import { shortDay } from "../progress";
 import { keepGoing } from "./keepGoing";
 
 const minutesOf = (steps: LessonStep[]) => steps.reduce((sum, step) => sum + (step.minutes ?? 0), 0);
 
-type Options = { tabs: HTMLElement; lesson: Lesson; pieces: Piece[]; today: string; openDay: (day: number, steps: LessonStep[], step: number) => void };
+type Options = {
+  lesson: Lesson;
+  // The lesson the player is on, to go to from a finished one.
+  current: Lesson;
+  pieces: Piece[];
+  today: string;
+  openDay: (day: number, steps: LessonStep[], step: number) => void;
+  openLesson: (lesson: Lesson) => void;
+};
 
-// The lesson: its days, open on the next one to do, the day picked with its steps, playing and reading side by side, and
-// what passes the lesson. Once every day is done, it offers to keep going for a week.
-export function dayCard({ tabs, lesson, pieces, today, openDay }: Options) {
+// A lesson: its days, open on the next one to do, with the score of those played for one, then the day picked with its
+// steps, playing and reading side by side. Beside them is what passes the lesson. Once every day is done, it offers the
+// one the player is on, and to keep this one going for a week.
+export function dayCard({ lesson, current, pieces, today, openDay, openLesson }: Options) {
   const { lessonDone, lessonDays } = getSettings();
   const goalPiece = pieces.find((piece) => piece.id === lesson.goal.pieceId)!;
   const tries = goalTries(lesson, loadLog(), goalPiece);
@@ -20,12 +30,15 @@ export function dayCard({ tabs, lesson, pieces, today, openDay }: Options) {
   const doneToday = Object.values(lessonDays).includes(today) || tries.good.has(today) || tries.missed.has(today);
   const words = t.lessons.lessons[lesson.number - 1];
   const element = h("div", { className: "week-card" });
+  // The scores of the days played well enough, in order, one for each day to score.
+  const scores = [...tries.good.values()];
+  const scoreOf = (index: number) => (lesson.days[index].kind === "score" ? scores[lesson.days.slice(0, index).filter(({ kind }) => kind === "score").length] : undefined);
 
   function stepList(name: string, steps: LessonStep[], all: LessonStep[], index: number) {
     return h(
       "div",
       {},
-      h("h3", { className: "half-name" }, `${name}, ${minutesOf(steps)} min`),
+      h("h4", { className: "half-name" }, `${name}, ${minutesOf(steps)} min`),
       h(
         "ol",
         { className: "week-steps" },
@@ -47,10 +60,28 @@ export function dayCard({ tabs, lesson, pieces, today, openDay }: Options) {
     );
   }
 
+  // What passes the lesson: its piece, and a box for each good day it takes, with the score once there is one.
   function goal() {
     const { score, bpm, days } = lesson.goal;
-    const hint = tries.passed ? t.lessons.passed : tries.over ? t.lessons.moveOnAnyway : t.lessons.goal(localTitle(goalPiece.id, goalPiece.title), score, bpm, days);
-    return h("div", { className: "week-goal" }, h("strong", {}, t.lessons.pass), h("p", {}, hint), ...(tries.over ? [] : [h("p", { className: "week-days" }, t.lessons.goalDays(tries.good.size, days))]));
+    // The latest day it was tried and didn't go well enough, unless a good one came after it.
+    const last = [...tries.missed].at(-1);
+    const lastGood = [...tries.good.keys()].at(-1) ?? "";
+    return h(
+      "div",
+      { className: "week-goal" },
+      h("p", { className: "dock-label" }, t.lessons.pass),
+      h("strong", { className: "goal-piece" }, localTitle(goalPiece.id, goalPiece.title)),
+      h("p", {}, tries.passed ? t.lessons.passed : tries.over ? t.lessons.moveOnAnyway : t.lessons.goal(score, bpm, days)),
+      h(
+        "div",
+        { className: "good-days" },
+        ...Array.from({ length: days }, (_, index) => {
+          const [day, percent] = [...tries.good][index] ?? [];
+          return h("div", { className: day ? "done" : "" }, h("strong", {}, day ? `${percent}%` : "–"), h("span", {}, day ? `✓ ${shortDay(day)}` : t.lessons.goalDay(index + 1)));
+        }),
+      ),
+      ...(last && last[0] > lastGood && !tries.over ? [h("p", { className: "last-try" }, t.lessons.lastTry(last[1], shortDay(last[0])))] : []),
+    );
   }
 
   function show(index: number) {
@@ -58,26 +89,41 @@ export function dayCard({ tabs, lesson, pieces, today, openDay }: Options) {
     const steps = [...playing, ...reading];
     const undone = steps.findIndex((step) => !isDone(step, lessonDone, today));
     const started = steps.some((step) => lessonDone[step.id] === today);
-    // A day finished today makes the next one tomorrow's, though it opens all the same.
-    const hint = next < 0 ? t.lessons.allDone : doneToday && index === next ? t.lessons.tomorrow(index + 1) : lesson.days[index].kind === "free" ? t.lessons.freeHint : t.lessons.about(minutesOf(steps));
+    // A day finished today makes the next one tomorrow's, though it opens all the same, with a quieter button.
+    const early = doneToday && index === next;
+    const hint = next < 0 ? t.lessons.allDone + (current !== lesson ? "" : ` ${t.lessons.notWritten(lesson.number + 1)}`) : early ? `✓ ${t.lessons.tomorrow(index + 1)}` : lesson.days[index].kind === "free" ? t.lessons.freeHint : t.lessons.about(minutesOf(steps));
+    const again = undone < 0 || done[index];
     element.replaceChildren(
-      h("div", { className: "title-row" }, h("div", {}, h("h1", {}, t.screens.Lessons), h("p", { className: "title-caption" }, words.name)), tabs),
       h(
         "div",
-        { className: "lesson-days" },
-        ...lesson.days.map(({ kind }, at) =>
-          h("button", { type: "button", className: `lesson-day${done[at] ? " done" : ""}`, ariaPressed: String(at === index), onclick: () => pick(at) }, h("strong", {}, `${done[at] ? "✓ " : ""}${t.lessons.day(at + 1)}`), h("span", {}, t.lessons.kinds[kind])),
+        { className: "lesson-main" },
+        h("div", { className: "lesson-name" }, h("h2", {}, words.name), ...(next < 0 && current !== lesson ? [h("button", { type: "button", className: "start-button", textContent: t.lessons.goTo(current.number), onclick: () => openLesson(current) })] : [])),
+        h(
+          "div",
+          { className: "lesson-days" },
+          ...lesson.days.map(({ kind }, at) =>
+            h(
+              "button",
+              { type: "button", className: `lesson-day${done[at] ? " done" : ""}`, ariaPressed: String(at === index), onclick: () => pick(at) },
+              h("strong", {}, `${done[at] ? "✓ " : ""}${t.lessons.day(at + 1)}`),
+              h("span", {}, t.lessons.kinds[kind] + (scoreOf(at) === undefined ? "" : ` ${scoreOf(at)}%`)),
+            ),
+          ),
         ),
+        h(
+          "div",
+          { className: "day-head" },
+          h("div", {}, h("h3", { className: "day-title" }, words.days[index]), h("p", { className: "week-hint" }, hint)),
+          h("button", {
+            type: "button",
+            className: early || again ? "ghost-button" : "start-button",
+            textContent: early ? t.lessons.early : again ? t.lessons.again : started ? t.lessons.carryOn : t.start,
+            onclick: () => openDay(index, steps, Math.max(0, undone)),
+          }),
+        ),
+        h("div", { className: "day-halves" }, stepList(t.lessons.playing, playing, steps, index), ...(reading.length ? [stepList(t.lessons.reading, reading, steps, index)] : [])),
       ),
-      h(
-        "div",
-        { className: "day-head" },
-        h("div", {}, h("h2", { className: "day-title" }, words.days[index]), h("p", { className: "week-hint" }, hint)),
-        h("button", { type: "button", className: "start-button", textContent: undone < 0 || done[index] ? t.lessons.again : started ? t.lessons.carryOn : t.start, onclick: () => openDay(index, steps, Math.max(0, undone)) }),
-      ),
-      h("div", { className: "day-halves" }, stepList(t.lessons.playing, playing, steps, index), ...(reading.length ? [stepList(t.lessons.reading, reading, steps, index)] : [])),
-      goal(),
-      ...(next < 0 ? [keepGoing(lesson, today)] : []),
+      h("aside", { className: "lesson-side" }, goal(), ...(next < 0 ? [keepGoing(lesson, today)] : [])),
     );
   }
 

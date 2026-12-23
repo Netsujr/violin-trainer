@@ -23,9 +23,9 @@ export type LessonStep = { id: StepId; minutes?: number } & Tool;
 type Timed = [StepId, number];
 export type LessonDay = { kind: "learn" | "practice" | "score" | "free"; playing: Timed[]; reading: Timed[] };
 
-// A lesson: its days, each a session and not a date, so one missed waits; what passes it, a piece played well enough on
+// A lesson: the stage it's in, counted from 0; its days, each a session and not a date, so one missed waits; what passes it, a piece played well enough on
 // enough days; and what's kept going for the week after, by the minutes a day.
-export type Lesson = { number: number; days: LessonDay[]; goal: { pieceId: string; score: number; bpm: number; days: number }; keep: Record<number, Timed[]> };
+export type Lesson = { number: number; stage: number; days: LessonDay[]; goal: { pieceId: string; score: number; bpm: number; days: number }; keep: Record<number, Timed[]> };
 
 // A lesson is over after this many days of playing its piece without passing: stuck there any longer is no help.
 export const MISSES = 4;
@@ -61,6 +61,7 @@ const SCORE_DAY: LessonDay = { kind: "score", playing: [["tuneDA", 2], ["longBow
 export const LESSONS: Lesson[] = [
   {
     number: 1,
+    stage: 0,
     days: [
       { kind: "learn", playing: [["holdViolin", 2], ["tuneDA", 2], ["pluckDA", 4], ["holdBow", 3], ["longBowsDA", 4]], reading: [["seeDA", 3]] },
       { kind: "practice", playing: [["tuneDA", 2], ["pluckDA", 3], ["longBowsDA", 5], ["twoStringsWait", 7]], reading: [["readDA", 3]] },
@@ -97,11 +98,14 @@ export const wholeRun = (entry: LogEntry, piece?: Piece) => Boolean(piece) && en
 const staysDone = (step: LessonStep) => step.tool === "howTo" || step.tool === "see" || (step.tool === "quiz" && step.pass !== undefined);
 export const isDone = (step: LessonStep, doneOn: Record<string, string>, today: string) => doneOn[step.id] === today || (staysDone(step) && step.id in doneOn);
 
-// How the lesson's piece has gone, up to tempo and to the end: the days it was played well enough, and those it wasn't.
+// How the lesson's piece has gone, up to tempo and to the end: the days it was played well enough, and those it wasn't, each
+// with its best score.
 export function goalTries({ goal }: Lesson, log: LogEntry[], piece?: Piece) {
   const runs = log.filter((entry) => entry.pieceId === goal.pieceId && entry.score !== undefined && (entry.bpm ?? 0) >= goal.bpm && wholeRun(entry, piece));
-  const good = new Set(runs.filter((entry) => entry.score! >= goal.score).map(entryDay));
-  const missed = new Set(runs.map(entryDay).filter((day) => !good.has(day)));
+  const best = new Map<string, number>();
+  for (const entry of runs) best.set(entryDay(entry), Math.max(entry.score!, best.get(entryDay(entry)) ?? 0));
+  const good = new Map([...best].filter(([, score]) => score >= goal.score));
+  const missed = new Map([...best].filter(([day]) => !good.has(day)));
   const passed = good.size >= goal.days;
   return { good, missed, passed, over: passed || missed.size >= MISSES };
 }
@@ -125,6 +129,9 @@ export function daysDone(lesson: Lesson, finishedOn: Record<string, string>, { g
   let scoreDays = 0;
   return lesson.days.map(({ kind }, index) => (kind === "score" ? over || good.size > scoreDays++ : dayId(lesson, index) in finishedOn));
 }
+
+// The lesson the player is on: the first with a day left to do, or the last once there's none.
+export const currentLesson = (lessons: Lesson[], isFinished: (lesson: Lesson) => boolean) => lessons.find((lesson) => !isFinished(lesson)) ?? lessons.at(-1)!;
 
 // The days a finished lesson can be kept going on: the week from tomorrow.
 export const weekAfter = (today: string) =>

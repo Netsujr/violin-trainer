@@ -14,7 +14,8 @@ const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem("setting
 // The lesson: six days, open on the first, and how far it is from passing
 await nav(page, "Lessons"); await sleep(200);
 const day = () => page.locator('.lesson-day[aria-pressed="true"] strong').innerText();
-check("the lesson shows its six days, the first one's steps and its goal", (await page.locator(".lesson-day").count()) === 6 && (await day()) === "Day 1" && (await page.locator(".week-step").count()) === 6 && (await page.locator(".week-days").innerText()) === "0 of 2 days");
+check("the lesson shows its six days, the first one's steps and its goal", (await page.locator(".lesson-day").count()) === 6 && (await day()) === "Day 1" && (await page.locator(".week-step").count()) === 6 && (await page.locator(".goal-piece").innerText()) === "Two Strings" && (await page.locator(".good-days > .done").count()) === 0);
+check("alone, it has no strip or list of lessons", (await page.locator(".lesson-strip, .all-lessons").count()) === 0);
 
 // Next goes through the steps in the same tab
 await page.click(".day-head .start-button"); await sleep(400);
@@ -28,7 +29,7 @@ check("the lesson's link goes back to the steps, from any of them, with the tick
 await page.locator(".week-step", { hasText: "See D and A" }).click(); await sleep(400);
 check("the reading step shows both notes, each to hear", (await page.locator(".see-note").count()) === 2 && (await page.locator(".see-card .vf-stavenote").count()) === 2 && (await ticked()));
 await next();
-check("Finish ends the day, and day 2 is next", (await day()) === "Day 2" && (await page.locator(".day-head .week-hint").innerText()).includes("Day 2 is for tomorrow"));
+check("Finish ends the day, and day 2 is next", (await day()) === "Day 2" && (await page.locator(".day-head .week-hint").innerText()).includes("Day 2 is for tomorrow") && (await page.locator(".day-head button").innerText()) === "Start it today");
 
 // A piece, with only what the step needs, at the lesson's tempo and not the player's
 await page.locator(".lesson-day").nth(3).click();
@@ -50,7 +51,7 @@ for (let index = 0; index < 10; index++) {
 await page.locator("dialog button", { hasText: "Close" }).click();
 check("ten right passes it", await ticked());
 await next();
-check("Finish goes back to the lesson, one day nearer", (await page.locator(".week-days").innerText()) === "1 of 2 days", await page.locator(".week-days").innerText());
+check("Finish goes back to the lesson, one day nearer", (await page.locator(".good-days > .done").count()) === 1 && /Score \d+%/.test(await page.locator(".lesson-day").nth(3).innerText()), await page.locator(".good-days").innerText());
 
 // The bow hold's video: it plays by itself, and a point pressed plays its part and waits there.
 await page.locator(".lesson-day").first().click();
@@ -84,8 +85,10 @@ const date = (offset) => { const at = new Date(); at.setDate(at.getDate() + offs
 const good = (offset) => ({ id: `g${offset}`, startedAt: new Date(Date.now() + offset * 864e5).toISOString(), pieceId: "lesson-two-strings", pieceTitle: "Two Strings", minutes: 3, passes: 1, notesHit: 22, notesSkipped: 0, averageCents: 5, averagePassSeconds: 30, slowest: [], score: 95, bpm: 60 });
 await seed(page, { settings: { ...own, lessonDays: { 1.1: date(-5), 1.2: date(-4), 1.3: date(-3), 1.6: date(-1) } }, log: [good(-3), good(-2)] });
 await nav(page, "Lessons"); await sleep(300);
-await page.locator(".keep-going .segments").nth(1).locator("button").first().click();
-await page.locator(".keep-going .start-button").click(); await sleep(200);
+check("both good days show their score", (await page.locator(".good-days > .done strong").allInnerTexts()).join() === "95%,95%" && (await page.locator(".day-head button").innerText()) === "Go again");
+const tomorrow = (new Date(`${date(1)}T12:00`).getDay() + 6) % 7;
+await page.locator(".keep-going .weekdays button").nth(tomorrow).click();
+await page.locator(".keep-going .ghost-button").click(); await sleep(200);
 const { dayChanges, routines } = await saved();
 check("a finished lesson plans its week, on the days picked, leaving the routine alone", Object.keys(dayChanges).toSorted().join() === [2, 3, 4, 5, 6, 7].map(date).join() && dayChanges[date(2)].added.map((piece) => piece.step).join() === "longBowsDA,twoStrings,readDA" && !routines?.length, JSON.stringify(dayChanges));
 
